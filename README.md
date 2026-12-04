@@ -21,6 +21,8 @@
 
 **Chatabs** is a web-based restaurant management system developed specifically for Chatabs to replace manual operational processes with a centralized digital platform.
 
+The project is being developed with the intention of being published and implemented in an actual restaurant environment, making it more than just an academic project or system prototype. It aims to provide a practical and fully functional solution that can be used by Chatabs for its daily restaurant operations. Through its planned real-world deployment, the system seeks to improve operational efficiency, streamline business processes, minimize manual work, and provide a more organized way of managing restaurant transactions, inventory, and customer engagement. The development focuses on meeting the actual needs of the restaurant while ensuring that the platform can serve as a reliable tool for its staff, management, and customers.
+
 The system brings together three major components:
 
 - **Point-of-Sale (POS)** – Handles customer orders, table assignments, kitchen order monitoring, and sales transactions.
