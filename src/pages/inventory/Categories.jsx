@@ -1,4 +1,5 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
 import InventoryBar from "../../components/InventoryBar/InventoryBar";
 import "../../pages-css/Categories.css";
 import {
@@ -20,14 +21,20 @@ import {
   ImagePlus,
 } from "lucide-react";
 
-const initialCategories = [
-  { id: "cat-1", name: "Sisig", description: "Our signature sisig dishes", image: "" },
-  { id: "cat-2", name: "Rice Meals", description: "Complete rice meals", image: "" },
-  { id: "cat-3", name: "Silog", description: "Classic silog favorites", image: "" },
-  { id: "cat-4", name: "Burgers", description: "Freshly prepared burgers", image: "" },
-  { id: "cat-5", name: "Sides", description: "Extra servings and sides", image: "" },
-  { id: "cat-6", name: "Drinks", description: "Refreshing beverages", image: "" },
-];
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  `${window.location.protocol}//${window.location.hostname}:3000`;
+
+const CATEGORIES_API_URL = `${API_BASE_URL}/api/categories`;
+
+const initialCategoryNames = {
+  "cat-1": "Sisig",
+  "cat-2": "Rice Meals",
+  "cat-3": "Silog",
+  "cat-4": "Burgers",
+  "cat-5": "Sides",
+  "cat-6": "Drinks",
+};
 
 const ingredientOptions = [
   { id: 1, name: "Pork", unit: "kg" },
@@ -206,6 +213,56 @@ const emptyCategoryForm = {
   image: "",
 };
 
+const readApiResponse = async (response) => {
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("The server returned an invalid response.");
+  }
+
+  if (!response.ok || data.success === false) {
+    throw new Error(data.message || "The request could not be completed.");
+  }
+
+  return data;
+};
+
+const fetchMenuCategories = async (signal) => {
+  const response = await fetch(CATEGORIES_API_URL, { signal });
+  const data = await readApiResponse(response);
+
+  if (!Array.isArray(data.categories)) {
+    throw new Error("Invalid categories response from the server.");
+  }
+
+  return data.categories
+    .filter((category) => category.categoryType === "menu")
+    .map((category) => ({
+      ...category,
+      id: String(category.id),
+      description: category.description || "",
+      image: "",
+    }));
+};
+
+const mapInitialMenuItems = (categories) => {
+  return initialMenuItems.map((item) => {
+    const categoryName = initialCategoryNames[item.categoryId];
+
+    const matchingCategory = categories.find(
+      (category) =>
+        category.name.toLowerCase() === categoryName?.toLowerCase()
+    );
+
+    return {
+      ...item,
+      categoryId: matchingCategory?.id || "",
+    };
+  });
+};
+
 const CategoryThumbnail = ({ image, className = "" }) => (
   <div className={`categories-category-thumbnail ${className}`}>
     {image ? (
@@ -227,8 +284,12 @@ const FoodThumbnail = ({ image, className = "" }) => (
 );
 
 const Categories = () => {
-  const [categories, setCategories] = useState(initialCategories);
-  const [menuItems, setMenuItems] = useState(initialMenuItems);
+  const [categories, setCategories] = useState([]);
+  const [menuItems, setMenuItems] = useState([]);
+
+  const [categoryLoading, setCategoryLoading] = useState(true);
+  const [categoryLoadError, setCategoryLoadError] = useState("");
+  const [reloadCategories, setReloadCategories] = useState(0);
 
   const [pageMode, setPageMode] = useState("categories");
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
@@ -244,19 +305,60 @@ const Categories = () => {
   const [categoryForm, setCategoryForm] = useState(emptyCategoryForm);
   const [categoryError, setCategoryError] = useState("");
   const [categoryNotice, setCategoryNotice] = useState("");
+  const [categorySaving, setCategorySaving] = useState(false);
 
   const [foodModal, setFoodModal] = useState("");
   const [selectedFood, setSelectedFood] = useState(null);
   const [foodForm, setFoodForm] = useState(emptyFoodForm);
   const [foodError, setFoodError] = useState("");
 
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    const loadCategories = async () => {
+      setCategoryLoading(true);
+      setCategoryLoadError("");
+
+      try {
+        const loadedCategories = await fetchMenuCategories(
+          controller.signal
+        );
+
+        if (!active) return;
+
+        setCategories(loadedCategories);
+        setMenuItems(mapInitialMenuItems(loadedCategories));
+      } catch (error) {
+        if (!active || controller.signal.aborted) return;
+
+        setCategoryLoadError(
+          error instanceof Error
+            ? error.message
+            : "Unable to retrieve categories."
+        );
+      } finally {
+        if (active) {
+          setCategoryLoading(false);
+        }
+      }
+    };
+
+    loadCategories();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [reloadCategories]);
+
   const selectedCategoryData = categories.find(
     (category) => category.id === selectedCategoryId
   );
 
   const getCategoryName = (categoryId) =>
-    categories.find((category) => category.id === categoryId)?.name ||
-    "Uncategorized";
+    categories.find((category) => category.id === String(categoryId))
+      ?.name || "Uncategorized";
 
   const getIngredient = (ingredientId) =>
     ingredientOptions.find(
@@ -264,7 +366,7 @@ const Categories = () => {
     );
 
   const getCategoryItems = (categoryId) =>
-    menuItems.filter((item) => item.categoryId === categoryId);
+    menuItems.filter((item) => item.categoryId === String(categoryId));
 
   const getCategoryAvailableCount = (categoryId) =>
     getCategoryItems(categoryId).filter((item) => item.available).length;
@@ -274,7 +376,7 @@ const Categories = () => {
 
     return (
       category.name.toLowerCase().includes(query) ||
-      category.description.toLowerCase().includes(query)
+      (category.description || "").toLowerCase().includes(query)
     );
   });
 
@@ -348,7 +450,7 @@ const Categories = () => {
     setSelectedCategory(category);
     setCategoryForm({
       name: category.name,
-      description: category.description,
+      description: category.description || "",
       image: category.image || "",
     });
     setCategoryError("");
@@ -359,9 +461,10 @@ const Categories = () => {
     setCategoryModal("");
     setSelectedCategory(null);
     setCategoryError("");
+    setCategorySaving(false);
   };
 
-  const handleSaveCategory = (event) => {
+  const handleSaveCategory = async (event) => {
     event.preventDefault();
 
     const name = categoryForm.name.trim();
@@ -382,34 +485,68 @@ const Categories = () => {
       return;
     }
 
-    const updatedCategory = {
+    const payload = {
       name,
-      description: categoryForm.description.trim(),
-      image: categoryForm.image || "",
+      categoryType: "menu",
+      description: categoryForm.description.trim() || null,
     };
 
-    if (categoryModal === "add") {
-      setCategories((current) => [
-        ...current,
-        {
-          id: `cat-${Date.now()}`,
-          ...updatedCategory,
-        },
-      ]);
-    } else {
-      setCategories((current) =>
-        current.map((category) =>
-          category.id === selectedCategory.id
-            ? { ...category, ...updatedCategory }
-            : category
-        )
-      );
-    }
+    const isAdding = categoryModal === "add";
 
-    closeCategoryModal();
+    try {
+      setCategorySaving(true);
+      setCategoryError("");
+
+      const response = await fetch(
+        isAdding
+          ? CATEGORIES_API_URL
+          : `${CATEGORIES_API_URL}/${selectedCategory.id}`,
+        {
+          method: isAdding ? "POST" : "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const data = await readApiResponse(response);
+
+      const savedCategory = {
+        ...data.category,
+        id: String(data.category.id),
+        description: data.category.description || "",
+        image: categoryForm.image || "",
+      };
+
+      if (isAdding) {
+        setCategories((current) => [...current, savedCategory]);
+      } else {
+        setCategories((current) =>
+          current.map((category) =>
+            category.id === selectedCategory.id
+              ? savedCategory
+              : category
+          )
+        );
+      }
+
+      setCategoryModal("");
+      setSelectedCategory(null);
+      setCategoryForm(emptyCategoryForm);
+      setCategoryError("");
+    } catch (error) {
+      setCategoryError(
+        error instanceof Error
+          ? error.message
+          : "Unable to save category."
+      );
+    } finally {
+      setCategorySaving(false);
+    }
   };
 
-  const deleteCategory = (category) => {
+  const deleteCategory = async (category) => {
     const hasItems = menuItems.some(
       (item) => item.categoryId === category.id
     );
@@ -426,11 +563,34 @@ const Categories = () => {
       return;
     }
 
-    setCategories((current) =>
-      current.filter((item) => item.id !== category.id)
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${category.name}"?`
     );
 
-    setCategoryNotice("");
+    if (!confirmed) return;
+
+    try {
+      setCategoryNotice("");
+
+      const response = await fetch(
+        `${CATEGORIES_API_URL}/${category.id}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      await readApiResponse(response);
+
+      setCategories((current) =>
+        current.filter((item) => item.id !== category.id)
+      );
+    } catch (error) {
+      setCategoryNotice(
+        error instanceof Error
+          ? error.message
+          : "Unable to delete category."
+      );
+    }
   };
 
   const openAddFood = () => {
@@ -609,10 +769,6 @@ const Categories = () => {
     );
   };
 
-  const totalAvailableFoods = menuItems.filter(
-    (item) => item.available
-  ).length;
-
   const totalFoodCount = menuItems.length;
 
   return (
@@ -641,7 +797,11 @@ const Categories = () => {
                 ? openAddCategory
                 : openAddFood
             }
-            disabled={pageMode === "foods" && categories.length === 0}
+            disabled={
+              categoryLoading ||
+              categoryLoadError !== "" ||
+              (pageMode === "foods" && categories.length === 0)
+            }
           >
             <Plus size={17} />
             {pageMode === "categories" ? "Add Category" : "Add Food"}
@@ -721,7 +881,31 @@ const Categories = () => {
               </div>
             )}
 
-            {filteredCategories.length > 0 ? (
+            {categoryLoading ? (
+              <div className="categories-empty">
+                <div>
+                  <Layers3 size={25} />
+                </div>
+                <strong>Loading categories...</strong>
+                <span>Retrieving categories from the database.</span>
+              </div>
+            ) : categoryLoadError ? (
+              <div className="categories-empty">
+                <div>
+                  <Layers3 size={25} />
+                </div>
+                <strong>Unable to load categories</strong>
+                <span>{categoryLoadError}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setReloadCategories((current) => current + 1)
+                  }
+                >
+                  Try Again
+                </button>
+              </div>
+            ) : filteredCategories.length > 0 ? (
               categoryViewMode === "grid" ? (
                 <div className="categories-card-grid">
                   {filteredCategories.map((category) => {
@@ -1226,7 +1410,9 @@ const Categories = () => {
 
                   <div className="categories-upload-info">
                     <strong>
-                      {categoryForm.image ? "Image selected" : "Default category icon"}
+                      {categoryForm.image
+                        ? "Image selected"
+                        : "Default category icon"}
                     </strong>
                     <span>
                       {categoryForm.image
@@ -1293,6 +1479,7 @@ const Categories = () => {
                   type="button"
                   className="categories-modal-cancel"
                   onClick={closeCategoryModal}
+                  disabled={categorySaving}
                 >
                   Cancel
                 </button>
@@ -1300,8 +1487,13 @@ const Categories = () => {
                 <button
                   type="submit"
                   className="categories-modal-primary"
+                  disabled={categorySaving}
                 >
-                  {categoryModal === "add" ? "Add Category" : "Save Changes"}
+                  {categorySaving
+                    ? "Saving..."
+                    : categoryModal === "add"
+                    ? "Add Category"
+                    : "Save Changes"}
                 </button>
               </div>
             </form>
