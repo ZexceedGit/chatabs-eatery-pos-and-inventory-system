@@ -1,6 +1,7 @@
 
 import "dotenv/config";
 import app from "./app";
+import { databasePool } from "./config/database";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST ?? "127.0.0.1";
@@ -15,6 +16,7 @@ const server = app.listen(PORT, HOST, () => {
   console.log("=================================");
   console.log(`Server: http://localhost:${PORT}`);
   console.log(`Health: http://localhost:${PORT}/api/health`);
+  console.log(`Database: http://localhost:${PORT}/api/health/database`);
   console.log(`Environment: ${process.env.NODE_ENV}`);
   console.log("=================================");
 });
@@ -24,12 +26,19 @@ const shutdown = () => {
 
   server.close((error) => {
     if (error) {
-      console.error("Error shutting down server:", error);
+      console.error("Server shutdown error:", error);
       process.exitCode = 1;
-      return;
     }
 
-    console.log("Chatabs backend stopped.");
+    databasePool
+      .end()
+      .then(() => {
+        console.log("Database connection pool closed.");
+      })
+      .catch((poolError) => {
+        console.error("Database shutdown error:", poolError);
+        process.exitCode = 1;
+      });
   });
 };
 
