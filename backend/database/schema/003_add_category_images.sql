@@ -1,0 +1,3 @@
+ALTER TABLE categories
+ADD COLUMN IF NOT EXISTS image_path VARCHAR(500) NULL
+AFTER description;
