@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import logo from "../../assets/images/logo.png";
 import {
   LayoutDashboard,
@@ -14,6 +13,20 @@ import {
   LogOut,
 } from "lucide-react";
 import "./InventoryBar.css";
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  `${window.location.protocol}//${window.location.hostname}:3000`;
+
+const pageRoutes = {
+  Dashboard: "/inventory/dashboard",
+  Items: "/inventory/items",
+  Categories: "/inventory/categories",
+  "Market List": "/inventory/market-list",
+  Articles: "/inventory/content",
+  Reviews: "/inventory/reviews",
+  "Activity Log": "/inventory/activity-log",
+};
 
 const inventoryItems = [
   { label: "Dashboard", icon: LayoutDashboard },
@@ -31,19 +44,92 @@ const systemItems = [
   { label: "Activity Log", icon: History },
 ];
 
+const getInitials = (name) => {
+  if (!name) return "CA";
+
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
+};
+
+const getRoleLabel = (role) => {
+  const roles = {
+    owner: "Owner",
+    admin: "Administrator",
+    cashier: "Cashier",
+  };
+
+  return roles[role] || "Staff";
+};
+
 const InventoryBar = ({
   activePage = "Dashboard",
   onNavigate,
   onLogout,
+  user: providedUser,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState(providedUser || null);
+
+  useEffect(() => {
+    if (providedUser) {
+      setCurrentUser(providedUser);
+    }
+  }, [providedUser]);
+
+  useEffect(() => {
+    if (providedUser) return;
+
+    let isMounted = true;
+
+    const fetchCurrentUser = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
+          credentials: "include",
+        });
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+
+        if (isMounted) {
+          setCurrentUser(data.user);
+        }
+      } catch (error) {
+        console.error("Unable to retrieve current user:", error);
+      }
+    };
+
+    fetchCurrentUser();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [providedUser]);
 
   const handleNavigation = (page) => {
-    onNavigate?.(page);
     setMenuOpen(false);
+
+    if (onNavigate) {
+      onNavigate(page);
+      return;
+    }
+
+    const targetPath = pageRoutes[page];
+
+    if (!targetPath) return;
+
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, "", targetPath);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setMenuOpen(false);
 
     if (onLogout) {
@@ -51,7 +137,16 @@ const InventoryBar = ({
       return;
     }
 
-    window.alert("Logout has not been connected to the authentication system yet.");
+    try {
+      await fetch(`${API_BASE_URL}/api/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch (error) {
+      console.error("Logout request failed:", error);
+    } finally {
+      window.location.assign("/");
+    }
   };
 
   const renderNavigation = (items) =>
@@ -72,6 +167,9 @@ const InventoryBar = ({
         </button>
       );
     });
+
+  const displayName = currentUser?.fullName || "Loading account";
+  const displayRole = getRoleLabel(currentUser?.role);
 
   return (
     <aside className={`inventory-bar ${menuOpen ? "menu-open" : ""}`}>
@@ -130,11 +228,13 @@ const InventoryBar = ({
 
         <div className="inventory-bar-bottom">
           <div className="inventory-bar-user">
-            <div className="inventory-bar-avatar">CA</div>
+            <div className="inventory-bar-avatar">
+              {getInitials(currentUser?.fullName)}
+            </div>
 
             <div className="inventory-bar-user-info">
-              <strong>Admin</strong>
-              <span>Inventory Manager</span>
+              <strong>{displayName}</strong>
+              <span>{displayRole}</span>
             </div>
           </div>
 

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import InventoryBar from "../../components/InventoryBar/InventoryBar";
 import "../../pages-css/Categories.css";
@@ -26,176 +25,8 @@ const API_BASE_URL =
   `${window.location.protocol}//${window.location.hostname}:3000`;
 
 const CATEGORIES_API_URL = `${API_BASE_URL}/api/categories`;
-
-const initialCategoryNames = {
-  "cat-1": "Sisig",
-  "cat-2": "Rice Meals",
-  "cat-3": "Silog",
-  "cat-4": "Burgers",
-  "cat-5": "Sides",
-  "cat-6": "Drinks",
-};
-
-const ingredientOptions = [
-  { id: 1, name: "Pork", unit: "kg" },
-  { id: 2, name: "Eggs", unit: "pcs" },
-  { id: 3, name: "Cooking Oil", unit: "L" },
-  { id: 4, name: "Burger Buns", unit: "pcs" },
-  { id: 5, name: "Rice", unit: "kg" },
-  { id: 6, name: "Fried Itik", unit: "pcs" },
-  { id: 7, name: "Sisig", unit: "kg" },
-  { id: 8, name: "Hotdog", unit: "pcs" },
-  { id: 9, name: "Beef Tapa", unit: "kg" },
-  { id: 10, name: "Burger Patty", unit: "pcs" },
-  { id: 11, name: "Cheese", unit: "slices" },
-  { id: 12, name: "Iced Tea Mix", unit: "L" },
-  { id: 13, name: "Bottled Water", unit: "pcs" },
-];
-
-const initialMenuItems = [
-  {
-    id: 1,
-    name: "Sisig Rice Meal",
-    categoryId: "cat-1",
-    description: "Our popular sizzling sisig served with rice.",
-    price: 99,
-    available: true,
-    image: "",
-    recipe: [
-      { ingredientId: 7, quantity: 0.15 },
-      { ingredientId: 5, quantity: 0.2 },
-      { ingredientId: 3, quantity: 0.02 },
-    ],
-  },
-  {
-    id: 2,
-    name: "Sizzling Sisig",
-    categoryId: "cat-1",
-    description: "Savory sisig served sizzling hot.",
-    price: 89,
-    available: true,
-    image: "",
-    recipe: [
-      { ingredientId: 7, quantity: 0.18 },
-      { ingredientId: 3, quantity: 0.02 },
-    ],
-  },
-  {
-    id: 3,
-    name: "Fried Itik Meal",
-    categoryId: "cat-2",
-    description: "Crispy fried itik served with rice.",
-    price: 149,
-    available: true,
-    image: "",
-    recipe: [
-      { ingredientId: 6, quantity: 1 },
-      { ingredientId: 5, quantity: 0.2 },
-      { ingredientId: 3, quantity: 0.02 },
-    ],
-  },
-  {
-    id: 4,
-    name: "Tapsilog",
-    categoryId: "cat-3",
-    description: "Beef tapa, fried rice, and egg.",
-    price: 89,
-    available: true,
-    image: "",
-    recipe: [
-      { ingredientId: 9, quantity: 0.12 },
-      { ingredientId: 2, quantity: 1 },
-      { ingredientId: 5, quantity: 0.2 },
-      { ingredientId: 3, quantity: 0.02 },
-    ],
-  },
-  {
-    id: 5,
-    name: "Hotsilog",
-    categoryId: "cat-3",
-    description: "Hotdog, fried rice, and egg.",
-    price: 75,
-    available: true,
-    image: "",
-    recipe: [
-      { ingredientId: 8, quantity: 2 },
-      { ingredientId: 2, quantity: 1 },
-      { ingredientId: 5, quantity: 0.2 },
-      { ingredientId: 3, quantity: 0.02 },
-    ],
-  },
-  {
-    id: 6,
-    name: "Classic Burger",
-    categoryId: "cat-4",
-    description: "Classic burger with a juicy patty.",
-    price: 65,
-    available: true,
-    image: "",
-    recipe: [
-      { ingredientId: 10, quantity: 1 },
-      { ingredientId: 4, quantity: 1 },
-      { ingredientId: 3, quantity: 0.01 },
-    ],
-  },
-  {
-    id: 7,
-    name: "Cheeseburger",
-    categoryId: "cat-4",
-    description: "Classic burger topped with cheese.",
-    price: 75,
-    available: true,
-    image: "",
-    recipe: [
-      { ingredientId: 10, quantity: 1 },
-      { ingredientId: 4, quantity: 1 },
-      { ingredientId: 11, quantity: 1 },
-    ],
-  },
-  {
-    id: 8,
-    name: "Extra Rice",
-    categoryId: "cat-5",
-    description: "Additional serving of rice.",
-    price: 15,
-    available: true,
-    image: "",
-    recipe: [{ ingredientId: 5, quantity: 0.1 }],
-  },
-  {
-    id: 9,
-    name: "Fried Egg",
-    categoryId: "cat-5",
-    description: "One freshly fried egg.",
-    price: 15,
-    available: true,
-    image: "",
-    recipe: [
-      { ingredientId: 2, quantity: 1 },
-      { ingredientId: 3, quantity: 0.01 },
-    ],
-  },
-  {
-    id: 10,
-    name: "Iced Tea",
-    categoryId: "cat-6",
-    description: "Refreshing iced tea.",
-    price: 25,
-    available: true,
-    image: "",
-    recipe: [{ ingredientId: 12, quantity: 0.03 }],
-  },
-  {
-    id: 11,
-    name: "Bottled Water",
-    categoryId: "cat-6",
-    description: "Chilled bottled drinking water.",
-    price: 20,
-    available: true,
-    image: "",
-    recipe: [{ ingredientId: 13, quantity: 1 }],
-  },
-];
+const MENU_ITEMS_API_URL = `${API_BASE_URL}/api/menu-items`;
+const INVENTORY_ITEMS_API_URL = `${API_BASE_URL}/api/inventory-items`;
 
 const emptyFoodForm = {
   name: "",
@@ -204,13 +35,12 @@ const emptyFoodForm = {
   price: "",
   available: true,
   image: "",
-  recipe: [{ ingredientId: "", quantity: "" }],
+  recipe: [],
 };
 
 const emptyCategoryForm = {
   name: "",
   description: "",
-  image: "",
 };
 
 const readApiResponse = async (response) => {
@@ -229,39 +59,52 @@ const readApiResponse = async (response) => {
   return data;
 };
 
-const fetchMenuCategories = async (signal) => {
-  const response = await fetch(CATEGORIES_API_URL, { signal });
-  const data = await readApiResponse(response);
+const getImageUrl = (imagePath) => {
+  if (!imagePath) return "";
 
-  if (!Array.isArray(data.categories)) {
-    throw new Error("Invalid categories response from the server.");
+  if (
+    imagePath.startsWith("http://") ||
+    imagePath.startsWith("https://") ||
+    imagePath.startsWith("blob:")
+  ) {
+    return imagePath;
   }
 
-  return data.categories
-    .filter((category) => category.categoryType === "menu")
-    .map((category) => ({
-      ...category,
-      id: String(category.id),
-      description: category.description || "",
-      image: "",
-    }));
+  return `${API_BASE_URL.replace(/\/+$/, "")}${imagePath}`;
 };
 
-const mapInitialMenuItems = (categories) => {
-  return initialMenuItems.map((item) => {
-    const categoryName = initialCategoryNames[item.categoryId];
+const mapCategory = (category) => ({
+  id: String(category.id),
+  name: category.name,
+  description: category.description || "",
+  image: getImageUrl(category.imagePath || ""),
+});
 
-    const matchingCategory = categories.find(
-      (category) =>
-        category.name.toLowerCase() === categoryName?.toLowerCase()
-    );
+const mapInventoryItem = (item) => ({
+  id: String(item.id),
+  name: item.name,
+  unit: item.unit,
+  currentStock: Number(item.currentStock || 0),
+  categoryId: item.categoryId ? String(item.categoryId) : "",
+});
 
-    return {
-      ...item,
-      categoryId: matchingCategory?.id || "",
-    };
-  });
-};
+const mapMenuItem = (item) => ({
+  id: String(item.id),
+  sku: item.sku || "",
+  name: item.name,
+  categoryId: String(item.categoryId),
+  description: item.description || "",
+  price: Number(item.price),
+  available: Boolean(item.isAvailable),
+  imagePath: item.imagePath || null,
+  image: getImageUrl(item.imagePath || ""),
+  recipe: (item.recipe || []).map((line) => ({
+    inventoryItemId: String(line.inventoryItemId),
+    ingredientName: line.ingredientName,
+    unit: line.unit,
+    quantity: Number(line.quantity),
+  })),
+});
 
 const CategoryThumbnail = ({ image, className = "" }) => (
   <div className={`categories-category-thumbnail ${className}`}>
@@ -286,10 +129,11 @@ const FoodThumbnail = ({ image, className = "" }) => (
 const Categories = () => {
   const [categories, setCategories] = useState([]);
   const [menuItems, setMenuItems] = useState([]);
+  const [inventoryItems, setInventoryItems] = useState([]);
 
   const [categoryLoading, setCategoryLoading] = useState(true);
   const [categoryLoadError, setCategoryLoadError] = useState("");
-  const [reloadCategories, setReloadCategories] = useState(0);
+  const [reloadData, setReloadData] = useState(0);
 
   const [pageMode, setPageMode] = useState("categories");
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
@@ -311,31 +155,90 @@ const Categories = () => {
   const [selectedFood, setSelectedFood] = useState(null);
   const [foodForm, setFoodForm] = useState(emptyFoodForm);
   const [foodError, setFoodError] = useState("");
+  const [foodSaving, setFoodSaving] = useState(false);
+
+  const [foodImageFile, setFoodImageFile] = useState(null);
+  const [foodImagePreview, setFoodImagePreview] = useState("");
+  const [removeFoodImage, setRemoveFoodImage] = useState(false);
+
+  useEffect(() => {
+    if (!foodImageFile) {
+      setFoodImagePreview("");
+      return undefined;
+    }
+
+    const previewUrl = URL.createObjectURL(foodImageFile);
+    setFoodImagePreview(previewUrl);
+
+    return () => {
+      URL.revokeObjectURL(previewUrl);
+    };
+  }, [foodImageFile]);
 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
 
-    const loadCategories = async () => {
+    const loadData = async () => {
       setCategoryLoading(true);
       setCategoryLoadError("");
 
       try {
-        const loadedCategories = await fetchMenuCategories(
-          controller.signal
-        );
+        const [categoryResponse, menuResponse, inventoryResponse] =
+          await Promise.all([
+            fetch(CATEGORIES_API_URL, {
+              credentials: "include",
+              signal: controller.signal,
+            }),
+            fetch(MENU_ITEMS_API_URL, {
+              credentials: "include",
+              signal: controller.signal,
+            }),
+            fetch(INVENTORY_ITEMS_API_URL, {
+              credentials: "include",
+              signal: controller.signal,
+            }),
+          ]);
+
+        const [categoryData, menuData, inventoryData] =
+          await Promise.all([
+            readApiResponse(categoryResponse),
+            readApiResponse(menuResponse),
+            readApiResponse(inventoryResponse),
+          ]);
+
+        if (!Array.isArray(categoryData.categories)) {
+          throw new Error("Invalid categories response from the server.");
+        }
+
+        if (!Array.isArray(menuData.items)) {
+          throw new Error("Invalid menu items response from the server.");
+        }
+
+        if (!Array.isArray(inventoryData.items)) {
+          throw new Error("Invalid inventory items response from the server.");
+        }
 
         if (!active) return;
 
-        setCategories(loadedCategories);
-        setMenuItems(mapInitialMenuItems(loadedCategories));
+        setCategories(
+          categoryData.categories
+            .filter((category) => category.categoryType === "menu")
+            .map(mapCategory)
+        );
+
+        setMenuItems(menuData.items.map(mapMenuItem));
+
+        setInventoryItems(
+          inventoryData.items.map(mapInventoryItem)
+        );
       } catch (error) {
         if (!active || controller.signal.aborted) return;
 
         setCategoryLoadError(
           error instanceof Error
             ? error.message
-            : "Unable to retrieve categories."
+            : "Unable to retrieve menu data."
         );
       } finally {
         if (active) {
@@ -344,44 +247,51 @@ const Categories = () => {
       }
     };
 
-    loadCategories();
+    loadData();
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [reloadCategories]);
+  }, [reloadData]);
 
   const selectedCategoryData = categories.find(
     (category) => category.id === selectedCategoryId
   );
 
   const getCategoryName = (categoryId) =>
-    categories.find((category) => category.id === String(categoryId))
-      ?.name || "Uncategorized";
+    categories.find(
+      (category) => category.id === String(categoryId)
+    )?.name || "Uncategorized";
 
   const getIngredient = (ingredientId) =>
-    ingredientOptions.find(
-      (ingredient) => Number(ingredient.id) === Number(ingredientId)
+    inventoryItems.find(
+      (ingredient) => ingredient.id === String(ingredientId)
     );
 
   const getCategoryItems = (categoryId) =>
-    menuItems.filter((item) => item.categoryId === String(categoryId));
+    menuItems.filter(
+      (item) => item.categoryId === String(categoryId)
+    );
 
   const getCategoryAvailableCount = (categoryId) =>
-    getCategoryItems(categoryId).filter((item) => item.available).length;
+    getCategoryItems(categoryId).filter(
+      (item) => item.available
+    ).length;
 
   const filteredCategories = categories.filter((category) => {
     const query = categorySearch.toLowerCase();
 
     return (
       category.name.toLowerCase().includes(query) ||
-      (category.description || "").toLowerCase().includes(query)
+      category.description.toLowerCase().includes(query)
     );
   });
 
   const filteredFoods = menuItems.filter((item) => {
-    const matchesCategory = item.categoryId === selectedCategoryId;
+    const matchesCategory =
+      item.categoryId === selectedCategoryId;
+
     const query = foodSearch.toLowerCase();
 
     const matchesSearch =
@@ -390,41 +300,6 @@ const Categories = () => {
 
     return matchesCategory && matchesSearch;
   });
-
-  const handleImageUpload = (event, setImage, setError) => {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    setError("");
-
-    if (!file.type.startsWith("image/")) {
-      setError("Please select a valid image file.");
-      event.target.value = "";
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setError("The image must be 5 MB or smaller.");
-      event.target.value = "";
-      return;
-    }
-
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setImage(reader.result);
-      }
-    };
-
-    reader.onerror = () => {
-      setError("Unable to read the selected image.");
-    };
-
-    reader.readAsDataURL(file);
-    event.target.value = "";
-  };
 
   const openCategory = (category) => {
     setSelectedCategoryId(category.id);
@@ -451,7 +326,6 @@ const Categories = () => {
     setCategoryForm({
       name: category.name,
       description: category.description || "",
-      image: category.image || "",
     });
     setCategoryError("");
     setCategoryModal("edit");
@@ -506,21 +380,20 @@ const Categories = () => {
           headers: {
             "Content-Type": "application/json",
           },
+          credentials: "include",
           body: JSON.stringify(payload),
         }
       );
 
       const data = await readApiResponse(response);
 
-      const savedCategory = {
-        ...data.category,
-        id: String(data.category.id),
-        description: data.category.description || "",
-        image: categoryForm.image || "",
-      };
+      const savedCategory = mapCategory(data.category);
 
       if (isAdding) {
-        setCategories((current) => [...current, savedCategory]);
+        setCategories((current) => [
+          ...current,
+          savedCategory,
+        ]);
       } else {
         setCategories((current) =>
           current.map((category) =>
@@ -531,10 +404,7 @@ const Categories = () => {
         );
       }
 
-      setCategoryModal("");
-      setSelectedCategory(null);
-      setCategoryForm(emptyCategoryForm);
-      setCategoryError("");
+      closeCategoryModal();
     } catch (error) {
       setCategoryError(
         error instanceof Error
@@ -576,6 +446,7 @@ const Categories = () => {
         `${CATEGORIES_API_URL}/${category.id}`,
         {
           method: "DELETE",
+          credentials: "include",
         }
       );
 
@@ -598,15 +469,16 @@ const Categories = () => {
     setFoodForm({
       ...emptyFoodForm,
       categoryId: selectedCategoryId || categories[0]?.id || "",
-      image: "",
-      recipe: [{ ingredientId: "", quantity: "" }],
     });
+    setFoodImageFile(null);
+    setRemoveFoodImage(false);
     setFoodError("");
     setFoodModal("add");
   };
 
   const openEditFood = (item) => {
     setSelectedFood(item);
+
     setFoodForm({
       name: item.name,
       categoryId: item.categoryId,
@@ -615,10 +487,13 @@ const Categories = () => {
       available: item.available,
       image: item.image || "",
       recipe: item.recipe.map((line) => ({
-        ingredientId: String(line.ingredientId),
+        inventoryItemId: String(line.inventoryItemId),
         quantity: String(line.quantity),
       })),
     });
+
+    setFoodImageFile(null);
+    setRemoveFoodImage(false);
     setFoodError("");
     setFoodModal("edit");
   };
@@ -632,6 +507,8 @@ const Categories = () => {
     setFoodModal("");
     setSelectedFood(null);
     setFoodError("");
+    setFoodImageFile(null);
+    setRemoveFoodImage(false);
   };
 
   const handleFoodFormChange = (field, value) => {
@@ -639,6 +516,46 @@ const Categories = () => {
       ...current,
       [field]: value,
     }));
+
+    setFoodError("");
+  };
+
+  const handleFoodImageChange = (event) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setFoodError("Only JPG, PNG, and WEBP images are allowed.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setFoodError("The image must be 5 MB or smaller.");
+      event.target.value = "";
+      return;
+    }
+
+    setFoodImageFile(file);
+    setRemoveFoodImage(false);
+    setFoodError("");
+  };
+
+  const handleRemoveFoodImage = () => {
+    setFoodImageFile(null);
+    setFoodForm((current) => ({
+      ...current,
+      image: "",
+    }));
+
+    setRemoveFoodImage(foodModal === "edit");
   };
 
   const handleRecipeChange = (index, field, value) => {
@@ -650,16 +567,30 @@ const Categories = () => {
           : line
       ),
     }));
+
+    setFoodError("");
   };
 
   const addRecipeLine = () => {
+    if (inventoryItems.length === 0) {
+      setFoodError(
+        "Add inventory ingredients in Stocks before creating a recipe."
+      );
+      return;
+    }
+
     setFoodForm((current) => ({
       ...current,
       recipe: [
         ...current.recipe,
-        { ingredientId: "", quantity: "" },
+        {
+          inventoryItemId: "",
+          quantity: "",
+        },
       ],
     }));
+
+    setFoodError("");
   };
 
   const removeRecipeLine = (index) => {
@@ -669,10 +600,13 @@ const Categories = () => {
         (_, lineIndex) => lineIndex !== index
       ),
     }));
+
+    setFoodError("");
   };
 
-  const handleSaveFood = (event) => {
+  const handleSaveFood = async (event) => {
     event.preventDefault();
+    setFoodError("");
 
     const price = Number(foodForm.price);
 
@@ -686,37 +620,42 @@ const Categories = () => {
       return;
     }
 
-    if (!Number.isFinite(price) || price < 0) {
+    if (
+      foodForm.price === "" ||
+      !Number.isFinite(price) ||
+      price < 0
+    ) {
       setFoodError("Please enter a valid selling price.");
       return;
     }
 
-    if (foodForm.recipe.length === 0) {
-      setFoodError("Add at least one required ingredient.");
-      return;
+    const recipe = [];
+
+    for (const line of foodForm.recipe) {
+      const inventoryItemId = String(line.inventoryItemId || "");
+      const quantity = Number(line.quantity);
+
+      if (
+        !inventoryItemId ||
+        !getIngredient(inventoryItemId) ||
+        !Number.isFinite(quantity) ||
+        quantity <= 0
+      ) {
+        setFoodError(
+          "Choose a valid inventory ingredient and enter its required quantity."
+        );
+        return;
+      }
+
+      recipe.push({
+        inventoryItemId,
+        quantity,
+      });
     }
 
-    const recipe = foodForm.recipe.map((line) => ({
-      ingredientId: Number(line.ingredientId),
-      quantity: Number(line.quantity),
-    }));
-
-    const hasInvalidRecipe = recipe.some(
-      (line) =>
-        !line.ingredientId ||
-        !Number.isFinite(line.quantity) ||
-        line.quantity <= 0 ||
-        !getIngredient(line.ingredientId)
+    const ingredientIds = recipe.map(
+      (line) => line.inventoryItemId
     );
-
-    if (hasInvalidRecipe) {
-      setFoodError(
-        "Choose an ingredient and enter a quantity for each row."
-      );
-      return;
-    }
-
-    const ingredientIds = recipe.map((line) => line.ingredientId);
 
     if (new Set(ingredientIds).size !== ingredientIds.length) {
       setFoodError(
@@ -725,51 +664,142 @@ const Categories = () => {
       return;
     }
 
-    const updatedFood = {
-      name: foodForm.name.trim(),
-      categoryId: foodForm.categoryId,
-      description: foodForm.description.trim(),
-      price,
-      available: foodForm.available,
-      image: foodForm.image || "",
-      recipe,
-    };
+    const formData = new FormData();
 
-    if (foodModal === "add") {
-      setMenuItems((current) => [
-        ...current,
-        { id: Date.now(), ...updatedFood },
-      ]);
-    } else {
-      setMenuItems((current) =>
-        current.map((item) =>
-          item.id === selectedFood.id
-            ? { ...item, ...updatedFood }
-            : item
-        )
-      );
+    formData.append("name", foodForm.name.trim());
+    formData.append("categoryId", foodForm.categoryId);
+    formData.append("description", foodForm.description.trim());
+    formData.append("price", String(price));
+    formData.append("available", String(foodForm.available));
+    formData.append("recipe", JSON.stringify(recipe));
+    formData.append("removeImage", String(removeFoodImage));
+
+    if (foodImageFile) {
+      formData.append("image", foodImageFile);
     }
 
-    closeFoodModal();
+    const isAdding = foodModal === "add";
+
+    try {
+      setFoodSaving(true);
+
+      const response = await fetch(
+        isAdding
+          ? MENU_ITEMS_API_URL
+          : `${MENU_ITEMS_API_URL}/${selectedFood.id}`,
+        {
+          method: isAdding ? "POST" : "PUT",
+          credentials: "include",
+          body: formData,
+        }
+      );
+
+      const data = await readApiResponse(response);
+
+      if (!data.item) {
+        throw new Error("The server did not return the saved menu item.");
+      }
+
+      const savedFood = mapMenuItem(data.item);
+
+      if (isAdding) {
+        setMenuItems((current) => [
+          ...current,
+          savedFood,
+        ]);
+      } else {
+        setMenuItems((current) =>
+          current.map((item) =>
+            item.id === savedFood.id
+              ? savedFood
+              : item
+          )
+        );
+      }
+
+      closeFoodModal();
+    } catch (error) {
+      setFoodError(
+        error instanceof Error
+          ? error.message
+          : "Unable to save food item."
+      );
+    } finally {
+      setFoodSaving(false);
+    }
   };
 
-  const toggleFoodAvailability = (id) => {
-    setMenuItems((current) =>
-      current.map((item) =>
-        item.id === id
-          ? { ...item, available: !item.available }
-          : item
-      )
-    );
+  const toggleFoodAvailability = async (item) => {
+    const nextAvailability = !item.available;
+
+    try {
+      const response = await fetch(
+        `${MENU_ITEMS_API_URL}/${item.id}/availability`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            available: nextAvailability,
+          }),
+        }
+      );
+
+      await readApiResponse(response);
+
+      setMenuItems((current) =>
+        current.map((food) =>
+          food.id === item.id
+            ? { ...food, available: nextAvailability }
+            : food
+        )
+      );
+    } catch (error) {
+      setCategoryNotice(
+        error instanceof Error
+          ? error.message
+          : "Unable to update food availability."
+      );
+    }
   };
 
-  const deleteFood = (id) => {
-    setMenuItems((current) =>
-      current.filter((item) => item.id !== id)
+  const deleteFood = async (item) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to remove "${item.name}" from the menu?`
     );
+
+    if (!confirmed) return;
+
+    try {
+      const response = await fetch(
+        `${MENU_ITEMS_API_URL}/${item.id}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        }
+      );
+
+      await readApiResponse(response);
+
+      setMenuItems((current) =>
+        current.filter((food) => food.id !== item.id)
+      );
+    } catch (error) {
+      setCategoryNotice(
+        error instanceof Error
+          ? error.message
+          : "Unable to remove food item."
+      );
+    }
   };
 
   const totalFoodCount = menuItems.length;
+
+  const activeFoodImage =
+    foodImagePreview ||
+    (!removeFoodImage ? foodForm.image : "");
 
   return (
     <div className="inventory-layout categories-layout">
@@ -807,6 +837,18 @@ const Categories = () => {
             {pageMode === "categories" ? "Add Category" : "Add Food"}
           </button>
         </header>
+
+        {categoryLoadError && (
+          <div className="categories-notice">
+            <span>{categoryLoadError}</span>
+            <button
+              type="button"
+              onClick={() => setReloadData((current) => current + 1)}
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {pageMode === "categories" && (
           <section className="categories-main-section">
@@ -871,6 +913,7 @@ const Categories = () => {
             {categoryNotice && (
               <div className="categories-notice">
                 <span>{categoryNotice}</span>
+
                 <button
                   type="button"
                   onClick={() => setCategoryNotice("")}
@@ -887,23 +930,7 @@ const Categories = () => {
                   <Layers3 size={25} />
                 </div>
                 <strong>Loading categories...</strong>
-                <span>Retrieving categories from the database.</span>
-              </div>
-            ) : categoryLoadError ? (
-              <div className="categories-empty">
-                <div>
-                  <Layers3 size={25} />
-                </div>
-                <strong>Unable to load categories</strong>
-                <span>{categoryLoadError}</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setReloadCategories((current) => current + 1)
-                  }
-                >
-                  Try Again
-                </button>
+                <span>Retrieving menu data from the database.</span>
               </div>
             ) : filteredCategories.length > 0 ? (
               categoryViewMode === "grid" ? (
@@ -1058,7 +1085,9 @@ const Categories = () => {
                   <Layers3 size={25} />
                 </div>
                 <strong>No categories found</strong>
-                <span>Try another search or create a new category.</span>
+                <span>
+                  Try another search or create a new category.
+                </span>
                 <button type="button" onClick={openAddCategory}>
                   <Plus size={15} />
                   Add Category
@@ -1143,6 +1172,20 @@ const Categories = () => {
               </span>
             </div>
 
+            {categoryNotice && (
+              <div className="categories-notice">
+                <span>{categoryNotice}</span>
+
+                <button
+                  type="button"
+                  onClick={() => setCategoryNotice("")}
+                  aria-label="Dismiss notice"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            )}
+
             {filteredFoods.length > 0 ? (
               foodViewMode === "grid" ? (
                 <div className="categories-food-grid">
@@ -1159,7 +1202,7 @@ const Categories = () => {
                           className={`categories-availability ${
                             item.available ? "available" : "unavailable"
                           }`}
-                          onClick={() => toggleFoodAvailability(item.id)}
+                          onClick={() => toggleFoodAvailability(item)}
                         >
                           <span />
                           {item.available ? "Available" : "Unavailable"}
@@ -1202,7 +1245,7 @@ const Categories = () => {
                         <button
                           type="button"
                           className="categories-food-delete"
-                          onClick={() => deleteFood(item.id)}
+                          onClick={() => deleteFood(item)}
                           aria-label={`Delete ${item.name}`}
                           title="Delete food"
                         >
@@ -1260,7 +1303,7 @@ const Categories = () => {
                               className={`categories-availability ${
                                 item.available ? "available" : "unavailable"
                               }`}
-                              onClick={() => toggleFoodAvailability(item.id)}
+                              onClick={() => toggleFoodAvailability(item)}
                             >
                               <span />
                               {item.available ? "Available" : "Unavailable"}
@@ -1289,7 +1332,7 @@ const Categories = () => {
 
                               <button
                                 type="button"
-                                onClick={() => deleteFood(item.id)}
+                                onClick={() => deleteFood(item)}
                                 title="Delete food"
                                 aria-label={`Delete ${item.name}`}
                               >
@@ -1394,84 +1437,10 @@ const Categories = () => {
                 rows={2}
               />
 
-              <div className="categories-upload-section">
-                <div className="categories-upload-heading">
-                  <label className="categories-field-label">
-                    Category Image
-                  </label>
-                  <span>Optional</span>
-                </div>
-
-                <div className="categories-upload-box">
-                  <CategoryThumbnail
-                    image={categoryForm.image}
-                    className="categories-upload-preview"
-                  />
-
-                  <div className="categories-upload-info">
-                    <strong>
-                      {categoryForm.image
-                        ? "Image selected"
-                        : "Default category icon"}
-                    </strong>
-                    <span>
-                      {categoryForm.image
-                        ? "Your uploaded image will be displayed."
-                        : "Upload an image or keep the default icon."}
-                    </span>
-                  </div>
-
-                  <div className="categories-upload-actions">
-                    <label
-                      htmlFor="categories-category-image"
-                      className="categories-upload-button"
-                    >
-                      <ImagePlus size={14} />
-                      Choose Image
-                    </label>
-
-                    {categoryForm.image && (
-                      <button
-                        type="button"
-                        className="categories-remove-image"
-                        onClick={() =>
-                          setCategoryForm((current) => ({
-                            ...current,
-                            image: "",
-                          }))
-                        }
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-
-                  <input
-                    id="categories-category-image"
-                    className="categories-file-input"
-                    type="file"
-                    accept="image/*"
-                    onChange={(event) =>
-                      handleImageUpload(
-                        event,
-                        (image) =>
-                          setCategoryForm((current) => ({
-                            ...current,
-                            image,
-                          })),
-                        setCategoryError
-                      )
-                    }
-                  />
-                </div>
-
-                <span className="categories-upload-hint">
-                  JPG, PNG, or WebP · Maximum 5 MB
-                </span>
-              </div>
-
               {categoryError && (
-                <p className="categories-form-error">{categoryError}</p>
+                <p className="categories-form-error">
+                  {categoryError}
+                </p>
               )}
 
               <div className="categories-modal-actions">
@@ -1544,7 +1513,9 @@ const Categories = () => {
 
                   <div>
                     <h3>{selectedFood.name}</h3>
-                    <span>{getCategoryName(selectedFood.categoryId)}</span>
+                    <span>
+                      {getCategoryName(selectedFood.categoryId)}
+                    </span>
                   </div>
 
                   <strong>
@@ -1558,39 +1529,52 @@ const Categories = () => {
                     <p>Quantities needed for one serving</p>
                   </div>
 
-                  <span>{selectedFood.recipe.length} items</span>
+                  <span>
+                    {selectedFood.recipe.length} items
+                  </span>
                 </div>
 
                 <div className="categories-recipe-list">
-                  {selectedFood.recipe.map((line, index) => {
-                    const ingredient = getIngredient(line.ingredientId);
-
-                    return (
+                  {selectedFood.recipe.length > 0 ? (
+                    selectedFood.recipe.map((line, index) => (
                       <div
                         className="categories-recipe-line"
-                        key={`${line.ingredientId}-${index}`}
+                        key={`${line.inventoryItemId}-${index}`}
                       >
                         <div className="categories-recipe-line-icon">
                           <Package size={15} />
                         </div>
 
                         <span>
-                          {ingredient?.name || "Unknown ingredient"}
+                          {line.ingredientName ||
+                            getIngredient(line.inventoryItemId)?.name ||
+                            "Unknown ingredient"}
                         </span>
 
                         <strong>
-                          {line.quantity} {ingredient?.unit || ""}
+                          {line.quantity} {line.unit}
                         </strong>
                       </div>
-                    );
-                  })}
+                    ))
+                  ) : (
+                    <div className="categories-empty">
+                      <div>
+                        <Package size={23} />
+                      </div>
+                      <strong>No recipe ingredients yet</strong>
+                      <span>
+                        Edit this food item after adding ingredients in Stocks.
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="categories-recipe-note">
                   <Check size={15} />
                   <p>
-                    Ingredient quantities are saved per serving and can be
-                    used by the POS for stock deduction after completed orders.
+                    Ingredient quantities are stored per serving. The POS
+                    can use this recipe for stock deduction when an order
+                    is completed.
                   </p>
                 </div>
 
@@ -1623,6 +1607,8 @@ const Categories = () => {
                       onChange={(event) =>
                         handleFoodFormChange("name", event.target.value)
                       }
+                      maxLength={150}
+                      required
                     />
                   </div>
 
@@ -1636,11 +1622,18 @@ const Categories = () => {
                         className="categories-input"
                         value={foodForm.categoryId}
                         onChange={(event) =>
-                          handleFoodFormChange("categoryId", event.target.value)
+                          handleFoodFormChange(
+                            "categoryId",
+                            event.target.value
+                          )
                         }
+                        required
                       >
                         {categories.map((category) => (
-                          <option key={category.id} value={category.id}>
+                          <option
+                            key={category.id}
+                            value={category.id}
+                          >
                             {category.name}
                           </option>
                         ))}
@@ -1660,7 +1653,10 @@ const Categories = () => {
                   placeholder="Short description of the food item"
                   value={foodForm.description}
                   onChange={(event) =>
-                    handleFoodFormChange("description", event.target.value)
+                    handleFoodFormChange(
+                      "description",
+                      event.target.value
+                    )
                   }
                   rows={2}
                 />
@@ -1675,17 +1671,22 @@ const Categories = () => {
 
                   <div className="categories-upload-box">
                     <FoodThumbnail
-                      image={foodForm.image}
+                      image={activeFoodImage}
                       className="categories-upload-preview"
                     />
 
                     <div className="categories-upload-info">
                       <strong>
-                        {foodForm.image ? "Image selected" : "Default food icon"}
+                        {foodImageFile
+                          ? foodImageFile.name
+                          : activeFoodImage
+                          ? "Current image selected"
+                          : "Default food icon"}
                       </strong>
+
                       <span>
-                        {foodForm.image
-                          ? "Your uploaded image will be displayed."
+                        {activeFoodImage
+                          ? "Your food photo will be displayed."
                           : "Upload a food photo or keep the default icon."}
                       </span>
                     </div>
@@ -1699,13 +1700,11 @@ const Categories = () => {
                         Choose Image
                       </label>
 
-                      {foodForm.image && (
+                      {activeFoodImage && (
                         <button
                           type="button"
                           className="categories-remove-image"
-                          onClick={() =>
-                            handleFoodFormChange("image", "")
-                          }
+                          onClick={handleRemoveFoodImage}
                         >
                           Remove
                         </button>
@@ -1716,15 +1715,8 @@ const Categories = () => {
                       id="categories-food-image"
                       className="categories-file-input"
                       type="file"
-                      accept="image/*"
-                      onChange={(event) =>
-                        handleImageUpload(
-                          event,
-                          (image) =>
-                            handleFoodFormChange("image", image),
-                          setFoodError
-                        )
-                      }
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleFoodImageChange}
                     />
                   </div>
 
@@ -1745,12 +1737,17 @@ const Categories = () => {
                       <input
                         type="number"
                         min="0"
+                        max="99999999.99"
                         step="0.01"
                         placeholder="0.00"
                         value={foodForm.price}
                         onChange={(event) =>
-                          handleFoodFormChange("price", event.target.value)
+                          handleFoodFormChange(
+                            "price",
+                            event.target.value
+                          )
                         }
+                        required
                       />
                     </div>
                   </div>
@@ -1775,7 +1772,9 @@ const Categories = () => {
                       aria-checked={foodForm.available}
                     >
                       <span />
-                      {foodForm.available ? "Available" : "Unavailable"}
+                      {foodForm.available
+                        ? "Available"
+                        : "Unavailable"}
                     </button>
                   </div>
                 </div>
@@ -1788,12 +1787,26 @@ const Categories = () => {
                     <p>Set the quantity used for one serving.</p>
                   </div>
 
-                  <span>{foodForm.recipe.length} ingredients</span>
+                  <span>
+                    {foodForm.recipe.length} ingredients
+                  </span>
                 </div>
+
+                {inventoryItems.length === 0 && (
+                  <div className="categories-notice">
+                    <span>
+                      No inventory ingredients are registered yet. Add
+                      ingredients in Stocks before assigning a recipe.
+                      You can still save this food item without a recipe.
+                    </span>
+                  </div>
+                )}
 
                 <div className="categories-ingredient-list">
                   {foodForm.recipe.map((line, index) => {
-                    const ingredient = getIngredient(line.ingredientId);
+                    const ingredient = getIngredient(
+                      line.inventoryItemId
+                    );
 
                     return (
                       <div
@@ -1802,24 +1815,26 @@ const Categories = () => {
                       >
                         <div className="categories-ingredient-select">
                           <select
-                            value={line.ingredientId}
+                            value={line.inventoryItemId}
                             onChange={(event) =>
                               handleRecipeChange(
                                 index,
-                                "ingredientId",
+                                "inventoryItemId",
                                 event.target.value
                               )
                             }
                             aria-label="Select ingredient"
                           >
-                            <option value="">Select ingredient</option>
+                            <option value="">
+                              Select ingredient
+                            </option>
 
-                            {ingredientOptions.map((option) => (
+                            {inventoryItems.map((option) => (
                               <option
                                 key={option.id}
                                 value={option.id}
                               >
-                                {option.name}
+                                {option.name} ({option.unit})
                               </option>
                             ))}
                           </select>
@@ -1831,6 +1846,7 @@ const Categories = () => {
                           <input
                             type="number"
                             min="0.001"
+                            max="999999999"
                             step="any"
                             placeholder="Qty"
                             value={line.quantity}
@@ -1865,6 +1881,7 @@ const Categories = () => {
                   type="button"
                   className="categories-add-ingredient"
                   onClick={addRecipeLine}
+                  disabled={inventoryItems.length === 0}
                 >
                   <Plus size={15} />
                   Add Ingredient
@@ -1873,13 +1890,16 @@ const Categories = () => {
                 <div className="categories-recipe-note">
                   <Check size={15} />
                   <p>
-                    Ingredient quantities are recorded per serving and can
-                    be used for stock deduction when connected to the POS.
+                    Ingredient quantities are stored per serving. These
+                    recipes will be used by the POS for stock deduction
+                    after completed orders.
                   </p>
                 </div>
 
                 {foodError && (
-                  <p className="categories-form-error">{foodError}</p>
+                  <p className="categories-form-error" role="alert">
+                    {foodError}
+                  </p>
                 )}
 
                 <div className="categories-modal-actions">
@@ -1887,6 +1907,7 @@ const Categories = () => {
                     type="button"
                     className="categories-modal-cancel"
                     onClick={closeFoodModal}
+                    disabled={foodSaving}
                   >
                     Cancel
                   </button>
@@ -1894,8 +1915,13 @@ const Categories = () => {
                   <button
                     type="submit"
                     className="categories-modal-primary"
+                    disabled={foodSaving}
                   >
-                    {foodModal === "add" ? "Add Food" : "Save Changes"}
+                    {foodSaving
+                      ? "Saving..."
+                      : foodModal === "add"
+                      ? "Add Food"
+                      : "Save Changes"}
                   </button>
                 </div>
               </form>

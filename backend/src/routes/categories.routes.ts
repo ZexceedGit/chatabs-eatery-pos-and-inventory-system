@@ -1,10 +1,14 @@
 
-import { Router, type Response } from "express";
+import { Router, type Request, type Response } from "express";
+import jwt from "jsonwebtoken";
 import { databaseQuery } from "../database/query";
 
 const router = Router();
 
+const SESSION_COOKIE = "chatabs_session";
+
 type CategoryType = "inventory" | "menu";
+type UserRole = "owner" | "admin" | "cashier";
 
 interface CategoryRow {
   id: bigint | number | string;
@@ -43,6 +47,90 @@ const serializeCategory = (
   ...category,
   id: String(category.id),
 });
+
+const getSessionRole = async (
+  request: Request
+): Promise<UserRole | null> => {
+  const token = request.cookies?.[SESSION_COOKIE];
+  const secret = process.env.JWT_SECRET;
+
+  if (
+    typeof token !== "string" ||
+    !secret ||
+    secret.length < 32
+  ) {
+    return null;
+  }
+
+  try {
+    const decoded = jwt.verify(token, secret);
+
+    if (
+      typeof decoded === "string" ||
+      typeof decoded.sub !== "string"
+    ) {
+      return null;
+    }
+
+    const users = await databaseQuery<{ role: UserRole }[]>(
+      `SELECT role
+      FROM users
+      WHERE id = ?
+        AND is_active = TRUE
+      LIMIT 1`,
+      [decoded.sub]
+    );
+
+    return users[0]?.role ?? null;
+  } catch {
+    return null;
+  }
+};
+
+const requireAuthenticated = async (
+  request: Request,
+  response: Response
+): Promise<boolean> => {
+  const role = await getSessionRole(request);
+
+  if (!role) {
+    response.status(401).json({
+      success: false,
+      message: "Please log in to view categories.",
+    });
+
+    return false;
+  }
+
+  return true;
+};
+
+const requireManager = async (
+  request: Request,
+  response: Response
+): Promise<boolean> => {
+  const role = await getSessionRole(request);
+
+  if (!role) {
+    response.status(401).json({
+      success: false,
+      message: "Please log in to manage categories.",
+    });
+
+    return false;
+  }
+
+  if (role !== "owner" && role !== "admin") {
+    response.status(403).json({
+      success: false,
+      message: "Only an owner or admin can manage categories.",
+    });
+
+    return false;
+  }
+
+  return true;
+};
 
 const parseCategoryInput = (input: unknown): CategoryValidation => {
   if (
@@ -169,7 +257,11 @@ const sendDatabaseError = (
   });
 };
 
-router.get("/", async (_request, response) => {
+router.get("/", async (request, response) => {
+  if (!(await requireAuthenticated(request, response))) {
+    return;
+  }
+
   try {
     const categories = await databaseQuery<CategoryRow[]>(
       `SELECT
@@ -197,6 +289,10 @@ router.get("/", async (_request, response) => {
 });
 
 router.get("/:id", async (request, response) => {
+  if (!(await requireAuthenticated(request, response))) {
+    return;
+  }
+
   const id = parseCategoryId(request.params.id);
 
   if (id === null) {
@@ -243,6 +339,10 @@ router.get("/:id", async (request, response) => {
 });
 
 router.post("/", async (request, response) => {
+  if (!(await requireManager(request, response))) {
+    return;
+  }
+
   const validation = parseCategoryInput(request.body);
 
   if (!validation.success) {
@@ -285,6 +385,10 @@ router.post("/", async (request, response) => {
 });
 
 router.put("/:id", async (request, response) => {
+  if (!(await requireManager(request, response))) {
+    return;
+  }
+
   const id = parseCategoryId(request.params.id);
 
   if (id === null) {
@@ -354,6 +458,10 @@ router.put("/:id", async (request, response) => {
 });
 
 router.delete("/:id", async (request, response) => {
+  if (!(await requireManager(request, response))) {
+    return;
+  }
+
   const id = parseCategoryId(request.params.id);
 
   if (id === null) {

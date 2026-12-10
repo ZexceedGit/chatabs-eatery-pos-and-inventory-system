@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import InventoryBar from "../../components/InventoryBar/InventoryBar";
 import "../../pages-css/Stocks.css";
 import {
@@ -14,110 +14,165 @@ import {
   CheckCircle2,
   AlertTriangle,
   CircleX,
+  ImagePlus,
 } from "lucide-react";
 
-const initialItems = [
-  {
-    id: 1,
-    name: "Pork",
-    category: "Meat",
-    quantity: 2.5,
-    unit: "kg",
-    lowStockAt: 5,
-  },
-  {
-    id: 2,
-    name: "Eggs",
-    category: "Dairy & Eggs",
-    quantity: 12,
-    unit: "pcs",
-    lowStockAt: 30,
-  },
-  {
-    id: 3,
-    name: "Cooking Oil",
-    category: "Pantry",
-    quantity: 1.5,
-    unit: "L",
-    lowStockAt: 3,
-  },
-  {
-    id: 4,
-    name: "Burger Buns",
-    category: "Bakery",
-    quantity: 4,
-    unit: "pcs",
-    lowStockAt: 12,
-  },
-  {
-    id: 5,
-    name: "Rice",
-    category: "Pantry",
-    quantity: 18,
-    unit: "kg",
-    lowStockAt: 10,
-  },
-  {
-    id: 6,
-    name: "Fried Itik",
-    category: "Meat",
-    quantity: 0,
-    unit: "pcs",
-    lowStockAt: 2,
-  },
-  {
-    id: 7,
-    name: "Sisig",
-    category: "Meat",
-    quantity: 6,
-    unit: "kg",
-    lowStockAt: 3,
-  },
-  {
-    id: 8,
-    name: "Soft Drinks",
-    category: "Drinks",
-    quantity: 24,
-    unit: "pcs",
-    lowStockAt: 12,
-  },
-];
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  `${window.location.protocol}//${window.location.hostname}:3000`;
 
 const emptyForm = {
+  sku: "",
   name: "",
-  category: "Meat",
+  categoryId: "",
   quantity: "0",
   unit: "kg",
   lowStockAt: "2",
+  costPerUnit: "0",
 };
+
+const getImageUrl = (imagePath) => {
+  if (!imagePath) return "";
+
+  return `${API_BASE_URL.replace(/\/+$/, "")}${imagePath}`;
+};
+
+const normalizeItem = (item) => ({
+  id: String(item.id),
+  sku: item.sku || "",
+  name: item.name,
+  categoryId: item.categoryId || "",
+  category: item.categoryName || "Uncategorized",
+  quantity: Number(item.currentStock),
+  unit: item.unit,
+  lowStockAt: Number(item.reorderLevel),
+  costPerUnit: Number(item.costPerUnit || 0),
+  imagePath: item.imagePath || null,
+  isActive: Boolean(item.isActive),
+  createdAt: item.createdAt || null,
+  updatedAt: item.updatedAt || null,
+});
 
 const getItemStatus = (item) => {
   if (Number(item.quantity) <= 0) return "Out of Stock";
-  if (Number(item.quantity) <= Number(item.lowStockAt)) return "Low Stock";
+  if (Number(item.quantity) <= Number(item.lowStockAt)) {
+    return "Low Stock";
+  }
   return "In Stock";
 };
 
 const Stocks = () => {
-  const [items, setItems] = useState(initialItems);
+  const [items, setItems] = useState([]);
+  const [categories, setCategories] = useState([]);
+
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All Categories");
   const [statusFilter, setStatusFilter] = useState("All Status");
+
   const [modal, setModal] = useState("");
   const [selectedItem, setSelectedItem] = useState(null);
+
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState("");
+  const [pageError, setPageError] = useState("");
+
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+
   const [adjustmentType, setAdjustmentType] = useState("Stock In");
   const [adjustmentQuantity, setAdjustmentQuantity] = useState("");
   const [adjustmentReason, setAdjustmentReason] = useState("");
 
-  const categories = [
-    ...new Set(items.map((item) => item.category)),
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchInventory = async () => {
+      setIsLoading(true);
+      setPageError("");
+
+      try {
+        const [categoryResponse, itemResponse] = await Promise.all([
+          fetch(`${API_BASE_URL}/api/inventory-items/categories`, {
+            credentials: "include",
+          }),
+          fetch(`${API_BASE_URL}/api/inventory-items`, {
+            credentials: "include",
+          }),
+        ]);
+
+        const [categoryData, itemData] = await Promise.all([
+          categoryResponse.json(),
+          itemResponse.json(),
+        ]);
+
+        if (!categoryResponse.ok) {
+          throw new Error(
+            categoryData.message || "Unable to load inventory categories."
+          );
+        }
+
+        if (!itemResponse.ok) {
+          throw new Error(
+            itemData.message || "Unable to load inventory items."
+          );
+        }
+
+        if (!isMounted) return;
+
+        setCategories(categoryData.categories || []);
+        setItems((itemData.items || []).map(normalizeItem));
+      } catch (error) {
+        if (isMounted) {
+          setPageError(
+            error.message ||
+              "Unable to connect to the inventory server."
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    fetchInventory();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!imageFile) {
+      setImagePreview("");
+      return undefined;
+    }
+
+    const previewUrl = URL.createObjectURL(imageFile);
+
+    setImagePreview(previewUrl);
+
+    return () => {
+      URL.revokeObjectURL(previewUrl);
+    };
+  }, [imageFile]);
+
+  const categoryNames = [
+    ...new Set([
+      ...categories.map((category) => category.name),
+      ...items.map((item) => item.category),
+    ]),
   ].sort();
 
   const filteredItems = items.filter((item) => {
-    const matchesSearch = item.name
-      .toLowerCase()
-      .includes(search.toLowerCase());
+    const searchTerm = search.toLowerCase();
+
+    const matchesSearch =
+      item.name.toLowerCase().includes(searchTerm) ||
+      item.sku.toLowerCase().includes(searchTerm);
 
     const matchesCategory =
       categoryFilter === "All Categories" ||
@@ -171,6 +226,14 @@ const Stocks = () => {
     },
   ];
 
+  const getDefaultCategoryId = () => {
+    const preferredCategory = categories.find(
+      (category) => category.name === "Meat"
+    );
+
+    return preferredCategory?.id || categories[0]?.id || "";
+  };
+
   const openDetails = (item) => {
     setSelectedItem(item);
     setModal("list");
@@ -187,20 +250,31 @@ const Stocks = () => {
 
   const openEdit = (item) => {
     setSelectedItem(item);
+
     setForm({
+      sku: item.sku,
       name: item.name,
-      category: item.category,
+      categoryId: item.categoryId,
       quantity: String(item.quantity),
       unit: item.unit,
       lowStockAt: String(item.lowStockAt),
+      costPerUnit: String(item.costPerUnit),
     });
+
+    setImageFile(null);
     setFormError("");
     setModal("edit");
   };
 
   const openAdd = () => {
     setSelectedItem(null);
-    setForm(emptyForm);
+
+    setForm({
+      ...emptyForm,
+      categoryId: getDefaultCategoryId(),
+    });
+
+    setImageFile(null);
     setFormError("");
     setModal("add");
   };
@@ -209,6 +283,7 @@ const Stocks = () => {
     setModal("");
     setSelectedItem(null);
     setFormError("");
+    setImageFile(null);
   };
 
   const handleFormChange = (field, value) => {
@@ -216,13 +291,44 @@ const Stocks = () => {
       ...current,
       [field]: value,
     }));
+
+    setFormError("");
   };
 
-  const handleSaveItem = (event) => {
+  const handleImageChange = (event) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setFormError("Only JPG, PNG, and WEBP images are allowed.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setFormError("Image must not exceed 5 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    setImageFile(file);
+    setFormError("");
+  };
+
+  const handleSaveItem = async (event) => {
     event.preventDefault();
+    setFormError("");
 
     const quantity = Number(form.quantity);
     const lowStockAt = Number(form.lowStockAt);
+    const costPerUnit = Number(form.costPerUnit);
 
     if (!form.name.trim()) {
       setFormError("Please enter an item name.");
@@ -230,7 +336,7 @@ const Stocks = () => {
     }
 
     if (!form.unit.trim()) {
-      setFormError("Please enter a unit.");
+      setFormError("Please enter a measurement unit.");
       return;
     }
 
@@ -238,40 +344,90 @@ const Stocks = () => {
       !Number.isFinite(quantity) ||
       quantity < 0 ||
       !Number.isFinite(lowStockAt) ||
-      lowStockAt < 0
+      lowStockAt < 0 ||
+      !Number.isFinite(costPerUnit) ||
+      costPerUnit < 0
     ) {
-      setFormError("Please enter valid stock quantities.");
+      setFormError("Please enter valid inventory values.");
       return;
     }
 
-    const updatedItem = {
-      name: form.name.trim(),
-      category: form.category,
-      quantity,
-      unit: form.unit.trim(),
-      lowStockAt,
-    };
-
-    if (modal === "add") {
-      setItems((current) => [
-        ...current,
-        { id: Date.now(), ...updatedItem },
-      ]);
-    } else {
-      setItems((current) =>
-        current.map((item) =>
-          item.id === selectedItem.id
-            ? { ...item, ...updatedItem }
-            : item
-        )
-      );
+    if (
+      modal === "edit" &&
+      (!selectedItem || !selectedItem.id)
+    ) {
+      setFormError("No inventory item selected.");
+      return;
     }
 
-    closeModal();
+    const formData = new FormData();
+
+    formData.append("sku", form.sku.trim());
+    formData.append("name", form.name.trim());
+    formData.append("categoryId", form.categoryId || "");
+    formData.append("unit", form.unit.trim());
+
+    formData.append(
+      "openingStock",
+      modal === "add" ? String(quantity) : "0"
+    );
+
+    formData.append("reorderLevel", String(lowStockAt));
+    formData.append("costPerUnit", String(costPerUnit));
+
+    if (imageFile) {
+      formData.append("image", imageFile);
+    }
+
+    setIsSaving(true);
+
+    try {
+      const isAdding = modal === "add";
+
+      const response = await fetch(
+        isAdding
+          ? `${API_BASE_URL}/api/inventory-items`
+          : `${API_BASE_URL}/api/inventory-items/${selectedItem.id}`,
+        {
+          method: isAdding ? "POST" : "PUT",
+          credentials: "include",
+          body: formData,
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Unable to save inventory item."
+        );
+      }
+
+      const savedItem = normalizeItem(data.item);
+
+      if (isAdding) {
+        setItems((current) => [...current, savedItem]);
+      } else {
+        setItems((current) =>
+          current.map((item) =>
+            item.id === savedItem.id ? savedItem : item
+          )
+        );
+      }
+
+      closeModal();
+    } catch (error) {
+      setFormError(
+        error.message || "Unable to save inventory item."
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleAdjustment = (event) => {
+  const handleAdjustment = async (event) => {
     event.preventDefault();
+    setFormError("");
 
     const amount = Number(adjustmentQuantity);
 
@@ -280,28 +436,63 @@ const Stocks = () => {
       return;
     }
 
-    const currentQuantity = Number(selectedItem.quantity);
-
-    const newQuantity =
-      adjustmentType === "Stock In"
-        ? currentQuantity + amount
-        : currentQuantity - amount;
-
-    if (newQuantity < 0) {
-      setFormError("The stock quantity cannot go below zero.");
+    if (!selectedItem) {
+      setFormError("No inventory item selected.");
       return;
     }
 
-    setItems((current) =>
-      current.map((item) =>
-        item.id === selectedItem.id
-          ? { ...item, quantity: newQuantity }
-          : item
-      )
-    );
+    setIsSaving(true);
 
-    closeModal();
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/inventory-items/${selectedItem.id}/adjustments`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            type: adjustmentType === "Stock In" ? "stock_in" : "stock_out",
+            quantity: amount,
+            reason: adjustmentReason.trim(),
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Unable to adjust inventory stock."
+        );
+      }
+
+      if (data.item) {
+        const updatedItem = normalizeItem(data.item);
+
+        setItems((current) =>
+          current.map((item) =>
+            item.id === updatedItem.id ? updatedItem : item
+          )
+        );
+      }
+
+      closeModal();
+    } catch (error) {
+      setFormError(
+        error.message || "Unable to adjust stock."
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
+
+  const activeImage =
+    imagePreview ||
+    (selectedItem?.imagePath
+      ? getImageUrl(selectedItem.imagePath)
+      : "");
 
   return (
     <div className="inventory-layout stocks-layout">
@@ -314,7 +505,9 @@ const Stocks = () => {
               INVENTORY MANAGEMENT
             </span>
             <h1>Items</h1>
-            <p>Manage your inventory items and monitor stock levels.</p>
+            <p>
+              Manage your inventory items and monitor stock levels.
+            </p>
           </div>
 
           <button
@@ -327,12 +520,31 @@ const Stocks = () => {
           </button>
         </header>
 
+        {pageError && (
+          <div
+            className="stocks-form-error"
+            role="alert"
+            style={{
+              padding: "12px 15px",
+              marginBottom: "16px",
+              background: "#fff0ef",
+              border: "1px solid #f4ddda",
+              borderRadius: "8px",
+            }}
+          >
+            {pageError}
+          </div>
+        )}
+
         <section className="stocks-overview">
           {overviewStats.map((stat) => {
             const Icon = stat.icon;
 
             return (
-              <article className="stocks-overview-card" key={stat.label}>
+              <article
+                className="stocks-overview-card"
+                key={stat.label}
+              >
                 <div className="stocks-overview-top">
                   <div className="stocks-overview-icon">
                     <Icon size={20} strokeWidth={1.9} />
@@ -343,7 +555,7 @@ const Stocks = () => {
                   <span>{stat.label}</span>
 
                   <div className="stocks-overview-value-row">
-                    <h2>{stat.value}</h2>
+                    <h2>{isLoading ? "—" : stat.value}</h2>
                     <p>{stat.description}</p>
                   </div>
                 </div>
@@ -356,7 +568,9 @@ const Stocks = () => {
           <div className="stocks-section-header">
             <div>
               <h2>Inventory Items</h2>
-              <p>View and manage the items recorded in your inventory.</p>
+              <p>
+                View and manage the items recorded in your inventory.
+              </p>
             </div>
 
             <span className="stocks-result-count">
@@ -391,12 +605,14 @@ const Stocks = () => {
 
               <select
                 value={categoryFilter}
-                onChange={(event) => setCategoryFilter(event.target.value)}
+                onChange={(event) =>
+                  setCategoryFilter(event.target.value)
+                }
                 aria-label="Filter by category"
               >
                 <option>All Categories</option>
 
-                {categories.map((category) => (
+                {categoryNames.map((category) => (
                   <option key={category} value={category}>
                     {category}
                   </option>
@@ -407,7 +623,9 @@ const Stocks = () => {
             <div className="stocks-filter-select">
               <select
                 value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value)}
+                onChange={(event) =>
+                  setStatusFilter(event.target.value)
+                }
                 aria-label="Filter by stock status"
               >
                 <option>All Status</option>
@@ -447,7 +665,21 @@ const Stocks = () => {
               </thead>
 
               <tbody>
-                {filteredItems.length > 0 ? (
+                {isLoading ? (
+                  <tr className="stocks-empty-row">
+                    <td colSpan="5">
+                      <div className="stocks-empty">
+                        <div>
+                          <Package size={23} />
+                        </div>
+                        <strong>Loading inventory...</strong>
+                        <span>
+                          Retrieving your saved inventory records.
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : filteredItems.length > 0 ? (
                   filteredItems.map((item) => {
                     const status = getItemStatus(item);
 
@@ -455,9 +687,21 @@ const Stocks = () => {
                       <tr key={item.id}>
                         <td data-label="Item">
                           <div className="stocks-table-item">
-                            <div className="stocks-table-item-icon">
-                              <Package size={17} />
-                            </div>
+                            {item.imagePath ? (
+                              <img
+                                src={getImageUrl(item.imagePath)}
+                                alt={item.name}
+                                className="stocks-table-item-icon"
+                                style={{
+                                  objectFit: "cover",
+                                }}
+                              />
+                            ) : (
+                              <div className="stocks-table-item-icon">
+                                <Package size={17} />
+                              </div>
+                            )}
+
                             <strong>{item.name}</strong>
                           </div>
                         </td>
@@ -535,9 +779,17 @@ const Stocks = () => {
                         <div>
                           <Package size={23} />
                         </div>
-                        <strong>No items found</strong>
+
+                        <strong>
+                          {items.length === 0
+                            ? "No inventory items yet"
+                            : "No items found"}
+                        </strong>
+
                         <span>
-                          Try changing your search or filter selection.
+                          {items.length === 0
+                            ? "Add your first inventory item to get started."
+                            : "Try changing your search or filter selection."}
                         </span>
                       </div>
                     </td>
@@ -558,12 +810,14 @@ const Stocks = () => {
             className="stocks-modal"
             role="dialog"
             aria-modal="true"
+            aria-labelledby="stocks-modal-title"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="stocks-modal-header">
               <div>
                 <span>INVENTORY ITEM</span>
-                <h2>
+
+                <h2 id="stocks-modal-title">
                   {modal === "list"
                     ? "Item Details"
                     : modal === "adjust"
@@ -587,9 +841,20 @@ const Stocks = () => {
             {modal === "list" && selectedItem && (
               <div className="stocks-details">
                 <div className="stocks-details-top">
-                  <div className="stocks-details-icon">
-                    <Package size={25} />
-                  </div>
+                  {selectedItem.imagePath ? (
+                    <img
+                      src={getImageUrl(selectedItem.imagePath)}
+                      alt={selectedItem.name}
+                      className="stocks-details-icon"
+                      style={{
+                        objectFit: "cover",
+                      }}
+                    />
+                  ) : (
+                    <div className="stocks-details-icon">
+                      <Package size={25} />
+                    </div>
+                  )}
 
                   <div>
                     <h3>{selectedItem.name}</h3>
@@ -621,6 +886,18 @@ const Stocks = () => {
                     <span>Category</span>
                     <strong>{selectedItem.category}</strong>
                   </div>
+
+                  <div>
+                    <span>SKU</span>
+                    <strong>{selectedItem.sku || "Not assigned"}</strong>
+                  </div>
+
+                  <div>
+                    <span>Cost per Unit</span>
+                    <strong>
+                      ₱{selectedItem.costPerUnit.toFixed(2)}
+                    </strong>
+                  </div>
                 </div>
 
                 <button
@@ -639,14 +916,26 @@ const Stocks = () => {
                 onSubmit={handleAdjustment}
               >
                 <div className="stocks-adjust-item">
-                  <div className="stocks-table-item-icon">
-                    <Package size={18} />
-                  </div>
+                  {selectedItem.imagePath ? (
+                    <img
+                      src={getImageUrl(selectedItem.imagePath)}
+                      alt={selectedItem.name}
+                      className="stocks-table-item-icon"
+                      style={{
+                        objectFit: "cover",
+                      }}
+                    />
+                  ) : (
+                    <div className="stocks-table-item-icon">
+                      <Package size={18} />
+                    </div>
+                  )}
 
                   <div>
                     <strong>{selectedItem.name}</strong>
                     <span>
-                      Current stock: {selectedItem.quantity} {selectedItem.unit}
+                      Current stock: {selectedItem.quantity}{" "}
+                      {selectedItem.unit}
                     </span>
                   </div>
                 </div>
@@ -692,14 +981,15 @@ const Stocks = () => {
                 <input
                   className="stocks-input"
                   type="number"
-                  min="0.01"
-                  step="any"
+                  min="0.001"
+                  step="0.001"
                   placeholder="Enter quantity"
                   value={adjustmentQuantity}
                   onChange={(event) => {
                     setAdjustmentQuantity(event.target.value);
                     setFormError("");
                   }}
+                  required
                 />
 
                 <label className="stocks-field-label">
@@ -717,7 +1007,9 @@ const Stocks = () => {
                 />
 
                 {formError && (
-                  <p className="stocks-form-error">{formError}</p>
+                  <p className="stocks-form-error" role="alert">
+                    {formError}
+                  </p>
                 )}
 
                 <div className="stocks-modal-actions">
@@ -725,6 +1017,7 @@ const Stocks = () => {
                     type="button"
                     className="stocks-modal-cancel"
                     onClick={closeModal}
+                    disabled={isSaving}
                   >
                     Cancel
                   </button>
@@ -732,8 +1025,11 @@ const Stocks = () => {
                   <button
                     type="submit"
                     className="stocks-modal-primary"
+                    disabled={isSaving}
                   >
-                    Confirm Adjustment
+                    {isSaving
+                      ? "Saving..."
+                      : "Confirm Adjustment"}
                   </button>
                 </div>
               </form>
@@ -745,6 +1041,66 @@ const Stocks = () => {
                 onSubmit={handleSaveItem}
               >
                 <label className="stocks-field-label">
+                  Item Image <span>Optional · Maximum 5 MB</span>
+                </label>
+
+                <div
+                  className="stocks-details-top"
+                  style={{
+                    minHeight: "75px",
+                  }}
+                >
+                  {activeImage ? (
+                    <img
+                      src={activeImage}
+                      alt="Inventory item preview"
+                      className="stocks-details-icon"
+                      style={{
+                        objectFit: "cover",
+                      }}
+                    />
+                  ) : (
+                    <div className="stocks-details-icon">
+                      <ImagePlus size={23} />
+                    </div>
+                  )}
+
+                  <div>
+                    <h3>
+                      {imageFile
+                        ? imageFile.name
+                        : selectedItem?.imagePath
+                        ? "Current item image"
+                        : "No image selected"}
+                    </h3>
+
+                    <span>JPG, PNG, or WEBP</span>
+                  </div>
+                </div>
+
+                <input
+                  className="stocks-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleImageChange}
+                />
+
+                <label className="stocks-field-label">
+                  SKU <span>Optional</span>
+                </label>
+
+                <input
+                  className="stocks-input"
+                  type="text"
+                  placeholder="Enter item SKU"
+                  value={form.sku}
+                  maxLength={50}
+                  onChange={(event) =>
+                    handleFormChange("sku", event.target.value)
+                  }
+                />
+
+                <label className="stocks-field-label">
                   Item Name
                 </label>
 
@@ -753,9 +1109,11 @@ const Stocks = () => {
                   type="text"
                   placeholder="Enter item name"
                   value={form.name}
+                  maxLength={150}
                   onChange={(event) =>
                     handleFormChange("name", event.target.value)
                   }
+                  required
                 />
 
                 <label className="stocks-field-label">
@@ -764,21 +1122,16 @@ const Stocks = () => {
 
                 <select
                   className="stocks-input"
-                  value={form.category}
+                  value={form.categoryId}
                   onChange={(event) =>
-                    handleFormChange("category", event.target.value)
+                    handleFormChange("categoryId", event.target.value)
                   }
                 >
-                  {[
-                    "Meat",
-                    "Dairy & Eggs",
-                    "Pantry",
-                    "Bakery",
-                    "Drinks",
-                    "Other",
-                  ].map((category) => (
-                    <option key={category} value={category}>
-                      {category}
+                  <option value="">Uncategorized</option>
+
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
                     </option>
                   ))}
                 </select>
@@ -786,19 +1139,35 @@ const Stocks = () => {
                 <div className="stocks-form-row">
                   <div>
                     <label className="stocks-field-label">
-                      Current Quantity
+                      {modal === "add"
+                        ? "Opening Stock"
+                        : "Current Stock"}
                     </label>
 
                     <input
                       className="stocks-input"
                       type="number"
                       min="0"
-                      step="any"
+                      step="0.001"
                       value={form.quantity}
                       onChange={(event) =>
                         handleFormChange("quantity", event.target.value)
                       }
+                      disabled={modal === "edit"}
+                      readOnly={modal === "edit"}
                     />
+
+                    {modal === "edit" && (
+                      <span
+                        style={{
+                          color: "#999",
+                          fontSize: "9px",
+                          lineHeight: 1.5,
+                        }}
+                      >
+                        Use Adjust Stock to change this quantity.
+                      </span>
+                    )}
                   </div>
 
                   <div>
@@ -810,31 +1179,56 @@ const Stocks = () => {
                       className="stocks-input"
                       type="text"
                       placeholder="kg, pcs, L"
+                      maxLength={30}
                       value={form.unit}
                       onChange={(event) =>
                         handleFormChange("unit", event.target.value)
+                      }
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="stocks-form-row">
+                  <div>
+                    <label className="stocks-field-label">
+                      Cost per Unit (₱)
+                    </label>
+
+                    <input
+                      className="stocks-input"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={form.costPerUnit}
+                      onChange={(event) =>
+                        handleFormChange("costPerUnit", event.target.value)
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label className="stocks-field-label">
+                      Low Stock Threshold
+                    </label>
+
+                    <input
+                      className="stocks-input"
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      value={form.lowStockAt}
+                      onChange={(event) =>
+                        handleFormChange("lowStockAt", event.target.value)
                       }
                     />
                   </div>
                 </div>
 
-                <label className="stocks-field-label">
-                  Low Stock Threshold
-                </label>
-
-                <input
-                  className="stocks-input"
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={form.lowStockAt}
-                  onChange={(event) =>
-                    handleFormChange("lowStockAt", event.target.value)
-                  }
-                />
-
                 {formError && (
-                  <p className="stocks-form-error">{formError}</p>
+                  <p className="stocks-form-error" role="alert">
+                    {formError}
+                  </p>
                 )}
 
                 <div className="stocks-modal-actions">
@@ -842,6 +1236,7 @@ const Stocks = () => {
                     type="button"
                     className="stocks-modal-cancel"
                     onClick={closeModal}
+                    disabled={isSaving}
                   >
                     Cancel
                   </button>
@@ -849,8 +1244,13 @@ const Stocks = () => {
                   <button
                     type="submit"
                     className="stocks-modal-primary"
+                    disabled={isSaving}
                   >
-                    {modal === "add" ? "Add Item" : "Save Changes"}
+                    {isSaving
+                      ? "Saving..."
+                      : modal === "add"
+                      ? "Add Item"
+                      : "Save Changes"}
                   </button>
                 </div>
               </form>

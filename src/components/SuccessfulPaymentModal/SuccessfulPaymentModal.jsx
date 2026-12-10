@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import {
   X,
@@ -17,60 +18,6 @@ const formatPrice = (price) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
-
-const defaultOrder = {
-  id: "ORD-1050",
-  table: "Table 03",
-  customer: "Ana M.",
-  date: "Nov 21, 2026",
-  time: "7:15 PM",
-  discount: 0,
-  items: [
-    {
-      id: "sisig",
-      name: "Sisig Rice Meal",
-      price: 99,
-      quantity: 2,
-      extras: [
-        { name: "Extra Egg", price: 15 },
-        { name: "No Onions", price: 0 },
-      ],
-    },
-    {
-      id: "iced-tea",
-      name: "Iced Tea",
-      price: 25,
-      quantity: 2,
-      extras: [],
-    },
-    {
-      id: "burger",
-      name: "Classic Burger",
-      price: 69,
-      quantity: 1,
-      extras: [],
-    },
-  ],
-};
-
-const defaultPayment = {
-  status: "Paid",
-  guests: [
-    {
-      id: 1,
-      label: "Guest 1",
-      method: "Cash",
-      amountReceived: "400",
-      reference: "",
-      paid: true,
-      allocations: {
-        sisig: 2,
-        "iced-tea": 2,
-        burger: 1,
-      },
-    },
-  ],
-};
 
 const getItemKey = (item, index) =>
   String(item.id ?? item._id ?? `item-${index}`);
@@ -96,18 +43,23 @@ const getSubtotal = (order) =>
     0
   );
 
-const getGuestAmountDue = (guest, items) =>
-  items.reduce((total, item, index) => {
+const getGuestAmountDue = (guest, items) => {
+  if (guest.amountDue !== undefined && guest.amountDue !== null) {
+    return Number(guest.amountDue) || 0;
+  }
+
+  return items.reduce((total, item, index) => {
     const key = getItemKey(item, index);
     const quantity = Number(guest.allocations?.[key] || 0);
 
     return total + quantity * getItemUnitTotal(item);
   }, 0);
+};
 
 const SuccessfulPaymentModal = ({
   isOpen,
-  order = defaultOrder,
-  payment = defaultPayment,
+  order,
+  payment,
   onClose,
   onNewOrder,
   onEmailReceipt,
@@ -122,9 +74,9 @@ const SuccessfulPaymentModal = ({
   const items = order.items || [];
   const subtotal = getSubtotal(order);
   const discount = Number(order.discount || 0);
-  const total = Math.max(0, Number(payment.total ?? subtotal - discount));
+  const total = Number(payment?.total ?? order.total ?? subtotal - discount);
 
-  const guests = payment.guests || [];
+  const guests = payment?.guests || [];
 
   const paymentMethods = [
     ...new Set(
@@ -135,35 +87,30 @@ const SuccessfulPaymentModal = ({
   const paymentMethod =
     paymentMethods.length > 1
       ? "Split Payment"
-      : paymentMethods[0] || payment.method || "Cash";
+      : paymentMethods[0] || payment?.method || "Cash";
 
-  const amountPaid =
-    guests.length > 0
-      ? guests.reduce((sum, guest) => {
-          const due = getGuestAmountDue(guest, items);
+  const amountPaid = Number(
+    payment?.amountPaid ??
+    guests.reduce(
+      (sum, guest) => sum + getGuestAmountDue(guest, items),
+      0
+    )
+  );
 
-          if (guest.method === "Cash") {
-            const received = Number(guest.amountReceived || 0);
-            return sum + (received > 0 ? received : due);
-          }
+  const change = Number(
+    payment?.change ??
+    guests.reduce((sum, guest) => {
+      if (guest.method !== "Cash") return sum;
 
-          return sum + due;
-        }, 0)
-      : Number(payment.amountPaid ?? total);
+      const due = getGuestAmountDue(guest, items);
+      const received = Number(guest.amountReceived || 0);
 
-  const change =
-    guests.length > 0
-      ? guests.reduce((sum, guest) => {
-          if (guest.method !== "Cash") return sum;
+      return sum + Math.max(0, received - due);
+    }, 0)
+  );
 
-          const due = getGuestAmountDue(guest, items);
-          const received = Number(guest.amountReceived || 0);
-
-          return sum + Math.max(0, received - due);
-        }, 0)
-      : Number(payment.change || 0);
-
-  const paymentStatus = payment.status || "Paid";
+  const previouslyPaid = Number(payment?.previouslyPaid || 0);
+  const paymentStatus = payment?.status || "Paid";
 
   const handleClose = () => {
     if (onClose) {
@@ -197,8 +144,8 @@ const SuccessfulPaymentModal = ({
         ? Wallet
         : CreditCard;
 
-  const orderDate = order.date || payment.date || "—";
-  const orderTime = order.time || payment.time || "—";
+  const orderDate = order.date || payment?.date || "—";
+  const orderTime = order.time || payment?.time || "—";
 
   return (
     <div className="successful-payment-overlay">
@@ -238,7 +185,7 @@ const SuccessfulPaymentModal = ({
             <div className="successful-payment-amount">
               <div>
                 <span>Amount Paid</span>
-                <small>Payment received</small>
+                <small>Payment applied to order</small>
               </div>
               <strong>{formatPrice(amountPaid)}</strong>
             </div>
@@ -308,7 +255,7 @@ const SuccessfulPaymentModal = ({
             <div className="successful-payment-receipt-meta">
               <div>
                 <span>ORDER ID</span>
-                <strong>{order.id || "New Order"}</strong>
+                <strong>{order.orderNumber || order.id || "New Order"}</strong>
               </div>
 
               <div>
@@ -317,6 +264,13 @@ const SuccessfulPaymentModal = ({
                   {orderDate} · {orderTime}
                 </strong>
               </div>
+
+              {order.table && (
+                <div>
+                  <span>ORDER TYPE</span>
+                  <strong>{order.table}</strong>
+                </div>
+              )}
             </div>
 
             <div className="successful-payment-receipt-divider" />
@@ -418,7 +372,24 @@ const SuccessfulPaymentModal = ({
               ) : (
                 <div>
                   <span>Payment Method</span>
-                  <strong>{paymentMethod}</strong>
+                  <strong>
+                    <PaymentIcon
+                      size={12}
+                      style={{
+                        display: "inline",
+                        verticalAlign: "middle",
+                        marginRight: "5px",
+                      }}
+                    />
+                    {paymentMethod}
+                  </strong>
+                </div>
+              )}
+
+              {previouslyPaid > 0 && (
+                <div>
+                  <span>Previously Paid</span>
+                  <strong>{formatPrice(previouslyPaid)}</strong>
                 </div>
               )}
 

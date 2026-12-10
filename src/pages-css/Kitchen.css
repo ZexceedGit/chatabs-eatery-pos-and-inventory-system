@@ -20,6 +20,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   margin-bottom: 28px;
 }
 
@@ -33,6 +34,86 @@
 .pos-kitchen-header p {
   color: #777;
   font-size: 13px;
+}
+
+.pos-kitchen-refresh {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 13px;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  color: #444;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pos-kitchen-refresh:hover {
+  background: #f9f9f9;
+  border-color: #d4d4d4;
+}
+
+.pos-kitchen-refresh:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.pos-kitchen-spinning {
+  animation: pos-kitchen-spin 1s linear infinite;
+}
+
+@keyframes pos-kitchen-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pos-kitchen-notice,
+.pos-kitchen-error {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 16px;
+  padding: 11px 13px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.pos-kitchen-notice {
+  background: #f0f7f1;
+  border: 1px solid #dcebdd;
+  color: #39724a;
+}
+
+.pos-kitchen-error {
+  background: #fff4f2;
+  border: 1px solid #f1d8d3;
+  color: #a4483b;
+}
+
+.pos-kitchen-notice span,
+.pos-kitchen-error span {
+  flex: 1;
+}
+
+.pos-kitchen-notice button,
+.pos-kitchen-error button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .pos-kitchen-board {
@@ -115,6 +196,22 @@
   gap: 13px;
 }
 
+.pos-kitchen-empty {
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 16px;
+  background: #fff;
+  border: 1px dashed #e5e2da;
+  border-radius: 10px;
+  color: #999;
+  font-size: 12px;
+  text-align: center;
+}
+
 .pos-kitchen-order {
   padding: 15px;
   background: #fff;
@@ -163,6 +260,13 @@
   font-size: 11px;
 }
 
+.pos-kitchen-order-source small {
+  display: block;
+  margin-top: 4px;
+  color: #aaa;
+  font-size: 10px;
+}
+
 .pos-kitchen-order-items {
   display: flex;
   flex-direction: column;
@@ -197,6 +301,7 @@
   font-size: 12px;
   font-weight: 500;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .pos-kitchen-item-extras {
@@ -255,6 +360,12 @@
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.pos-kitchen-action:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .pos-kitchen-action-new {
@@ -263,16 +374,28 @@
   color: #8a6800;
 }
 
+.pos-kitchen-action-new:hover:not(:disabled) {
+  background: #ffedb0;
+}
+
 .pos-kitchen-action-cooking {
   background: #edf5ff;
   border-color: #d9e9fc;
   color: #326da9;
 }
 
+.pos-kitchen-action-cooking:hover:not(:disabled) {
+  background: #e1efff;
+}
+
 .pos-kitchen-action-ready {
   background: #eaf7ef;
   border-color: #d2eadb;
   color: #32835a;
+}
+
+.pos-kitchen-action-ready:hover:not(:disabled) {
+  background: #def1e5;
 }
 
 @media (max-width: 1100px) {
@@ -292,5 +415,20 @@
 
   .pos-kitchen-column {
     min-height: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .pos-kitchen-header {
+    align-items: flex-start;
+  }
+
+  .pos-kitchen-header h1 {
+    font-size: 23px;
+  }
+
+  .pos-kitchen-refresh {
+    min-height: 34px;
+    padding: 0 9px;
   }
 }

@@ -1,9 +1,16 @@
+
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import path from "node:path";
 import { databaseQuery } from "./database/query";
 import authRouter from "./routes/auth.routes";
 import categoriesRouter from "./routes/categories.routes";
+import inventoryItemsRouter from "./routes/inventory-items.routes";
+import menuItemsRouter from "./routes/menu-items.routes";
+import tablesRouter from "./routes/tables.routes";
+import ordersRouter from "./routes/orders.routes";
+import paymentsRouter from "./routes/payments.routes";
 
 interface DatabaseHealthRow {
   database_name: string;
@@ -35,7 +42,11 @@ app.use(
         typeof origin === "string" &&
         /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
 
-      if (!origin || allowedOrigins.has(origin) || isLocalDevelopmentOrigin) {
+      if (
+        !origin ||
+        allowedOrigins.has(origin) ||
+        isLocalDevelopmentOrigin
+      ) {
         callback(null, true);
         return;
       }
@@ -48,6 +59,14 @@ app.use(
 
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
+
+app.use(
+  "/uploads",
+  express.static(path.resolve(process.cwd(), "uploads"), {
+    dotfiles: "deny",
+    index: false,
+  })
+);
 
 app.get("/api/health", (_request, response) => {
   response.status(200).json({
@@ -92,6 +111,11 @@ app.get("/api/health/database", async (_request, response) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/categories", categoriesRouter);
+app.use("/api/inventory-items", inventoryItemsRouter);
+app.use("/api/menu-items", menuItemsRouter);
+app.use("/api/tables", tablesRouter);
+app.use("/api/orders", ordersRouter);
+app.use("/api/payments", paymentsRouter);
 
 app.use((_request, response) => {
   response.status(404).json({
