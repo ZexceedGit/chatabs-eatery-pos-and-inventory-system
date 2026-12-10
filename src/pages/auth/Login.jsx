@@ -1,8 +1,60 @@
-
+import { useState } from 'react';
 import '../../pages-css/Login.css';
 import Logo from '../../assets/images/Logo.png';
 
-const Login = () => {
+const API_BASE_URL =
+    import.meta.env.VITE_API_URL ||
+    `${window.location.protocol}//${window.location.hostname}:3000`;
+
+const Login = ({ onLoginSuccess }) => {
+    const [username, setUsername] = useState('');
+    const [password, setPassword] = useState('');
+    const [pin, setPin] = useState('');
+    const [error, setError] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const handleSubmit = async (event) => {
+        event.preventDefault();
+        setError('');
+
+        if (!/^\d{4}$/.test(pin)) {
+            setError('Enter your four-digit security PIN.');
+            return;
+        }
+
+        setIsSubmitting(true);
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include',
+                body: JSON.stringify({
+                    username: username.trim(),
+                    password,
+                    pin,
+                }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Login failed.');
+            }
+
+            onLoginSuccess(data.user);
+        } catch (error) {
+            setError(
+                error.message ||
+                'Unable to connect to the server. Check your network connection.'
+            );
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
     return (
         <div className="login-page">
 
@@ -24,7 +76,11 @@ const Login = () => {
 
                     <div className="login-form-container">
 
-                        <button className="google-login" type="button">
+                        <button
+                            className="google-login"
+                            type="button"
+                            onClick={() => setError('Google sign-in is not configured yet.')}
+                        >
                             <img
                                 src="https://www.svgrepo.com/show/475656/google-color.svg"
                                 alt="Google"
@@ -38,16 +94,32 @@ const Login = () => {
                             <span></span>
                         </div>
 
-                        <form className="login-form">
+                        <form className="login-form" onSubmit={handleSubmit}>
 
                             <div className="form-group">
                                 <label htmlFor="username">Username</label>
-                                <input type="text" id="username" placeholder="Enter your username" required />
+                                <input
+                                    type="text"
+                                    id="username"
+                                    placeholder="Enter your username"
+                                    autoComplete="username"
+                                    value={username}
+                                    onChange={(event) => setUsername(event.target.value)}
+                                    required
+                                />
                             </div>
 
                             <div className="form-group">
                                 <label htmlFor="password">Password</label>
-                                <input type="password" id="password" placeholder="Enter your password" required />
+                                <input
+                                    type="password"
+                                    id="password"
+                                    placeholder="Enter your password"
+                                    autoComplete="current-password"
+                                    value={password}
+                                    onChange={(event) => setPassword(event.target.value)}
+                                    required
+                                />
                             </div>
 
                             <div className="form-group">
@@ -58,6 +130,15 @@ const Login = () => {
                                     placeholder="Enter your 4-digit PIN"
                                     maxLength={4}
                                     inputMode="numeric"
+                                    autoComplete="off"
+                                    value={pin}
+                                    onChange={(event) =>
+                                        setPin(
+                                            event.target.value
+                                                .replace(/\D/g, '')
+                                                .slice(0, 4)
+                                        )
+                                    }
                                     required
                                 />
                             </div>
@@ -68,15 +149,34 @@ const Login = () => {
                                     <span>Remember me</span>
                                 </label>
 
-                                <a href="/forgot-password">Forgot password?</a>
+                                <a
+                                    href="/forgot-password"
+                                    onClick={(event) => {
+                                        event.preventDefault();
+                                        setError('Password recovery is not configured yet.');
+                                    }}
+                                >
+                                    Forgot password?
+                                </a>
                             </div>
 
-                            <button className="login-button" type="submit">
-                                Login to Dashboard
+                            {error && (
+                                <p className="login-error" role="alert">
+                                    {error}
+                                </p>
+                            )}
+
+                            <button
+                                className="login-button"
+                                type="submit"
+                                disabled={isSubmitting}
+                            >
+                                {isSubmitting ? 'Signing in...' : 'Login to Dashboard'}
                                 <span>→</span>
                             </button>
 
                         </form>
+
                     </div>
 
                 </div>
@@ -91,12 +191,9 @@ const Login = () => {
 
                 <div className="login-right-overlay"></div>
 
-
                 <div className="login-right-content">
-                    
-
                     <p>
-                       “From our little kitchen to your table, every meal is made with
+                        “From our little kitchen to your table, every meal is made with
                         care, served with heart, and inspired by the flavors we grew
                         up loving.”
                     </p>

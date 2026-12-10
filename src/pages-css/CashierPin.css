@@ -1,4 +1,3 @@
-
 .cashier-page {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -30,6 +29,7 @@
         rgba(0, 0, 0, 0.75) 100%
     );
     z-index: 0;
+    pointer-events: none;
 }
 
 .cashier-page .cashier-logo,
@@ -113,6 +113,8 @@
     min-height: 100vh;
     padding: 35px clamp(30px, 5vw, 75px);
     position: relative;
+    z-index: 2;
+    pointer-events: auto;
 }
 
 .cashier-page .cashier-datetime {
@@ -137,6 +139,8 @@
     width: 100%;
     max-width: 390px;
     margin: 35px auto;
+    position: relative;
+    z-index: 3;
 }
 
 .cashier-page .cashier-heading {
@@ -174,6 +178,8 @@
 }
 
 .cashier-page .employee-option {
+    position: relative;
+    z-index: 4;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -183,6 +189,8 @@
     border: none;
     background: transparent;
     cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
 }
 
 .cashier-page .employee-option > span {
@@ -211,10 +219,10 @@
 }
 
 .cashier-page .employee-option.active > span {
-    background: var(--ignited);
+    background: #171717;
     color: #fff;
-    border-color: var(--ignited);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    border-color: #171717;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .cashier-page .employee-option.active p {
@@ -251,15 +259,24 @@
     background: transparent;
 }
 
+.cashier-page .pin-indicators span.filled {
+    background: #171717;
+    border-color: #171717;
+}
+
 .cashier-page .cashier-keypad {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 10px;
     width: 100%;
     margin: 0 0 22px;
+    position: relative;
+    z-index: 4;
 }
 
 .cashier-page .cashier-keypad button {
+    position: relative;
+    z-index: 4;
     height: 53px;
     border: 1px solid #eee;
     border-radius: 10px;
@@ -269,14 +286,16 @@
     font-weight: 600;
     cursor: pointer;
     transition: 0.2s ease;
+    pointer-events: auto;
+    touch-action: manipulation;
 }
 
-.cashier-page .cashier-keypad button:hover {
+.cashier-page .cashier-keypad button:hover:not(:disabled) {
     background: #f0ede9;
     border-color: #ddd;
 }
 
-.cashier-page .cashier-keypad button:active {
+.cashier-page .cashier-keypad button:active:not(:disabled) {
     transform: scale(0.96);
 }
 
@@ -286,7 +305,15 @@
     font-weight: 600;
 }
 
+.cashier-page .cashier-keypad button:disabled,
+.cashier-page .employee-option:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
 .cashier-page .clock-in-button {
+    position: relative;
+    z-index: 4;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -300,14 +327,28 @@
     font-weight: 600;
     cursor: pointer;
     transition: 0.3s ease;
+    pointer-events: auto;
+    touch-action: manipulation;
 }
 
-.cashier-page .clock-in-button:hover {
+.cashier-page .clock-in-button:hover:not(:disabled) {
     background: var(--ignited);
+}
+
+.cashier-page .clock-in-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 .cashier-page .clock-in-button span {
     font-size: 20px;
+}
+
+.cashier-page .cashier-pin-error {
+    color: #c0392b;
+    font-size: 12px;
+    text-align: center;
+    margin-bottom: 12px;
 }
 
 .cashier-page .manager-help {
@@ -319,6 +360,7 @@
 }
 
 .cashier-page .manager-help p,
+.cashier-page .manager-help span,
 .cashier-page .manager-help a {
     font-size: 13px;
 }
@@ -327,6 +369,7 @@
     color: var(--muted);
 }
 
+.cashier-page .manager-help span,
 .cashier-page .manager-help a {
     color: var(--ignited);
     font-weight: 700;
@@ -354,6 +397,11 @@
 .cashier-page .cashier-footer span {
     font-weight: 600;
     letter-spacing: 1px;
+}
+
+.cashier-page button,
+.cashier-page a {
+    pointer-events: auto;
 }
 
 @media (max-width: 990px) {
