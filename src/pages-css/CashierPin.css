@@ -219,10 +219,10 @@
 }
 
 .cashier-page .employee-option.active > span {
-    background: var(--ignited);
+    background: #171717;
     color: #fff;
-    border-color: var(--ignited);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    border-color: #171717;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .cashier-page .employee-option.active p {
