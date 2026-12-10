@@ -1,8 +1,144 @@
-
+import { useEffect, useState } from 'react';
 import '../../pages-css/CashierPin.css';
 import Logo from '../../assets/images/Logo.png';
 
-const CashierPin = () => {
+const API_BASE_URL =
+    import.meta.env.VITE_API_URL ||
+    `${window.location.protocol}//${window.location.hostname}:3000`;
+
+const CashierPin = ({ onLoginSuccess }) => {
+    const [cashiers, setCashiers] = useState([]);
+    const [selectedCashierId, setSelectedCashierId] = useState('');
+    const [pin, setPin] = useState('');
+    const [error, setError] = useState('');
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const [currentDate, setCurrentDate] = useState(new Date());
+
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setCurrentDate(new Date());
+        }, 1000);
+
+        return () => clearInterval(timer);
+    }, []);
+
+    useEffect(() => {
+        const fetchCashiers = async () => {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/auth/cashiers`);
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.message || 'Unable to load cashier accounts.'
+                    );
+                }
+
+                const availableCashiers = data.cashiers || [];
+
+                setCashiers(availableCashiers);
+
+                if (availableCashiers.length > 0) {
+                    setSelectedCashierId(availableCashiers[0].id);
+                }
+            } catch (error) {
+                setError(
+                    error.message || 'Unable to connect to the server.'
+                );
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchCashiers();
+    }, []);
+
+    const selectedCashier = cashiers.find(
+        (cashier) => cashier.id === selectedCashierId
+    );
+
+    const getInitials = (fullName) => {
+        return fullName
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => part.charAt(0))
+            .join('')
+            .toUpperCase();
+    };
+
+    const handleSelectCashier = (cashierId) => {
+        setSelectedCashierId(cashierId);
+        setPin('');
+        setError('');
+    };
+
+    const handleKeyPress = (value) => {
+        setError('');
+
+        if (value === 'clear') {
+            setPin('');
+            return;
+        }
+
+        if (value === 'backspace') {
+            setPin((currentPin) => currentPin.slice(0, -1));
+            return;
+        }
+
+        if (pin.length < 4) {
+            setPin((currentPin) => currentPin + value);
+        }
+    };
+
+    const handleClockIn = async () => {
+        setError('');
+
+        if (!selectedCashierId) {
+            setError('Select a cashier first.');
+            return;
+        }
+
+        if (!/^\d{4}$/.test(pin)) {
+            setError('Enter your four-digit PIN.');
+            return;
+        }
+
+        setIsSubmitting(true);
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/auth/cashier-pin`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include',
+                body: JSON.stringify({
+                    userId: selectedCashierId,
+                    pin,
+                }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'PIN verification failed.');
+            }
+
+            onLoginSuccess(data.user);
+        } catch (error) {
+            setError(
+                error.message ||
+                'Unable to connect to the server. Check your network connection.'
+            );
+            setPin('');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
     return (
         <div className="cashier-page">
 
@@ -55,8 +191,21 @@ const CashierPin = () => {
             <div className="cashier-right">
 
                 <div className="cashier-datetime">
-                    <span>Monday, November 9, 2026</span>
-                    <h4>08:30 AM</h4>
+                    <span>
+                        {currentDate.toLocaleDateString(undefined, {
+                            weekday: 'long',
+                            month: 'long',
+                            day: 'numeric',
+                            year: 'numeric',
+                        })}
+                    </span>
+
+                    <h4>
+                        {currentDate.toLocaleTimeString(undefined, {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                        })}
+                    </h4>
                 </div>
 
                 <div className="cashier-content">
@@ -71,62 +220,126 @@ const CashierPin = () => {
                     </div>
 
                     <div className="employee-selection">
-                        <button className="employee-option active">
-                            <span>JD</span>
-                            <p>John Doe</p>
-                        </button>
 
-                        <button className="employee-option">
-                            <span>SM</span>
-                            <p>Sarah Miller</p>
-                        </button>
+                        {isLoading && (
+                            <p>Loading cashier accounts...</p>
+                        )}
 
-                        <button className="employee-option">
-                            <span>MR</span>
-                            <p>Mark Reyes</p>
-                        </button>
+                        {!isLoading && cashiers.length === 0 && (
+                            <p>No active cashier accounts found.</p>
+                        )}
 
-                        <button className="employee-option">
-                            <span>AC</span>
-                            <p>Anna Cruz</p>
-                        </button>
+                        {!isLoading && cashiers.map((cashier) => (
+                            <button
+                                key={cashier.id}
+                                type="button"
+                                className={`employee-option ${
+                                    selectedCashierId === cashier.id ? 'active' : ''
+                                }`}
+                                onClick={() => handleSelectCashier(cashier.id)}
+                                aria-pressed={selectedCashierId === cashier.id}
+                            >
+                                <span>{getInitials(cashier.fullName)}</span>
+                                <p>{cashier.fullName}</p>
+                            </button>
+                        ))}
+
                     </div>
 
                     <div className="pin-section">
                         <p className="pin-label">
-                            Enter PIN for <strong>John Doe</strong>
+                            {selectedCashier ? (
+                                <>
+                                    Enter PIN for <strong>{selectedCashier.fullName}</strong>
+                                </>
+                            ) : (
+                                'Select a cashier to continue'
+                            )}
                         </p>
 
                         <div className="pin-indicators">
-                            <span></span>
-                            <span></span>
-                            <span></span>
-                            <span></span>
+                            {[0, 1, 2, 3].map((index) => (
+                                <span
+                                    key={index}
+                                    className={pin.length > index ? 'filled' : ''}
+                                ></span>
+                            ))}
                         </div>
                     </div>
 
+                    {error && (
+                        <p className="cashier-pin-error" role="alert">
+                            {error}
+                        </p>
+                    )}
+
                     <div className="cashier-keypad">
-                        <button>1</button>
-                        <button>2</button>
-                        <button>3</button>
-                        <button>4</button>
-                        <button>5</button>
-                        <button>6</button>
-                        <button>7</button>
-                        <button>8</button>
-                        <button>9</button>
-                        <button className="key-action">Clear</button>
-                        <button>0</button>
-                        <button className="key-action">⌫</button>
+
+                        {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((number) => (
+                            <button
+                                key={number}
+                                type="button"
+                                onClick={() => handleKeyPress(number)}
+                                disabled={
+                                    !selectedCashier ||
+                                    isSubmitting ||
+                                    pin.length >= 4
+                                }
+                            >
+                                {number}
+                            </button>
+                        ))}
+
+                        <button
+                            type="button"
+                            className="key-action"
+                            onClick={() => handleKeyPress('clear')}
+                            disabled={isSubmitting}
+                        >
+                            Clear
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => handleKeyPress('0')}
+                            disabled={
+                                !selectedCashier ||
+                                isSubmitting ||
+                                pin.length >= 4
+                            }
+                        >
+                            0
+                        </button>
+
+                        <button
+                            type="button"
+                            className="key-action"
+                            onClick={() => handleKeyPress('backspace')}
+                            disabled={isSubmitting || pin.length === 0}
+                            aria-label="Delete last digit"
+                        >
+                            ⌫
+                        </button>
+
                     </div>
 
-                    <button className="clock-in-button">
-                        Clock In <span>→</span>
+                    <button
+                        type="button"
+                        className="clock-in-button"
+                        onClick={handleClockIn}
+                        disabled={
+                            !selectedCashier ||
+                            pin.length !== 4 ||
+                            isSubmitting
+                        }
+                    >
+                        {isSubmitting ? 'Verifying...' : 'Clock In'}
+                        <span>→</span>
                     </button>
 
                     <div className="manager-help">
                         <p>Not on the list?</p>
-                        <a href="#">Get a manager</a>
+                        <span>Get a manager</span>
                     </div>
 
                 </div>

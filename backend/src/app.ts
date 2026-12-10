@@ -1,7 +1,8 @@
-
 import express from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import { databaseQuery } from "./database/query";
+import authRouter from "./routes/auth.routes";
 import categoriesRouter from "./routes/categories.routes";
 
 interface DatabaseHealthRow {
@@ -15,11 +16,38 @@ interface DatabaseTableCountRow {
 
 const app = express();
 
+const configuredFrontendOrigin =
+  process.env.FRONTEND_ORIGIN ?? "http://localhost:5173";
+
+const allowedOrigins = new Set([
+  configuredFrontendOrigin,
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]);
+
 app.disable("x-powered-by");
 
-app.use(cors());
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      const isLocalDevelopmentOrigin =
+        process.env.NODE_ENV !== "production" &&
+        typeof origin === "string" &&
+        /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+
+      if (!origin || allowedOrigins.has(origin) || isLocalDevelopmentOrigin) {
+        callback(null, true);
+        return;
+      }
+
+      callback(null, false);
+    },
+    credentials: true,
+  })
+);
 
 app.use(express.json({ limit: "1mb" }));
+app.use(cookieParser());
 
 app.get("/api/health", (_request, response) => {
   response.status(200).json({
@@ -62,6 +90,7 @@ app.get("/api/health/database", async (_request, response) => {
   }
 });
 
+app.use("/api/auth", authRouter);
 app.use("/api/categories", categoriesRouter);
 
 app.use((_request, response) => {
