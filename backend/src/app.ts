@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -7,6 +8,9 @@ import authRouter from "./routes/auth.routes";
 import categoriesRouter from "./routes/categories.routes";
 import inventoryItemsRouter from "./routes/inventory-items.routes";
 import menuItemsRouter from "./routes/menu-items.routes";
+import tablesRouter from "./routes/tables.routes";
+import ordersRouter from "./routes/orders.routes";
+import paymentsRouter from "./routes/payments.routes";
 
 interface DatabaseHealthRow {
   database_name: string;
@@ -109,6 +113,9 @@ app.use("/api/auth", authRouter);
 app.use("/api/categories", categoriesRouter);
 app.use("/api/inventory-items", inventoryItemsRouter);
 app.use("/api/menu-items", menuItemsRouter);
+app.use("/api/tables", tablesRouter);
+app.use("/api/orders", ordersRouter);
+app.use("/api/payments", paymentsRouter);
 
 app.use((_request, response) => {
   response.status(404).json({

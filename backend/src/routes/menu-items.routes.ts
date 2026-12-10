@@ -1,3 +1,4 @@
+
 import {
   Router,
   type Request,
@@ -526,7 +527,7 @@ const getSessionUser = async (
   }
 };
 
-const requireManager = async (
+const requireAuthenticated = async (
   request: Request,
   response: Response
 ): Promise<DatabaseUserRow | null> => {
@@ -535,9 +536,22 @@ const requireManager = async (
   if (!user) {
     response.status(401).json({
       success: false,
-      message: "Please log in to manage menu items.",
+      message: "Please log in to view menu items.",
     });
 
+    return null;
+  }
+
+  return user;
+};
+
+const requireManager = async (
+  request: Request,
+  response: Response
+): Promise<DatabaseUserRow | null> => {
+  const user = await requireAuthenticated(request, response);
+
+  if (!user) {
     return null;
   }
 
@@ -764,9 +778,9 @@ const sendDatabaseError = (
 
 router.get("/", async (request, response) => {
   try {
-    const manager = await requireManager(request, response);
+    const user = await requireAuthenticated(request, response);
 
-    if (!manager) {
+    if (!user) {
       return;
     }
 
@@ -791,9 +805,9 @@ router.get("/", async (request, response) => {
 
 router.get("/:id", async (request, response) => {
   try {
-    const manager = await requireManager(request, response);
+    const user = await requireAuthenticated(request, response);
 
-    if (!manager) {
+    if (!user) {
       return;
     }
 

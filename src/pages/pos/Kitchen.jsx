@@ -1,4 +1,5 @@
 
+import { useCallback, useEffect, useState } from "react";
 import "../../pages-css/Kitchen.css";
 import POSBar from "../../components/POSBar/POSBar";
 import {
@@ -10,172 +11,177 @@ import {
   ChefHat,
   ClipboardList,
   PackageCheck,
+  RefreshCw,
+  AlertCircle,
+  X,
 } from "lucide-react";
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  `${window.location.protocol}//${window.location.hostname}:3000`;
 
 const kitchenColumns = [
   {
     key: "new",
     title: "New",
     icon: ClipboardList,
-    orders: [
-      {
-        source: "Table 3",
-        time: "12 mins",
-        items: [
-          {
-            name: "Sisig Rice Meal",
-            quantity: 2,
-            extras: ["Extra egg", "No onions"],
-          },
-          {
-            name: "Iced Tea",
-            quantity: 2,
-            extras: [],
-          },
-        ],
-      },
-      {
-        source: "Table 5",
-        time: "8 mins",
-        items: [
-          {
-            name: "Tapsilog",
-            quantity: 1,
-            extras: ["Sunny side up"],
-          },
-          {
-            name: "Iced Tea",
-            quantity: 1,
-            extras: ["Less ice"],
-          },
-        ],
-      },
-      {
-        source: "Takeout · Gabriel",
-        time: "5 mins",
-        items: [
-          {
-            name: "Classic Burger",
-            quantity: 1,
-            extras: ["No onions"],
-          },
-          {
-            name: "Iced Tea",
-            quantity: 1,
-            extras: [],
-          },
-        ],
-      },
-    ],
+    action: "start",
+    buttonLabel: "Start Cooking",
+    buttonIcon: ChefHat,
   },
   {
     key: "cooking",
     title: "Cooking",
     icon: ChefHat,
-    orders: [
-      {
-        source: "Table 2",
-        time: "9 mins",
-        items: [
-          {
-            name: "Fried Itik Meal",
-            quantity: 2,
-            extras: ["Extra rice"],
-          },
-          {
-            name: "Bottled Water",
-            quantity: 2,
-            extras: [],
-          },
-        ],
-      },
-      {
-        source: "Takeout · Mika",
-        time: "14 mins",
-        items: [
-          {
-            name: "Sisig Rice Meal",
-            quantity: 2,
-            extras: ["No onions"],
-          },
-        ],
-      },
-      {
-        source: "Delivery · Patricia",
-        time: "11 mins",
-        items: [
-          {
-            name: "Sisig Rice Meal",
-            quantity: 2,
-            extras: ["Extra egg"],
-          },
-          {
-            name: "Iced Tea",
-            quantity: 1,
-            extras: [],
-          },
-          {
-            name: "Bottled Water",
-            quantity: 1,
-            extras: [],
-          },
-        ],
-      },
-    ],
+    action: "ready",
+    buttonLabel: "Mark as Ready",
+    buttonIcon: Check,
   },
   {
     key: "ready",
     title: "Ready",
     icon: PackageCheck,
-    orders: [
-      {
-        source: "Table 6",
-        time: "6 mins",
-        items: [
-          {
-            name: "Classic Burger",
-            quantity: 1,
-            extras: [],
-          },
-          {
-            name: "Cheeseburger",
-            quantity: 1,
-            extras: ["Extra cheese"],
-          },
-        ],
-      },
-      {
-        source: "Delivery · Christine",
-        time: "3 mins",
-        items: [
-          {
-            name: "Classic Burger",
-            quantity: 1,
-            extras: [],
-          },
-          {
-            name: "Cheeseburger",
-            quantity: 1,
-            extras: [],
-          },
-          {
-            name: "Bottled Water",
-            quantity: 1,
-            extras: [],
-          },
-        ],
-      },
-    ],
+    action: "served",
+    buttonLabel: "Mark as Served",
+    buttonIcon: PackageCheck,
   },
 ];
 
-const getSourceIcon = (source) => {
-  if (source.startsWith("Table")) return Table2;
-  if (source.startsWith("Takeout")) return ShoppingBag;
-  return Bike;
+const getSourceIcon = (order) => {
+  if (order.orderType === "dine_in" || order.source?.startsWith("Table")) {
+    return Table2;
+  }
+
+  if (order.orderType === "delivery") {
+    return Bike;
+  }
+
+  return ShoppingBag;
+};
+
+const getElapsedTime = (createdAt) => {
+  if (!createdAt) return "Just now";
+
+  const dateValue =
+    typeof createdAt === "string"
+      ? createdAt.replace(" ", "T")
+      : createdAt;
+
+  const createdTime = new Date(dateValue).getTime();
+
+  if (Number.isNaN(createdTime)) return "Just now";
+
+  const elapsedMinutes = Math.max(
+    0,
+    Math.floor((Date.now() - createdTime) / 60000)
+  );
+
+  if (elapsedMinutes < 1) return "Just now";
+  if (elapsedMinutes < 60) return `${elapsedMinutes} min`;
+
+  const hours = Math.floor(elapsedMinutes / 60);
+  const minutes = elapsedMinutes % 60;
+
+  return minutes > 0 ? `${hours} hr ${minutes} min` : `${hours} hr`;
+};
+
+const getOrderColumn = (order) => {
+  if (order.status === "new") return "new";
+  if (order.status === "preparing") return "cooking";
+  if (order.status === "ready") return "ready";
+  return null;
 };
 
 const Kitchen = () => {
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [processingOrder, setProcessingOrder] = useState(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const fetchOrders = useCallback(async (showLoading = false) => {
+    try {
+      if (showLoading) setRefreshing(true);
+
+      const response = await fetch(`${API_BASE_URL}/api/orders/kitchen`, {
+        method: "GET",
+        credentials: "include",
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || result.success === false) {
+        throw new Error(result.message || "Unable to load kitchen orders.");
+      }
+
+      setOrders(Array.isArray(result.orders) ? result.orders : []);
+      setError("");
+    } catch (err) {
+      setError(err.message || "Unable to connect to the server.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchOrders();
+
+    const interval = window.setInterval(() => {
+      fetchOrders();
+    }, 12000);
+
+    return () => window.clearInterval(interval);
+  }, [fetchOrders]);
+
+  const updateOrderStatus = async (order, action) => {
+    try {
+      setProcessingOrder(order.id);
+      setError("");
+      setNotice("");
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/orders/${order.id}/kitchen-status`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({ action }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || result.success === false) {
+        throw new Error(result.message || "Unable to update this order.");
+      }
+
+      const messages = {
+        start: "Order has been moved to Cooking.",
+        ready: "Order has been marked as Ready.",
+        served: "Order has been marked as Served.",
+      };
+
+      setNotice(messages[action]);
+      await fetchOrders();
+    } catch (err) {
+      setError(err.message || "Unable to update this order.");
+    } finally {
+      setProcessingOrder(null);
+    }
+  };
+
+  const groupedOrders = kitchenColumns.reduce((groups, column) => {
+    groups[column.key] = orders.filter(
+      (order) => getOrderColumn(order) === column.key
+    );
+
+    return groups;
+  }, {});
+
   return (
     <div className="pos-kitchen-layout">
       <POSBar />
@@ -186,11 +192,53 @@ const Kitchen = () => {
             <h1>Kitchen</h1>
             <p>Monitor and prepare incoming orders.</p>
           </div>
+
+          <button
+            type="button"
+            className="pos-kitchen-refresh"
+            onClick={() => fetchOrders(true)}
+            disabled={refreshing || loading}
+          >
+            <RefreshCw
+              size={15}
+              className={refreshing ? "pos-kitchen-spinning" : ""}
+            />
+            Refresh
+          </button>
         </header>
+
+        {notice && (
+          <div className="pos-kitchen-notice">
+            <Check size={16} />
+            <span>{notice}</span>
+            <button
+              type="button"
+              onClick={() => setNotice("")}
+              aria-label="Dismiss message"
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
+
+        {error && (
+          <div className="pos-kitchen-error">
+            <AlertCircle size={17} />
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => fetchOrders(true)}
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         <section className="pos-kitchen-board">
           {kitchenColumns.map((column) => {
             const ColumnIcon = column.icon;
+            const ActionIcon = column.buttonIcon;
+            const columnOrders = groupedOrders[column.key] || [];
 
             return (
               <div
@@ -206,105 +254,120 @@ const Kitchen = () => {
                   </div>
 
                   <span className="pos-kitchen-column-count">
-                    {column.orders.length}
+                    {columnOrders.length}
                   </span>
                 </div>
 
                 <div className="pos-kitchen-order-list">
-                  {column.orders.map((order, index) => {
-                    const SourceIcon = getSourceIcon(order.source);
+                  {loading ? (
+                    <div className="pos-kitchen-empty">
+                      <RefreshCw
+                        size={18}
+                        className="pos-kitchen-spinning"
+                      />
+                      <span>Loading orders...</span>
+                    </div>
+                  ) : columnOrders.length === 0 ? (
+                    <div className="pos-kitchen-empty">
+                      <span>No {column.title.toLowerCase()} orders</span>
+                    </div>
+                  ) : (
+                    columnOrders.map((order) => {
+                      const SourceIcon = getSourceIcon(order);
+                      const isProcessing = processingOrder === order.id;
 
-                    return (
-                      <article
-                        className="pos-kitchen-order"
-                        key={`${column.key}-${order.source}-${index}`}
-                      >
-                        <div className="pos-kitchen-order-header">
-                          <div className="pos-kitchen-source-icon">
-                            <SourceIcon size={17} />
+                      return (
+                        <article
+                          className="pos-kitchen-order"
+                          key={order.id}
+                        >
+                          <div className="pos-kitchen-order-header">
+                            <div className="pos-kitchen-source-icon">
+                              <SourceIcon size={17} />
+                            </div>
+
+                            <div className="pos-kitchen-order-source">
+                              <h3>
+                                {order.source ||
+                                  (order.orderType === "dine_in"
+                                    ? "Dine-in"
+                                    : order.orderType === "delivery"
+                                      ? "Delivery"
+                                      : "Takeout")}
+                              </h3>
+
+                              <span>
+                                <Clock3 size={12} />
+                                {getElapsedTime(order.createdAt)} ago
+                              </span>
+
+                              {order.orderNumber && (
+                                <small>
+                                  Order #{order.orderNumber}
+                                </small>
+                              )}
+                            </div>
                           </div>
 
-                          <div className="pos-kitchen-order-source">
-                            <h3>{order.source}</h3>
-                            <span>
-                              <Clock3 size={12} />
-                              {order.time} ago
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="pos-kitchen-order-items">
-                          {order.items.map((item, itemIndex) => (
-                            <div
-                              className="pos-kitchen-item"
-                              key={`${item.name}-${itemIndex}`}
-                            >
-                              <div className="pos-kitchen-item-main">
-                                <div className="pos-kitchen-item-info">
-                                  <span className="pos-kitchen-item-quantity">
-                                    {item.quantity}×
-                                  </span>
-                                  <span className="pos-kitchen-item-name">
-                                    {item.name}
-                                  </span>
-                                </div>
-
-                                {item.extras.length > 0 && (
-                                  <div className="pos-kitchen-item-extras">
-                                    <span className="pos-kitchen-extras-label">
-                                      Extras &amp; notes
+                          <div className="pos-kitchen-order-items">
+                            {(order.items || []).map((item) => (
+                              <div
+                                className="pos-kitchen-item"
+                                key={item.id}
+                              >
+                                <div className="pos-kitchen-item-main">
+                                  <div className="pos-kitchen-item-info">
+                                    <span className="pos-kitchen-item-quantity">
+                                      {Number(item.quantity)}×
                                     </span>
 
-                                    {item.extras.map((extra, extraIndex) => (
-                                      <div
-                                        className="pos-kitchen-extra"
-                                        key={`${extra}-${extraIndex}`}
-                                      >
-                                        <span className="pos-kitchen-extra-dot" />
-                                        <span>{extra}</span>
-                                      </div>
-                                    ))}
+                                    <span className="pos-kitchen-item-name">
+                                      {item.name}
+                                    </span>
                                   </div>
-                                )}
+
+                                  {item.notes && (
+                                    <div className="pos-kitchen-item-extras">
+                                      <span className="pos-kitchen-extras-label">
+                                        Extras &amp; notes
+                                      </span>
+
+                                      <div className="pos-kitchen-extra">
+                                        <span className="pos-kitchen-extra-dot" />
+                                        <span>{item.notes}</span>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
                               </div>
-                            </div>
-                          ))}
-                        </div>
+                            ))}
+                          </div>
 
-                        <div className="pos-kitchen-order-footer">
-                          {column.key === "new" && (
+                          <div className="pos-kitchen-order-footer">
                             <button
                               type="button"
-                              className="pos-kitchen-action pos-kitchen-action-new"
+                              className={`pos-kitchen-action pos-kitchen-action-${column.key}`}
+                              onClick={() =>
+                                updateOrderStatus(order, column.action)
+                              }
+                              disabled={isProcessing || processingOrder !== null}
                             >
-                              <ChefHat size={16} />
-                              Start Cooking
-                            </button>
-                          )}
+                              {isProcessing ? (
+                                <RefreshCw
+                                  size={15}
+                                  className="pos-kitchen-spinning"
+                                />
+                              ) : (
+                                <ActionIcon size={16} />
+                              )}
 
-                          {column.key === "cooking" && (
-                            <button
-                              type="button"
-                              className="pos-kitchen-action pos-kitchen-action-cooking"
-                            >
-                              <Check size={16} />
-                              Mark as Ready
+                              {isProcessing ? "Updating..." : column.buttonLabel}
                             </button>
-                          )}
-
-                          {column.key === "ready" && (
-                            <button
-                              type="button"
-                              className="pos-kitchen-action pos-kitchen-action-ready"
-                            >
-                              <PackageCheck size={16} />
-                              Mark as Served
-                            </button>
-                          )}
-                        </div>
-                      </article>
-                    );
-                  })}
+                          </div>
+                        </article>
+                      );
+                    })
+                  )}
                 </div>
               </div>
             );

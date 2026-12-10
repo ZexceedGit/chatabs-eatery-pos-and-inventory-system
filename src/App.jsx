@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 
 import Login from "./pages/auth/Login";
@@ -12,177 +13,175 @@ import CustomerReviewsManagement from "./pages/inventory/CustomerReviewsManageme
 import ActivityLog from "./pages/inventory/ActivityLog";
 
 import Order from "./pages/pos/Order";
+import Tables from "./pages/pos/Table";
+import Kitchen from "./pages/pos/Kitchen";
+import History from "./pages/pos/History";
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_URL ||
-  `${window.location.protocol}//${window.location.hostname}:3000`;
+    import.meta.env.VITE_API_URL ||
+    `${window.location.protocol}//${window.location.hostname}:3000`;
 
 const normalizePath = (path) => {
-  return path.replace(/\/+$/, "") || "/";
+    return path.replace(/\/+$/, "") || "/";
 };
 
 const inventoryPages = {
-  "/inventory/dashboard": {
-    component: Dashboard,
-  },
-  "/inventory/items": {
-    component: Stocks,
-  },
-  "/inventory/categories": {
-    component: Categories,
-  },
-  "/inventory/market-list": {
-    component: MarketList,
-  },
-  "/inventory/content": {
-    component: Content,
-  },
-  "/inventory/reviews": {
-    component: CustomerReviewsManagement,
-  },
-  "/inventory/activity-log": {
-    component: ActivityLog,
-  },
+    "/inventory/dashboard": Dashboard,
+    "/inventory/items": Stocks,
+    "/inventory/categories": Categories,
+    "/inventory/market-list": MarketList,
+    "/inventory/content": Content,
+    "/inventory/reviews": CustomerReviewsManagement,
+    "/inventory/activity-log": ActivityLog
+};
+
+const cashierPages = {
+    "/cashier/orders": Order,
+    "/cashier/tables": Tables,
+    "/cashier/kitchen": Kitchen,
+    "/cashier/history": History
 };
 
 const App = () => {
-  const [currentPath, setCurrentPath] = useState(
-    normalizePath(window.location.pathname)
-  );
-
-  const [authStatus, setAuthStatus] = useState("checking");
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    const handlePopState = () => {
-      setCurrentPath(normalizePath(window.location.pathname));
-    };
-
-    window.addEventListener("popstate", handlePopState);
-
-    return () => {
-      window.removeEventListener("popstate", handlePopState);
-    };
-  }, []);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const checkSession = async () => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
-          method: "GET",
-          credentials: "include",
-        });
-
-        if (!response.ok) {
-          if (isMounted) {
-            setUser(null);
-            setAuthStatus("unauthenticated");
-          }
-          return;
-        }
-
-        const data = await response.json();
-        const authenticatedUser = data.user;
-        const path = normalizePath(window.location.pathname);
-
-        if (
-          authenticatedUser.role !== "owner" &&
-          authenticatedUser.role !== "admin" &&
-          authenticatedUser.role !== "cashier"
-        ) {
-          throw new Error("Invalid account role.");
-        }
-
-        let targetPath = path;
-
-        if (authenticatedUser.role === "cashier") {
-          targetPath = "/cashier";
-        } else if (
-          path === "/" ||
-          path === "/cashier" ||
-          !inventoryPages[path]
-        ) {
-          targetPath = "/inventory/dashboard";
-        }
-
-        if (targetPath !== path) {
-          window.history.replaceState({}, "", targetPath);
-        }
-
-        if (isMounted) {
-          setUser(authenticatedUser);
-          setCurrentPath(targetPath);
-          setAuthStatus("authenticated");
-        }
-      } catch (error) {
-        console.error("Session verification failed:", error);
-
-        if (isMounted) {
-          setUser(null);
-          setAuthStatus("unauthenticated");
-        }
-      }
-    };
-
-    checkSession();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const handleLoginSuccess = (authenticatedUser) => {
-    setUser(authenticatedUser);
-
-    const targetPath =
-      authenticatedUser.role === "cashier"
-        ? "/cashier"
-        : "/inventory/dashboard";
-
-    window.history.replaceState({}, "", targetPath);
-    setCurrentPath(targetPath);
-    setAuthStatus("authenticated");
-  };
-
-  if (authStatus === "checking") {
-    return <div>Checking your session...</div>;
-  }
-
-  if (authStatus === "unauthenticated") {
-    if (currentPath === "/cashier") {
-      return (
-        <CashierPin
-          onLoginSuccess={handleLoginSuccess}
-        />
-      );
-    }
-
-    return (
-      <Login
-        onLoginSuccess={handleLoginSuccess}
-      />
+    const [currentPath, setCurrentPath] = useState(
+        normalizePath(window.location.pathname)
     );
-  }
 
-  if (authStatus === "authenticated") {
-    if (user?.role === "cashier") {
-      return <Order />;
+    const [authStatus, setAuthStatus] = useState("checking");
+    const [user, setUser] = useState(null);
+
+    useEffect(() => {
+        const handlePopState = () => {
+            setCurrentPath(normalizePath(window.location.pathname));
+        };
+
+        window.addEventListener("popstate", handlePopState);
+
+        return () => {
+            window.removeEventListener("popstate", handlePopState);
+        };
+    }, []);
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const checkSession = async () => {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
+                    method: "GET",
+                    credentials: "include"
+                });
+
+                if (!response.ok) {
+                    if (isMounted) {
+                        setUser(null);
+                        setAuthStatus("unauthenticated");
+                    }
+
+                    return;
+                }
+
+                const data = await response.json();
+                const authenticatedUser = data.user;
+                const path = normalizePath(window.location.pathname);
+
+                if (
+                    authenticatedUser.role !== "owner" &&
+                    authenticatedUser.role !== "admin" &&
+                    authenticatedUser.role !== "cashier"
+                ) {
+                    throw new Error("Invalid account role.");
+                }
+
+                let targetPath = path;
+
+                if (authenticatedUser.role === "cashier") {
+                    if (path === "/cashier" || !cashierPages[path]) {
+                        targetPath = "/cashier/orders";
+                    }
+                } else if (
+                    path === "/" ||
+                    path.startsWith("/cashier") ||
+                    !inventoryPages[path]
+                ) {
+                    targetPath = "/inventory/dashboard";
+                }
+
+                if (targetPath !== path) {
+                    window.history.replaceState({}, "", targetPath);
+                }
+
+                if (isMounted) {
+                    setUser(authenticatedUser);
+                    setCurrentPath(targetPath);
+                    setAuthStatus("authenticated");
+                }
+            } catch (error) {
+                console.error("Session verification failed:", error);
+
+                if (isMounted) {
+                    setUser(null);
+                    setAuthStatus("unauthenticated");
+                }
+            }
+        };
+
+        checkSession();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const handleLoginSuccess = (authenticatedUser) => {
+        setUser(authenticatedUser);
+
+        const targetPath =
+            authenticatedUser.role === "cashier"
+                ? "/cashier/orders"
+                : "/inventory/dashboard";
+
+        window.history.replaceState({}, "", targetPath);
+        setCurrentPath(targetPath);
+        setAuthStatus("authenticated");
+    };
+
+    if (authStatus === "checking") {
+        return <div>Checking your session...</div>;
     }
 
-    if (user?.role === "owner" || user?.role === "admin") {
-      const currentPage =
-        inventoryPages[currentPath] ||
-        inventoryPages["/inventory/dashboard"];
+    if (authStatus === "unauthenticated") {
+        if (
+            currentPath === "/cashier" ||
+            currentPath.startsWith("/cashier/")
+        ) {
+            return (
+                <CashierPin onLoginSuccess={handleLoginSuccess} />
+            );
+        }
 
-      const PageComponent = currentPage.component;
-
-      return <PageComponent />;
+        return (
+            <Login onLoginSuccess={handleLoginSuccess} />
+        );
     }
-  }
 
-  return <div>Unable to determine your account access.</div>;
+    if (authStatus === "authenticated") {
+        if (user?.role === "cashier") {
+            const PageComponent =
+                cashierPages[currentPath] || Order;
+
+            return <PageComponent />;
+        }
+
+        if (user?.role === "owner" || user?.role === "admin") {
+            const PageComponent =
+                inventoryPages[currentPath] || Dashboard;
+
+            return <PageComponent />;
+        }
+    }
+
+    return <div>Unable to determine your account access.</div>;
 };
 
 export default App;

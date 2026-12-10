@@ -11,6 +11,8 @@ import {
   Wallet,
   CheckCircle2,
   CreditCard,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
 import "./PaymentModal.css";
 
@@ -19,39 +21,6 @@ const formatPrice = (price) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
-
-const defaultOrder = {
-  id: "ORD-1050",
-  table: "Table 03",
-  customer: "Ana M.",
-  discount: 0,
-  items: [
-    {
-      id: "sisig",
-      name: "Sisig Rice Meal",
-      price: 99,
-      quantity: 2,
-      extras: [
-        { name: "Extra Egg", price: 15 },
-        { name: "No Onions", price: 0 },
-      ],
-    },
-    {
-      id: "iced-tea",
-      name: "Iced Tea",
-      price: 25,
-      quantity: 2,
-      extras: [],
-    },
-    {
-      id: "burger",
-      name: "Classic Burger",
-      price: 69,
-      quantity: 1,
-      extras: [],
-    },
-  ],
-};
 
 const getItemKey = (item, index) =>
   String(item.id ?? item._id ?? `item-${index}`);
@@ -77,6 +46,19 @@ const getOrderSubtotal = (order) =>
     0
   );
 
+const getGuestAmountDue = (guest, items) => {
+  if (guest.amountDue !== undefined && guest.amountDue !== null) {
+    return Number(guest.amountDue) || 0;
+  }
+
+  return items.reduce((total, item, index) => {
+    const key = getItemKey(item, index);
+    const quantity = Number(guest.allocations?.[key] || 0);
+
+    return total + quantity * getItemUnitTotal(item);
+  }, 0);
+};
+
 const createInitialGuests = (order) => {
   const allocations = Object.fromEntries(
     (order.items || []).map((item, index) => [
@@ -85,78 +67,93 @@ const createInitialGuests = (order) => {
     ])
   );
 
+  const isPartiallyPaid = order.paymentStatus === "partially_paid";
+
   return [
     {
       id: 1,
       label: "Guest 1",
       allocations,
+      amountDue: isPartiallyPaid
+        ? Number(order.balanceDue || 0)
+        : undefined,
       method: "Cash",
       amountReceived: "",
       reference: "",
       paid: false,
+      paymentRecord: null,
     },
   ];
 };
 
 const PaymentModal = ({
   isOpen,
-  order = defaultOrder,
+  order,
   table,
   customer,
   onClose,
   onMarkPaid,
+  onAllPaid,
 }) => {
   const [internalOpen, setInternalOpen] = useState(true);
   const [guests, setGuests] = useState(() =>
-    createInitialGuests(order)
+    createInitialGuests(order || { items: [] })
   );
   const [activeGuestId, setActiveGuestId] = useState(1);
+  const [paymentSubmitting, setPaymentSubmitting] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
 
   const visible = isOpen ?? internalOpen;
-  const items = order.items || [];
-  const displayTable = table || order.table || "Table 03";
+  const items = order?.items || [];
+  const displayTable = table || order?.table || "Takeout";
   const displayCustomer =
-    customer || order.customer || "Walk-in Customer";
+    customer || order?.customer || "Walk-in Customer";
 
   useEffect(() => {
-    if (visible) {
+    if (visible && order) {
       setGuests(createInitialGuests(order));
       setActiveGuestId(1);
+      setPaymentError("");
+      setPaymentSubmitting(false);
     }
-  }, [visible, order.id]);
+  }, [
+    visible,
+    order?.id,
+    order?.balanceDue,
+    order?.paymentStatus,
+  ]);
 
   const activeGuest = guests.find(
     (guest) => guest.id === activeGuestId
   ) || guests[0];
 
   const subtotal = useMemo(
-    () => getOrderSubtotal(order),
+    () => getOrderSubtotal(order || { items: [] }),
     [order]
   );
 
-  const discount = Number(order.discount || 0);
-  const orderTotal = Math.max(0, subtotal - discount);
+  const discount = Number(order?.discount || 0);
+  const orderTotal = Math.max(
+    0,
+    Number(order?.total ?? subtotal - discount)
+  );
 
-  const activeAmountDue = items.reduce((total, item, index) => {
-    const key = getItemKey(item, index);
-    const assignedQuantity = Number(
-      activeGuest?.allocations[key] || 0
-    );
+  const calculatedActiveAmountDue = items.reduce(
+    (total, item, index) => {
+      const key = getItemKey(item, index);
+      const assignedQuantity = Number(
+        activeGuest?.allocations[key] || 0
+      );
 
-    return total + assignedQuantity * getItemUnitTotal(item);
-  }, 0);
+      return total + assignedQuantity * getItemUnitTotal(item);
+    },
+    0
+  );
 
-  const totalAssigned = items.reduce((total, item, index) => {
-    const key = getItemKey(item, index);
-
-    const assigned = guests.reduce(
-      (guestTotal, guest) =>
-        guestTotal + Number(guest.allocations[key] || 0),
-      0
-    );
-
-    return total + assigned;
-  }, 0);
+  const activeAmountDue = activeGuest
+    ? getGuestAmountDue(activeGuest, items) ||
+      (calculatedActiveAmountDue === 0 ? 0 : calculatedActiveAmountDue)
+    : 0;
 
   const remainingItems = items.reduce((total, item, index) => {
     const key = getItemKey(item, index);
@@ -190,9 +187,12 @@ const PaymentModal = ({
     !activeGuest.paid &&
     activeAmountDue > 0 &&
     paymentIsValid &&
-    (hasOtherUnpaidGuests || allItemsAllocated);
+    (hasOtherUnpaidGuests || allItemsAllocated) &&
+    !paymentSubmitting;
 
   const handleClose = () => {
+    if (paymentSubmitting) return;
+
     if (onClose) {
       onClose();
     } else {
@@ -201,7 +201,11 @@ const PaymentModal = ({
   };
 
   const addGuest = () => {
-    if (guests.some((guest) => guest.paid) || guests.length >= 8) {
+    if (
+      guests.some((guest) => guest.paid) ||
+      guests.length >= 8 ||
+      order?.paymentStatus === "partially_paid"
+    ) {
       return;
     }
 
@@ -212,14 +216,17 @@ const PaymentModal = ({
       id: nextId,
       label: `Guest ${guests.length + 1}`,
       allocations: {},
+      amountDue: undefined,
       method: "Cash",
       amountReceived: "",
       reference: "",
       paid: false,
+      paymentRecord: null,
     };
 
     setGuests((current) => [...current, newGuest]);
     setActiveGuestId(nextId);
+    setPaymentError("");
   };
 
   const updateActiveGuest = (field, value) => {
@@ -230,9 +237,13 @@ const PaymentModal = ({
           : guest
       )
     );
+
+    setPaymentError("");
   };
 
   const changeAllocation = (key, itemQuantity, amount) => {
+    if (order?.paymentStatus === "partially_paid") return;
+
     setGuests((current) => {
       const currentGuest = current.find(
         (guest) => guest.id === activeGuestId
@@ -268,6 +279,7 @@ const PaymentModal = ({
         guest.id === activeGuestId
           ? {
               ...guest,
+              amountDue: undefined,
               allocations: {
                 ...guest.allocations,
                 [key]: nextQuantity,
@@ -276,6 +288,8 @@ const PaymentModal = ({
           : guest
       );
     });
+
+    setPaymentError("");
   };
 
   const handleExactAmount = () => {
@@ -285,51 +299,97 @@ const PaymentModal = ({
     );
   };
 
-  const handleMarkPaid = () => {
-    if (!canMarkPaid) return;
+  const handleMarkPaid = async () => {
+    if (!canMarkPaid || !activeGuest) return;
 
-    const updatedGuests = guests.map((guest) =>
-      guest.id === activeGuestId
-        ? { ...guest, paid: true }
-        : guest
-    );
-
-    setGuests(updatedGuests);
-
-    const allGuestsPaid = updatedGuests.every(
-      (guest) => guest.paid
-    );
-
-    if (allGuestsPaid && allItemsAllocated) {
-      onMarkPaid?.({
-        order,
-        guests: updatedGuests,
-        total: orderTotal,
-        status: "Paid",
-      });
-
-      handleClose();
+    if (typeof onMarkPaid !== "function") {
+      setPaymentError("Payment processing is not connected.");
       return;
     }
 
-    const nextGuest = updatedGuests.find(
-      (guest) => !guest.paid
-    );
+    setPaymentSubmitting(true);
+    setPaymentError("");
 
-    if (nextGuest) {
-      setActiveGuestId(nextGuest.id);
+    try {
+      const paymentResult = await onMarkPaid({
+        order,
+        guest: activeGuest,
+        amountDue: activeAmountDue,
+        paymentMethod:
+          activeGuest.method === "GCash" ? "gcash" : "cash",
+        amountTendered:
+          activeGuest.method === "Cash"
+            ? Number(activeGuest.amountReceived)
+            : null,
+        referenceNumber:
+          activeGuest.method === "GCash"
+            ? activeGuest.reference.trim() || null
+            : null,
+      });
+
+      if (!paymentResult?.success) {
+        throw new Error(
+          paymentResult?.message || "Unable to record this payment."
+        );
+      }
+
+      const updatedGuests = guests.map((guest) =>
+        guest.id === activeGuestId
+          ? {
+              ...guest,
+              paid: true,
+              amountDue: activeAmountDue,
+              paymentRecord: paymentResult.payment || null,
+            }
+          : guest
+      );
+
+      setGuests(updatedGuests);
+
+      const allGuestsPaid = updatedGuests.every(
+        (guest) => guest.paid
+      );
+
+      if (allGuestsPaid && allItemsAllocated) {
+        await onAllPaid?.({
+          order,
+          guests: updatedGuests,
+          total: orderTotal,
+        });
+
+        handleClose();
+        return;
+      }
+
+      const nextGuest = updatedGuests.find(
+        (guest) => !guest.paid
+      );
+
+      if (nextGuest) {
+        setActiveGuestId(nextGuest.id);
+      }
+    } catch (error) {
+      setPaymentError(
+        error.message || "Unable to record this payment."
+      );
+    } finally {
+      setPaymentSubmitting(false);
     }
   };
 
-  if (!visible || !activeGuest) return null;
+  if (!visible || !order || !activeGuest) return null;
 
   const canAddGuest =
-    !guests.some((guest) => guest.paid) && guests.length < 8;
+    !guests.some((guest) => guest.paid) &&
+    guests.length < 8 &&
+    order.paymentStatus !== "partially_paid";
 
   return (
     <div
       className="pos-payment-overlay"
-      onClick={handleClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) handleClose();
+      }}
     >
       <section
         className="pos-payment-modal"
@@ -351,6 +411,7 @@ const PaymentModal = ({
             className="pos-payment-close"
             onClick={handleClose}
             aria-label="Close payment"
+            disabled={paymentSubmitting}
           >
             <X size={19} />
           </button>
@@ -370,7 +431,7 @@ const PaymentModal = ({
           </div>
 
           <span className="pos-payment-order-id">
-            {order.id || "New Order"}
+            {order.orderNumber || order.id || "New Order"}
           </span>
         </div>
 
@@ -399,7 +460,7 @@ const PaymentModal = ({
               <div className="pos-payment-receipt-meta">
                 <div>
                   <span>ORDER NUMBER</span>
-                  <strong>{order.id || "New Order"}</strong>
+                  <strong>{order.orderNumber || order.id || "New Order"}</strong>
                 </div>
 
                 <div>
@@ -486,6 +547,20 @@ const PaymentModal = ({
                   <span>Total</span>
                   <strong>{formatPrice(orderTotal)}</strong>
                 </div>
+
+                {Number(order.paidAmount || 0) > 0 && (
+                  <>
+                    <div>
+                      <span>Previously Paid</span>
+                      <strong>{formatPrice(order.paidAmount)}</strong>
+                    </div>
+
+                    <div>
+                      <span>Remaining Balance</span>
+                      <strong>{formatPrice(order.balanceDue)}</strong>
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="pos-payment-receipt-footer">
@@ -508,7 +583,7 @@ const PaymentModal = ({
                 type="button"
                 className="pos-payment-add-guest"
                 onClick={addGuest}
-                disabled={!canAddGuest}
+                disabled={!canAddGuest || paymentSubmitting}
               >
                 <Plus size={15} />
                 Add Guest
@@ -524,12 +599,16 @@ const PaymentModal = ({
                     className={`pos-payment-guest-tab ${
                       activeGuestId === guest.id ? "active" : ""
                     } ${guest.paid ? "paid" : ""}`}
-                    onClick={() => setActiveGuestId(guest.id)}
+                    onClick={() => {
+                      if (!paymentSubmitting) {
+                        setActiveGuestId(guest.id);
+                        setPaymentError("");
+                      }
+                    }}
+                    disabled={paymentSubmitting}
                   >
                     {`Guest ${index + 1}`}
-                    {guest.paid && (
-                      <CheckCircle2 size={13} />
-                    )}
+                    {guest.paid && <CheckCircle2 size={13} />}
                   </button>
                 ))}
               </div>
@@ -546,7 +625,11 @@ const PaymentModal = ({
                       ) + 1
                     }`}
                   </h4>
-                  <span>Select the quantities this guest will pay for.</span>
+                  <span>
+                    {order.paymentStatus === "partially_paid"
+                      ? "Collect the remaining unpaid balance."
+                      : "Select the quantities this guest will pay for."}
+                  </span>
                 </div>
 
                 {activeGuest.paid && (
@@ -566,13 +649,10 @@ const PaymentModal = ({
                   );
 
                   const assignedToOthers = guests
-                    .filter(
-                      (guest) => guest.id !== activeGuestId
-                    )
+                    .filter((guest) => guest.id !== activeGuestId)
                     .reduce(
                       (total, guest) =>
-                        total +
-                        Number(guest.allocations[key] || 0),
+                        total + Number(guest.allocations[key] || 0),
                       0
                     );
 
@@ -593,6 +673,7 @@ const PaymentModal = ({
                         <span>
                           {formatPrice(getItemUnitTotal(item))} each
                         </span>
+
                         {assignedToOthers > 0 && (
                           <small>
                             {assignedToOthers} assigned to other guests
@@ -608,6 +689,8 @@ const PaymentModal = ({
                           }
                           disabled={
                             activeGuest.paid ||
+                            paymentSubmitting ||
+                            order.paymentStatus === "partially_paid" ||
                             assignedQuantity <= 0
                           }
                           aria-label={`Remove ${item.name}`}
@@ -624,6 +707,8 @@ const PaymentModal = ({
                           }
                           disabled={
                             activeGuest.paid ||
+                            paymentSubmitting ||
+                            order.paymentStatus === "partially_paid" ||
                             availableQuantity <= 0
                           }
                           aria-label={`Add ${item.name}`}
@@ -654,10 +739,8 @@ const PaymentModal = ({
                   className={`pos-payment-method ${
                     activeGuest.method === "Cash" ? "active" : ""
                   }`}
-                  onClick={() =>
-                    updateActiveGuest("method", "Cash")
-                  }
-                  disabled={activeGuest.paid}
+                  onClick={() => updateActiveGuest("method", "Cash")}
+                  disabled={activeGuest.paid || paymentSubmitting}
                 >
                   <Banknote size={17} />
                   Cash
@@ -668,10 +751,8 @@ const PaymentModal = ({
                   className={`pos-payment-method ${
                     activeGuest.method === "GCash" ? "active" : ""
                   }`}
-                  onClick={() =>
-                    updateActiveGuest("method", "GCash")
-                  }
-                  disabled={activeGuest.paid}
+                  onClick={() => updateActiveGuest("method", "GCash")}
+                  disabled={activeGuest.paid || paymentSubmitting}
                 >
                   <Wallet size={17} />
                   GCash
@@ -714,7 +795,7 @@ const PaymentModal = ({
                           event.target.value
                         )
                       }
-                      disabled={activeGuest.paid}
+                      disabled={activeGuest.paid || paymentSubmitting}
                     />
                   </div>
 
@@ -723,7 +804,9 @@ const PaymentModal = ({
                     className="pos-payment-exact-button"
                     onClick={handleExactAmount}
                     disabled={
-                      activeGuest.paid || activeAmountDue <= 0
+                      activeGuest.paid ||
+                      paymentSubmitting ||
+                      activeAmountDue <= 0
                     }
                   >
                     Exact Amount
@@ -750,8 +833,7 @@ const PaymentModal = ({
             ) : (
               <div className="pos-payment-gcash-section">
                 <label htmlFor="pos-payment-gcash">
-                  #GCash Reference Number{" "}
-                  <span>(Optional)</span>
+                  #GCash Reference Number <span>(Optional)</span>
                 </label>
 
                 <div className="pos-payment-gcash-input">
@@ -762,12 +844,9 @@ const PaymentModal = ({
                     placeholder="Enter reference number"
                     value={activeGuest.reference}
                     onChange={(event) =>
-                      updateActiveGuest(
-                        "reference",
-                        event.target.value
-                      )
+                      updateActiveGuest("reference", event.target.value)
                     }
-                    disabled={activeGuest.paid}
+                    disabled={activeGuest.paid || paymentSubmitting}
                   />
                 </div>
 
@@ -785,11 +864,18 @@ const PaymentModal = ({
               <strong>{formatPrice(activeAmountDue)}</strong>
             </div>
 
+            {paymentError && (
+              <p className="pos-payment-validation">
+                {paymentError}
+              </p>
+            )}
+
             <div className="pos-payment-actions">
               <button
                 type="button"
                 className="pos-payment-cancel"
                 onClick={handleClose}
+                disabled={paymentSubmitting}
               >
                 Cancel
               </button>
@@ -800,7 +886,12 @@ const PaymentModal = ({
                 onClick={handleMarkPaid}
                 disabled={!canMarkPaid}
               >
-                {activeGuest.paid ? (
+                {paymentSubmitting ? (
+                  <>
+                    <RefreshCw size={16} className="pos-payment-loading" />
+                    Recording...
+                  </>
+                ) : activeGuest.paid ? (
                   <>
                     <CheckCircle2 size={16} />
                     Paid
