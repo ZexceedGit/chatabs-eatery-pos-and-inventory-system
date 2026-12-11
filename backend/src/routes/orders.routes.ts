@@ -1,4 +1,3 @@
-
 import { Router, type Request } from "express";
 import jwt from "jsonwebtoken";
 import { randomUUID } from "node:crypto";
@@ -34,10 +33,40 @@ interface MenuItemExtraRow {
   price: string | number;
 }
 
-interface StoredExtra {
-  id?: string;
+interface RecipeUsageRow {
+  menuItemId: string;
+  menuItemName: string;
+  inventoryItemId: string;
+  ingredientName: string;
+  unit: string;
+  quantityRequired: string | number;
+}
+
+interface ExtraRecipeUsageRow {
+  extraId: string;
+  menuItemId: string;
+  extraName: string;
+  menuItemName: string;
+  inventoryItemId: string;
+  ingredientName: string;
+  unit: string;
+  quantityRequired: string | number;
+}
+
+interface InventoryStockRow {
+  id: string;
   name: string;
-  price: string | number;
+  unit: string;
+  currentStock: string | number;
+  costPerUnit: string | number;
+  isActive: boolean | number;
+}
+
+interface StockMovementRow {
+  inventoryItemId: string;
+  quantity: string | number;
+  unitCost: string | number | null;
+  notes: string | null;
 }
 
 interface TableRow {
@@ -47,6 +76,10 @@ interface TableRow {
 
 interface InsertResult {
   insertId: bigint | number | string;
+}
+
+interface ModifyResult {
+  affectedRows: number;
 }
 
 interface OrderItemInput {
@@ -126,6 +159,13 @@ interface OrderPaymentRow {
   total: string | number;
 }
 
+interface CancellationOrderRow {
+  id: string;
+  orderNumber: string;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+}
+
 class OrderError extends Error {
   statusCode: number;
 
@@ -158,6 +198,14 @@ const isValidDatabaseId = (value: unknown): value is string => {
 
 const roundMoney = (value: number): number => {
   return Math.round((value + Number.EPSILON) * 100) / 100;
+};
+
+const roundQuantity = (value: number): number => {
+  return Math.round((value + Number.EPSILON) * 1000) / 1000;
+};
+
+const formatQuantity = (value: number): string => {
+  return value.toFixed(3).replace(/\.?0+$/, "");
 };
 
 const isValidMoney = (value: unknown): boolean => {
@@ -517,7 +565,7 @@ const formatKitchenNotes = (rawNotes: string | null): string | null => {
 
   try {
     const parsed = JSON.parse(rawNotes) as {
-      extras?: StoredExtra[];
+      extras?: { name: string; price: string | number }[];
       notes?: string | null;
     };
 
@@ -851,6 +899,226 @@ router.patch("/:id/kitchen-status", async (request, response) => {
     response.status(500).json({
       success: false,
       message: "Failed to update the kitchen order.",
+    });
+  } finally {
+    connection.release();
+  }
+});
+
+router.patch("/:id/cancel", async (request, response) => {
+  const user = await getSessionUser(request);
+
+  if (!user) {
+    response.status(401).json({
+      success: false,
+      message: "Please log in to cancel orders.",
+    });
+
+    return;
+  }
+
+  const orderId = request.params.id;
+
+  if (!isValidDatabaseId(orderId)) {
+    response.status(400).json({
+      success: false,
+      message: "Invalid order ID.",
+    });
+
+    return;
+  }
+
+  const connection = await databasePool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const orderRows = await connection.query(
+      `SELECT
+        CAST(id AS CHAR) AS id,
+        order_number AS orderNumber,
+        status,
+        payment_status AS paymentStatus
+      FROM customer_orders
+      WHERE id = ?
+      LIMIT 1
+      FOR UPDATE`,
+      [orderId]
+    ) as CancellationOrderRow[];
+
+    const order = orderRows[0];
+
+    if (!order) {
+      throw new OrderError("Order not found.", 404);
+    }
+
+    if (order.status === "cancelled" || order.status === "completed") {
+      throw new OrderError(
+        "This order has already been closed and cannot be cancelled.",
+        409
+      );
+    }
+
+    if (order.paymentStatus !== "unpaid") {
+      throw new OrderError(
+        "Only unpaid orders can be cancelled. Orders with recorded payments need a refund workflow first.",
+        409
+      );
+    }
+
+    const saleMovements = await connection.query(
+      `SELECT
+        CAST(inventory_item_id AS CHAR) AS inventoryItemId,
+        quantity,
+        unit_cost AS unitCost,
+        notes
+      FROM stock_movements
+      WHERE movement_type = 'sale_usage'
+        AND reference_type = 'customer_order'
+        AND reference_id = ?
+      ORDER BY inventory_item_id ASC, id ASC
+      FOR UPDATE`,
+      [orderId]
+    ) as StockMovementRow[];
+
+    let restoredIngredientMovements = 0;
+
+    if (order.status === "new" && saleMovements.length > 0) {
+      const inventoryItemIds = [
+        ...new Set(saleMovements.map((movement) => movement.inventoryItemId)),
+      ].sort((a, b) => {
+        const first = BigInt(a);
+        const second = BigInt(b);
+        return first < second ? -1 : first > second ? 1 : 0;
+      });
+
+      const placeholders = inventoryItemIds.map(() => "?").join(", ");
+
+      const lockedInventory = await connection.query(
+        `SELECT CAST(id AS CHAR) AS id
+        FROM inventory_items
+        WHERE id IN (${placeholders})
+        ORDER BY id ASC
+        FOR UPDATE`,
+        inventoryItemIds
+      ) as { id: string }[];
+
+      if (lockedInventory.length !== inventoryItemIds.length) {
+        throw new OrderError(
+          "One or more inventory ingredients could not be found. The cancellation was not completed.",
+          409
+        );
+      }
+
+      const restoreTotals = new Map<string, number>();
+
+      for (const movement of saleMovements) {
+        const current = restoreTotals.get(movement.inventoryItemId) || 0;
+        restoreTotals.set(
+          movement.inventoryItemId,
+          roundQuantity(current + Number(movement.quantity))
+        );
+      }
+
+      for (const [inventoryItemId, quantity] of restoreTotals) {
+        await connection.query(
+          `UPDATE inventory_items
+          SET current_stock = current_stock + ?
+          WHERE id = ?`,
+          [quantity.toFixed(3), inventoryItemId]
+        );
+      }
+
+      for (const movement of saleMovements) {
+        await connection.query(
+          `INSERT INTO stock_movements (
+            inventory_item_id,
+            movement_type,
+            quantity,
+            unit_cost,
+            reference_type,
+            reference_id,
+            notes,
+            created_by
+          ) VALUES (?, 'return', ?, ?, 'customer_order_cancel', ?, ?, ?)`,
+          [
+            movement.inventoryItemId,
+            roundQuantity(Number(movement.quantity)).toFixed(3),
+            movement.unitCost === null
+              ? null
+              : roundMoney(Number(movement.unitCost)),
+            orderId,
+            `Restored because unpaid order ${order.orderNumber} was cancelled before preparation. Original movement: ${movement.notes || "Recipe stock usage."}`,
+            user.id,
+          ]
+        );
+
+        restoredIngredientMovements += 1;
+      }
+    } else if (saleMovements.length > 0) {
+      await connection.query(
+        `UPDATE stock_movements
+        SET
+          movement_type = 'waste',
+          notes = CONCAT(
+            COALESCE(notes, ''),
+            ' | Reclassified as waste because order ',
+            ?,
+            ' was cancelled after preparation started.'
+          )
+        WHERE movement_type = 'sale_usage'
+          AND reference_type = 'customer_order'
+          AND reference_id = ?`,
+        [order.orderNumber, orderId]
+      );
+    }
+
+    await connection.query(
+      `UPDATE customer_orders
+      SET status = 'cancelled'
+      WHERE id = ?
+        AND status NOT IN ('completed', 'cancelled')`,
+      [orderId]
+    );
+
+    await connection.commit();
+
+    response.status(200).json({
+      success: true,
+      message: order.status === "new"
+        ? saleMovements.length > 0
+          ? "Order cancelled. Recipe ingredients were returned to inventory."
+          : "Order cancelled. No recipe stock was deducted for this order."
+        : saleMovements.length > 0
+          ? "Order cancelled. Ingredients consumed during preparation remain deducted and were recorded as waste."
+          : "Order cancelled.",
+      order: {
+        id: orderId,
+        status: "cancelled",
+        restoredIngredientMovements,
+      },
+    });
+  } catch (error) {
+    try {
+      await connection.rollback();
+    } catch (rollbackError) {
+      console.error("Order cancellation rollback failed:", rollbackError);
+    }
+
+    if (error instanceof OrderError) {
+      response.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+
+      return;
+    }
+
+    console.error("Failed to cancel order:", error);
+
+    response.status(500).json({
+      success: false,
+      message: "Failed to cancel the order.",
     });
   } finally {
     connection.release();
@@ -1339,11 +1607,327 @@ router.post("/", async (request, response) => {
       );
     }
 
+    const orderedQuantityByMenuItem = new Map<string, number>();
+
+    for (const item of data.items) {
+      const currentQuantity =
+        orderedQuantityByMenuItem.get(item.menuItemId) || 0;
+
+      orderedQuantityByMenuItem.set(
+        item.menuItemId,
+        roundQuantity(currentQuantity + item.quantity)
+      );
+    }
+
+    const recipeRows = await connection.query(
+      `SELECT
+        CAST(ri.menu_item_id AS CHAR) AS menuItemId,
+        mi.name AS menuItemName,
+        CAST(ri.inventory_item_id AS CHAR) AS inventoryItemId,
+        ii.name AS ingredientName,
+        ii.unit,
+        ri.quantity_required AS quantityRequired
+      FROM recipe_ingredients ri
+      INNER JOIN menu_items mi
+        ON mi.id = ri.menu_item_id
+      INNER JOIN inventory_items ii
+        ON ii.id = ri.inventory_item_id
+      WHERE ri.menu_item_id IN (${menuPlaceholders})
+      ORDER BY ri.inventory_item_id ASC, ri.menu_item_id ASC
+      FOR UPDATE`,
+      uniqueMenuItemIds
+    ) as RecipeUsageRow[];
+
+    const stockUsageMap = new Map<
+      string,
+      {
+        ingredientName: string;
+        unit: string;
+        requiredQuantity: number;
+        breakdown: string[];
+      }
+    >();
+
+    for (const recipe of recipeRows) {
+      const orderedQuantity =
+        orderedQuantityByMenuItem.get(recipe.menuItemId) || 0;
+
+      if (orderedQuantity <= 0) {
+        continue;
+      }
+
+      const ingredientQuantity = roundQuantity(
+        Number(recipe.quantityRequired) * orderedQuantity
+      );
+
+      if (
+        !Number.isFinite(ingredientQuantity) ||
+        ingredientQuantity <= 0 ||
+        ingredientQuantity > 999999999.999
+      ) {
+        throw new OrderError(
+          `The recipe quantity for ${recipe.ingredientName} is invalid or too large. Check the menu item's recipe.`,
+          400
+        );
+      }
+
+      const current = stockUsageMap.get(recipe.inventoryItemId) || {
+        ingredientName: recipe.ingredientName,
+        unit: recipe.unit,
+        requiredQuantity: 0,
+        breakdown: [],
+      };
+
+      current.requiredQuantity = roundQuantity(
+        current.requiredQuantity + ingredientQuantity
+      );
+
+      current.breakdown.push(
+        `${recipe.menuItemName} x ${formatQuantity(orderedQuantity)} (${formatQuantity(ingredientQuantity)} ${recipe.unit})`
+      );
+
+      stockUsageMap.set(recipe.inventoryItemId, current);
+    }
+
+    const orderedQuantityByExtra = new Map<string, number>();
+    const extraMenuItemById = new Map<string, string>();
+
+    for (const item of data.items) {
+      for (const extraId of item.extraIds) {
+        const currentQuantity = orderedQuantityByExtra.get(extraId) || 0;
+        orderedQuantityByExtra.set(
+          extraId,
+          roundQuantity(currentQuantity + item.quantity)
+        );
+        extraMenuItemById.set(extraId, item.menuItemId);
+      }
+    }
+
+    const selectedExtraIds = Array.from(orderedQuantityByExtra.keys()).sort(
+      (a, b) => {
+        const first = BigInt(a);
+        const second = BigInt(b);
+        return first < second ? -1 : first > second ? 1 : 0;
+      }
+    );
+
+    if (selectedExtraIds.length > 0) {
+      const extraPlaceholders = selectedExtraIds.map(() => "?").join(", ");
+
+      const extraRecipeRows = await connection.query(
+        `SELECT
+          CAST(ei.menu_item_extra_id AS CHAR) AS extraId,
+          CAST(me.menu_item_id AS CHAR) AS menuItemId,
+          me.name AS extraName,
+          mi.name AS menuItemName,
+          CAST(ei.inventory_item_id AS CHAR) AS inventoryItemId,
+          ii.name AS ingredientName,
+          ii.unit,
+          ei.quantity_required AS quantityRequired
+        FROM menu_item_extra_ingredients ei
+        INNER JOIN menu_item_extras me
+          ON me.id = ei.menu_item_extra_id
+        INNER JOIN menu_items mi
+          ON mi.id = me.menu_item_id
+        INNER JOIN inventory_items ii
+          ON ii.id = ei.inventory_item_id
+        WHERE ei.menu_item_extra_id IN (${extraPlaceholders})
+        ORDER BY ei.inventory_item_id ASC, ei.menu_item_extra_id ASC
+        FOR UPDATE`,
+        selectedExtraIds
+      ) as ExtraRecipeUsageRow[];
+
+      for (const recipe of extraRecipeRows) {
+        const expectedMenuItemId = extraMenuItemById.get(recipe.extraId);
+
+        if (!expectedMenuItemId || expectedMenuItemId !== recipe.menuItemId) {
+          throw new OrderError(
+            "An extra ingredient recipe does not match its selected menu item. Refresh the menu and try again.",
+            409
+          );
+        }
+
+        const orderedQuantity = orderedQuantityByExtra.get(recipe.extraId) || 0;
+
+        if (orderedQuantity <= 0) {
+          continue;
+        }
+
+        const ingredientQuantity = roundQuantity(
+          Number(recipe.quantityRequired) * orderedQuantity
+        );
+
+        if (
+          !Number.isFinite(ingredientQuantity) ||
+          ingredientQuantity <= 0 ||
+          ingredientQuantity > 999999999.999
+        ) {
+          throw new OrderError(
+            `The ingredient quantity for ${recipe.extraName} is invalid or too large. Check the extra's ingredient recipe.`,
+            400
+          );
+        }
+
+        const current = stockUsageMap.get(recipe.inventoryItemId) || {
+          ingredientName: recipe.ingredientName,
+          unit: recipe.unit,
+          requiredQuantity: 0,
+          breakdown: [],
+        };
+
+        current.requiredQuantity = roundQuantity(
+          current.requiredQuantity + ingredientQuantity
+        );
+
+        if (
+          !Number.isFinite(current.requiredQuantity) ||
+          current.requiredQuantity > 999999999.999
+        ) {
+          throw new OrderError(
+            `The combined ingredient quantity for ${recipe.ingredientName} is too large. Check the menu and extra recipes.`,
+            400
+          );
+        }
+
+        current.breakdown.push(
+          `${recipe.menuItemName} + ${recipe.extraName} x ${formatQuantity(orderedQuantity)} (${formatQuantity(ingredientQuantity)} ${recipe.unit})`
+        );
+
+        stockUsageMap.set(recipe.inventoryItemId, current);
+      }
+    }
+
+    if (stockUsageMap.size > 0) {
+      const inventoryItemIds = Array.from(stockUsageMap.keys()).sort(
+        (a, b) => {
+          const first = BigInt(a);
+          const second = BigInt(b);
+          return first < second ? -1 : first > second ? 1 : 0;
+        }
+      );
+
+      const inventoryPlaceholders = inventoryItemIds
+        .map(() => "?")
+        .join(", ");
+
+      const inventoryRows = await connection.query(
+        `SELECT
+          CAST(id AS CHAR) AS id,
+          name,
+          unit,
+          current_stock AS currentStock,
+          cost_per_unit AS costPerUnit,
+          CAST(is_active AS UNSIGNED) AS isActive
+        FROM inventory_items
+        WHERE id IN (${inventoryPlaceholders})
+        ORDER BY id ASC
+        FOR UPDATE`,
+        inventoryItemIds
+      ) as InventoryStockRow[];
+
+      const inventoryMap = new Map(
+        inventoryRows.map((item) => [item.id, item])
+      );
+
+      if (inventoryMap.size !== inventoryItemIds.length) {
+        throw new OrderError(
+          "One or more recipe ingredients no longer exist. Update the menu recipe before placing this order.",
+          409
+        );
+      }
+
+      for (const inventoryItemId of inventoryItemIds) {
+        const usage = stockUsageMap.get(inventoryItemId);
+        const inventoryItem = inventoryMap.get(inventoryItemId);
+
+        if (!usage || !inventoryItem) {
+          throw new OrderError(
+            "Unable to verify recipe ingredient stock.",
+            409
+          );
+        }
+
+        if (!Boolean(inventoryItem.isActive)) {
+          throw new OrderError(
+            `${inventoryItem.name} is inactive. Activate it or update the menu recipe before placing this order.`,
+            409
+          );
+        }
+
+        const availableStock = roundQuantity(
+          Number(inventoryItem.currentStock)
+        );
+
+        if (availableStock + 0.0000001 < usage.requiredQuantity) {
+          throw new OrderError(
+            `Insufficient stock for ${inventoryItem.name}. Required: ${formatQuantity(usage.requiredQuantity)} ${inventoryItem.unit}; available: ${formatQuantity(availableStock)} ${inventoryItem.unit}.`,
+            409
+          );
+        }
+      }
+
+      for (const inventoryItemId of inventoryItemIds) {
+        const usage = stockUsageMap.get(inventoryItemId);
+        const inventoryItem = inventoryMap.get(inventoryItemId);
+
+        if (!usage || !inventoryItem) {
+          throw new OrderError(
+            "Unable to verify recipe ingredient stock.",
+            409
+          );
+        }
+
+        const updateResult = await connection.query(
+          `UPDATE inventory_items
+          SET current_stock = current_stock - ?
+          WHERE id = ?
+            AND is_active = TRUE
+            AND current_stock >= ?`,
+          [
+            usage.requiredQuantity.toFixed(3),
+            inventoryItemId,
+            usage.requiredQuantity.toFixed(3),
+          ]
+        ) as unknown as ModifyResult;
+
+        if (Number(updateResult.affectedRows) !== 1) {
+          throw new OrderError(
+            `Stock for ${inventoryItem.name} changed while this order was being processed. Refresh inventory and try again.`,
+            409
+          );
+        }
+
+        const movementNotes =
+          `Automatic menu and extra recipe deduction for order ${orderNumber}. ${usage.breakdown.join("; ")}`;
+
+        await connection.query(
+          `INSERT INTO stock_movements (
+            inventory_item_id,
+            movement_type,
+            quantity,
+            unit_cost,
+            reference_type,
+            reference_id,
+            notes,
+            created_by
+          ) VALUES (?, 'sale_usage', ?, ?, 'customer_order', ?, ?, ?)`,
+          [
+            inventoryItemId,
+            usage.requiredQuantity.toFixed(3),
+            roundMoney(Number(inventoryItem.costPerUnit)),
+            orderId,
+            movementNotes,
+            user.id,
+          ]
+        );
+      }
+    }
+
     await connection.commit();
 
     response.status(201).json({
       success: true,
-      message: "Order created and sent to the kitchen queue.",
+      message: "Order created, recipe stock deducted, and order sent to the kitchen queue.",
       order: {
         id: orderId,
         orderNumber,

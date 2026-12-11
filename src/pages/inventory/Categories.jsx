@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import InventoryBar from "../../components/InventoryBar/InventoryBar";
 import "../../pages-css/Categories.css";
+import "../../pages-css/ExtraRecipeEditor.css";
 import {
   Plus,
   Search,
@@ -109,6 +110,16 @@ const mapExtra = (extra) => ({
   price: Number(extra.price || 0),
   isActive: toBoolean(extra.isActive ?? extra.is_active ?? true),
   sortOrder: Number(extra.sortOrder ?? extra.sort_order ?? 0),
+  ingredients: Array.isArray(extra.ingredients)
+    ? extra.ingredients.map((line) => ({
+        id: String(line.id),
+        inventoryItemId: String(line.inventoryItemId),
+        ingredientName: line.ingredientName,
+        unit: line.unit,
+        quantity: Number(line.quantity || 0),
+        isActive: toBoolean(line.isActive ?? true),
+      }))
+    : [],
 });
 
 const mapMenuItem = (item) => ({
@@ -194,6 +205,8 @@ const Categories = () => {
   const [extraSaving, setExtraSaving] = useState(false);
   const [editingExtraId, setEditingExtraId] = useState(null);
   const [editingExtraForm, setEditingExtraForm] = useState(emptyExtraForm);
+  const [editingExtraRecipeId, setEditingExtraRecipeId] = useState(null);
+  const [editingExtraRecipe, setEditingExtraRecipe] = useState([]);
 
   const [assignExtraToOtherItems, setAssignExtraToOtherItems] = useState(false);
   const [selectedExtraTargetIds, setSelectedExtraTargetIds] = useState([]);
@@ -528,6 +541,8 @@ const Categories = () => {
     setExtraFormError("");
     setEditingExtraId(null);
     setEditingExtraForm(emptyExtraForm);
+    setEditingExtraRecipeId(null);
+    setEditingExtraRecipe([]);
     setAssignExtraToOtherItems(false);
     setSelectedExtraTargetIds([]);
   };
@@ -681,6 +696,120 @@ const Categories = () => {
     return mappedExtras;
   };
 
+  const toggleExtraRecipeEditor = (extra) => {
+    if (editingExtraRecipeId === extra.id) {
+      setEditingExtraRecipeId(null);
+      setEditingExtraRecipe([]);
+      setExtraFormError("");
+      return;
+    }
+
+    setEditingExtraId(null);
+    setEditingExtraForm(emptyExtraForm);
+    setEditingExtraRecipeId(extra.id);
+    setEditingExtraRecipe(
+      (extra.ingredients || []).map((line) => ({
+        inventoryItemId: String(line.inventoryItemId),
+        quantity: String(line.quantity),
+      }))
+    );
+    setExtraFormError("");
+  };
+
+  const handleExtraRecipeChange = (index, field, value) => {
+    setEditingExtraRecipe((current) =>
+      current.map((line, lineIndex) =>
+        lineIndex === index ? { ...line, [field]: value } : line
+      )
+    );
+    setExtraFormError("");
+  };
+
+  const addExtraRecipeLine = () => {
+    if (inventoryItems.length === 0) {
+      setExtraFormError("Add active inventory ingredients in Stocks first.");
+      return;
+    }
+
+    setEditingExtraRecipe((current) => [
+      ...current,
+      { inventoryItemId: "", quantity: "" },
+    ]);
+    setExtraFormError("");
+  };
+
+  const removeExtraRecipeLine = (index) => {
+    setEditingExtraRecipe((current) =>
+      current.filter((_, lineIndex) => lineIndex !== index)
+    );
+    setExtraFormError("");
+  };
+
+  const handleSaveExtraRecipe = async (extraId) => {
+    setExtraFormError("");
+
+    const recipe = [];
+
+    for (const line of editingExtraRecipe) {
+      const inventoryItemId = String(line.inventoryItemId || "");
+      const ingredient = inventoryItems.find(
+        (item) => item.id === inventoryItemId
+      );
+      const quantity = Number(line.quantity);
+
+      if (!ingredient) {
+        setExtraFormError("Choose a valid inventory ingredient for every recipe line.");
+        return;
+      }
+
+      if (
+        !Number.isFinite(quantity) ||
+        quantity <= 0 ||
+        quantity > 999999999.999 ||
+        Math.abs(quantity * 1000 - Math.round(quantity * 1000)) >= 0.000001
+      ) {
+        setExtraFormError("Ingredient quantities must be greater than zero with up to three decimal places.");
+        return;
+      }
+
+      recipe.push({ inventoryItemId, quantity });
+    }
+
+    const ingredientIds = recipe.map((line) => line.inventoryItemId);
+    if (new Set(ingredientIds).size !== ingredientIds.length) {
+      setExtraFormError("Each ingredient can only appear once in an extra recipe.");
+      return;
+    }
+
+    setExtraSaving(true);
+
+    try {
+      const response = await fetch(
+        `${MENU_ITEM_EXTRAS_API_URL}/${extraId}/recipe`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ recipe }),
+        }
+      );
+
+      const data = await readApiResponse(response);
+      await refreshFoodExtras(selectedFood.id);
+      setEditingExtraRecipeId(null);
+      setEditingExtraRecipe([]);
+      setExtraFormError(data.message || "Extra ingredient recipe saved successfully.");
+    } catch (error) {
+      setExtraFormError(
+        error instanceof Error
+          ? error.message
+          : "Unable to save the extra ingredient recipe."
+      );
+    } finally {
+      setExtraSaving(false);
+    }
+  };
+
   const handleExtraFormChange = (field, value) => {
     setExtraForm((current) => ({ ...current, [field]: value }));
     setExtraFormError("");
@@ -784,6 +913,8 @@ const Categories = () => {
   };
 
   const openEditExtra = (extra) => {
+    setEditingExtraRecipeId(null);
+    setEditingExtraRecipe([]);
     setEditingExtraId(extra.id);
     setEditingExtraForm({
       name: extra.name,
@@ -848,6 +979,11 @@ const Categories = () => {
 
       await readApiResponse(response);
       await refreshFoodExtras(selectedFood.id);
+
+      if (editingExtraRecipeId === extra.id) {
+        setEditingExtraRecipeId(null);
+        setEditingExtraRecipe([]);
+      }
 
       if (editingExtraId === extra.id) {
         setEditingExtraId(null);
@@ -1841,7 +1977,7 @@ const Categories = () => {
                 <div className="categories-recipe-note">
                   <Check size={15} />
                   <p>
-                    Ingredient quantities are stored per serving. These recipes will be used by the POS for stock deduction after completed orders.
+                    Ingredient quantities are stored per serving. The POS checks and deducts these ingredients when an order is submitted.
                   </p>
                 </div>
 
@@ -1884,7 +2020,6 @@ const Categories = () => {
                                         value={editingExtraForm.name}
                                         onChange={(event) => handleEditingExtraChange("name", event.target.value)}
                                         maxLength={100}
-                                        required
                                       />
                                     </div>
                                     <div>
@@ -1896,7 +2031,6 @@ const Categories = () => {
                                         step="0.01"
                                         value={editingExtraForm.price}
                                         onChange={(event) => handleEditingExtraChange("price", event.target.value)}
-                                        required
                                       />
                                     </div>
                                     <div>
@@ -1971,6 +2105,91 @@ const Categories = () => {
                                   </div>
                                 </>
                               )}
+
+                              <div className="categories-extra-recipe-summary">
+                                <span>
+                                  {extra.ingredients.length > 0
+                                    ? `${extra.ingredients.length} ingredient${extra.ingredients.length === 1 ? "" : "s"} configured`
+                                    : "No ingredient recipe · No stock deduction"}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleExtraRecipeEditor(extra)}
+                                  disabled={extraSaving || !extra.isActive}
+                                >
+                                  {editingExtraRecipeId === extra.id ? "Close Recipe" : extra.ingredients.length > 0 ? "Edit Ingredients" : "Set Ingredients"}
+                                </button>
+                              </div>
+
+                              {editingExtraRecipeId === extra.id && (
+                                <div className="categories-extra-recipe-editor">
+                                  <div className="categories-extra-recipe-heading">
+                                    <div>
+                                      <strong>Ingredient Recipe</strong>
+                                      <p>Quantities are required for each time this extra is selected.</p>
+                                    </div>
+                                    <span>PER EXTRA</span>
+                                  </div>
+
+                                  {editingExtraRecipe.length > 0 ? (
+                                    <div className="categories-extra-recipe-lines">
+                                      {editingExtraRecipe.map((line, index) => (
+                                        <div className="categories-extra-recipe-line" key={`${extra.id}-${index}`}>
+                                          <select
+                                            value={line.inventoryItemId}
+                                            onChange={(event) => handleExtraRecipeChange(index, "inventoryItemId", event.target.value)}
+                                          >
+                                            <option value="">Select ingredient</option>
+                                            {inventoryItems.map((ingredient) => (
+                                              <option key={ingredient.id} value={ingredient.id}>
+                                                {ingredient.name} ({ingredient.unit})
+                                              </option>
+                                            ))}
+                                          </select>
+                                          <input
+                                            type="number"
+                                            min="0.001"
+                                            max="999999999.999"
+                                            step="0.001"
+                                            placeholder="Quantity"
+                                            value={line.quantity}
+                                            onChange={(event) => handleExtraRecipeChange(index, "quantity", event.target.value)}
+                                          />
+                                          <button
+                                            type="button"
+                                            onClick={() => removeExtraRecipeLine(index)}
+                                            aria-label="Remove ingredient from extra recipe"
+                                            disabled={extraSaving}
+                                          >
+                                            <X size={15} />
+                                          </button>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <p className="categories-extra-recipe-empty">
+                                      No ingredients configured. This extra will not deduct stock until you add a recipe.
+                                    </p>
+                                  )}
+
+                                  <div className="categories-extra-recipe-actions">
+                                    <button
+                                      type="button"
+                                      onClick={addExtraRecipeLine}
+                                      disabled={extraSaving || inventoryItems.length === 0}
+                                    >
+                                      <Plus size={14} /> Add Ingredient
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSaveExtraRecipe(extra.id)}
+                                      disabled={extraSaving}
+                                    >
+                                      {extraSaving ? "Saving..." : "Save Recipe"}
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           ))}
                         </div>
@@ -2000,7 +2219,6 @@ const Categories = () => {
                               value={extraForm.name}
                               onChange={(event) => handleExtraFormChange("name", event.target.value)}
                               maxLength={100}
-                              required
                             />
                           </div>
                           <div>
@@ -2014,7 +2232,6 @@ const Categories = () => {
                               placeholder="0.00"
                               value={extraForm.price}
                               onChange={(event) => handleExtraFormChange("price", event.target.value)}
-                              required
                             />
                           </div>
                           <div>

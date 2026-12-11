@@ -1,4 +1,3 @@
-
 import {
   Router,
   type Request,
@@ -21,6 +20,15 @@ interface DatabaseUserRow {
   role: "owner" | "admin" | "cashier";
 }
 
+interface ExtraIngredientRow {
+  id: string;
+  inventoryItemId: string;
+  ingredientName: string;
+  unit: string;
+  quantity: string | number;
+  isActive: boolean | number;
+}
+
 interface ExtraRow {
   id: string;
   menuItemId: string;
@@ -30,9 +38,19 @@ interface ExtraRow {
   sortOrder: number | string;
   createdAt: Date | string;
   updatedAt: Date | string;
+  ingredients?: ExtraIngredientRow[];
 }
 
 interface MenuItemRow {
+  id: string;
+}
+
+interface ExtraLookupRow {
+  id: string;
+  menuItemId: string;
+}
+
+interface InventoryLookupRow {
   id: string;
 }
 
@@ -48,6 +66,11 @@ interface ExtraInput {
   name: string;
   price: number;
   sortOrder: number;
+}
+
+interface ExtraRecipeInput {
+  inventoryItemId: string;
+  quantity: number;
 }
 
 class ExtraError extends Error {
@@ -173,6 +196,74 @@ const parseExtraInput = (
   };
 };
 
+const parseExtraRecipe = (
+  input: unknown
+):
+  | { success: true; data: ExtraRecipeInput[] }
+  | { success: false; message: string } => {
+  if (!isRecord(input) || !Array.isArray(input.recipe)) {
+    return {
+      success: false,
+      message: "An ingredient recipe array is required.",
+    };
+  }
+
+  if (input.recipe.length > 50) {
+    return {
+      success: false,
+      message: "An extra recipe cannot contain more than 50 ingredients.",
+    };
+  }
+
+  const recipe: ExtraRecipeInput[] = [];
+
+  for (const line of input.recipe) {
+    if (!isRecord(line) || !isValidDatabaseId(line.inventoryItemId)) {
+      return {
+        success: false,
+        message: "Select a valid inventory ingredient for every recipe line.",
+      };
+    }
+
+    const quantity =
+      typeof line.quantity === "number" ||
+      typeof line.quantity === "string"
+        ? Number(line.quantity)
+        : NaN;
+
+    if (
+      !Number.isFinite(quantity) ||
+      quantity <= 0 ||
+      quantity > 999999999.999 ||
+      Math.abs(quantity * 1000 - Math.round(quantity * 1000)) >= 0.000001
+    ) {
+      return {
+        success: false,
+        message: "Each ingredient quantity must be greater than zero and have at most three decimal places.",
+      };
+    }
+
+    recipe.push({
+      inventoryItemId: line.inventoryItemId,
+      quantity,
+    });
+  }
+
+  const ingredientIds = recipe.map((line) => line.inventoryItemId);
+
+  if (new Set(ingredientIds).size !== ingredientIds.length) {
+    return {
+      success: false,
+      message: "Each ingredient can only appear once in an extra recipe.",
+    };
+  }
+
+  return {
+    success: true,
+    data: recipe,
+  };
+};
+
 const getSessionUser = async (
   request: Request
 ): Promise<DatabaseUserRow | null> => {
@@ -252,6 +343,13 @@ const formatExtra = (extra: ExtraRow) => ({
   price: Number(extra.price),
   isActive: Boolean(extra.isActive),
   sortOrder: Number(extra.sortOrder),
+  ingredients: (extra.ingredients || []).map((ingredient) => ({
+    ...ingredient,
+    id: String(ingredient.id),
+    inventoryItemId: String(ingredient.inventoryItemId),
+    quantity: Number(ingredient.quantity),
+    isActive: Boolean(ingredient.isActive),
+  })),
 });
 
 const getExtraById = async (
@@ -274,6 +372,51 @@ const getExtraById = async (
   );
 
   return extras[0] || null;
+};
+
+const getExtraIngredients = async (
+  extraIds: string[]
+): Promise<Map<string, ExtraIngredientRow[]>> => {
+  if (extraIds.length === 0) {
+    return new Map();
+  }
+
+  const placeholders = extraIds.map(() => "?").join(", ");
+  const ingredients = await databaseQuery<
+    (ExtraIngredientRow & { extraId: string })[]
+  >(
+    `SELECT
+      CAST(ei.menu_item_extra_id AS CHAR) AS extraId,
+      CAST(ei.id AS CHAR) AS id,
+      CAST(ei.inventory_item_id AS CHAR) AS inventoryItemId,
+      ii.name AS ingredientName,
+      ii.unit,
+      ei.quantity_required AS quantity,
+      CAST(ii.is_active AS UNSIGNED) AS isActive
+    FROM menu_item_extra_ingredients ei
+    INNER JOIN inventory_items ii
+      ON ii.id = ei.inventory_item_id
+    WHERE ei.menu_item_extra_id IN (${placeholders})
+    ORDER BY ii.name ASC, ei.id ASC`,
+    extraIds
+  );
+
+  const ingredientMap = new Map<string, ExtraIngredientRow[]>();
+
+  for (const ingredient of ingredients) {
+    const current = ingredientMap.get(ingredient.extraId) || [];
+    current.push({
+      id: ingredient.id,
+      inventoryItemId: ingredient.inventoryItemId,
+      ingredientName: ingredient.ingredientName,
+      unit: ingredient.unit,
+      quantity: ingredient.quantity,
+      isActive: ingredient.isActive,
+    });
+    ingredientMap.set(ingredient.extraId, current);
+  }
+
+  return ingredientMap;
 };
 
 const isDuplicateEntry = (error: unknown): boolean => {
@@ -302,7 +445,7 @@ const sendDatabaseError = (
   ) {
     response.status(400).json({
       success: false,
-      message: "The selected menu item does not exist.",
+      message: "The selected menu item or inventory ingredient does not exist.",
     });
 
     return;
@@ -367,10 +510,17 @@ router.get("/:menuItemId", async (request, response) => {
       [menuItemId]
     );
 
+    const ingredientMap = await getExtraIngredients(
+      extras.map((extra) => extra.id)
+    );
+
     response.status(200).json({
       success: true,
       menuItemId,
-      extras: extras.map(formatExtra),
+      extras: extras.map((extra) => formatExtra({
+        ...extra,
+        ingredients: ingredientMap.get(extra.id) || [],
+      })),
     });
   } catch (error) {
     sendDatabaseError(
@@ -459,7 +609,7 @@ router.post("/", async (request, response) => {
       extra: savedExtra ? formatExtra(savedExtra) : null,
     });
   } catch (error) {
-    if (isRecord(error) && error.code === "ER_DUP_ENTRY") {
+    if (isDuplicateEntry(error)) {
       response.status(409).json({
         success: false,
         message: "An extra with this name already exists for this item.",
@@ -590,10 +740,17 @@ router.post("/bulk", async (request, response) => {
       [...menuItemIds, data.name]
     );
 
+    const ingredientMap = await getExtraIngredients(
+      extras.map((extra) => extra.id)
+    );
+
     response.status(201).json({
       success: true,
       message: `Extra assigned to ${menuItemIds.length} menu items successfully.`,
-      extras: extras.map(formatExtra),
+      extras: extras.map((extra) => formatExtra({
+        ...extra,
+        ingredients: ingredientMap.get(extra.id) || [],
+      })),
     });
   } catch (error) {
     try {
@@ -624,6 +781,133 @@ router.post("/bulk", async (request, response) => {
       response,
       error,
       "Failed to assign extra to menu items."
+    );
+  } finally {
+    connection.release();
+  }
+});
+
+router.put("/:id/recipe", async (request, response) => {
+  const manager = await requireManager(request, response);
+
+  if (!manager) {
+    return;
+  }
+
+  const id = request.params.id;
+
+  if (!isValidDatabaseId(id)) {
+    response.status(400).json({
+      success: false,
+      message: "Invalid extra ID.",
+    });
+
+    return;
+  }
+
+  const validation = parseExtraRecipe(request.body);
+
+  if (!validation.success) {
+    response.status(400).json({
+      success: false,
+      message: validation.message,
+    });
+
+    return;
+  }
+
+  const recipe = validation.data;
+  const connection = await databasePool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const extras = await connection.query(
+      `SELECT
+        CAST(id AS CHAR) AS id,
+        CAST(menu_item_id AS CHAR) AS menuItemId
+      FROM menu_item_extras
+      WHERE id = ?
+      LIMIT 1
+      FOR UPDATE`,
+      [id]
+    ) as ExtraLookupRow[];
+
+    if (!extras[0]) {
+      throw new ExtraError("Extra not found.", 404);
+    }
+
+    if (recipe.length > 0) {
+      const inventoryIds = recipe.map((line) => line.inventoryItemId);
+      const placeholders = inventoryIds.map(() => "?").join(", ");
+
+      const inventoryItems = await connection.query(
+        `SELECT CAST(id AS CHAR) AS id
+        FROM inventory_items
+        WHERE id IN (${placeholders})
+          AND is_active = TRUE
+        ORDER BY id ASC
+        FOR UPDATE`,
+        inventoryIds
+      ) as InventoryLookupRow[];
+
+      if (inventoryItems.length !== inventoryIds.length) {
+        throw new ExtraError(
+          "One or more selected ingredients do not exist or are inactive. Refresh inventory and try again.",
+          409
+        );
+      }
+    }
+
+    await connection.query(
+      `DELETE FROM menu_item_extra_ingredients
+      WHERE menu_item_extra_id = ?`,
+      [id]
+    );
+
+    for (const line of recipe) {
+      await connection.query(
+        `INSERT INTO menu_item_extra_ingredients (
+          menu_item_extra_id,
+          inventory_item_id,
+          quantity_required
+        ) VALUES (?, ?, ?)`,
+        [
+          id,
+          line.inventoryItemId,
+          line.quantity.toFixed(3),
+        ]
+      );
+    }
+
+    await connection.commit();
+
+    response.status(200).json({
+      success: true,
+      message: recipe.length > 0
+        ? "Extra ingredient recipe saved successfully."
+        : "Extra ingredient recipe cleared. This extra will not deduct inventory.",
+    });
+  } catch (error) {
+    try {
+      await connection.rollback();
+    } catch (rollbackError) {
+      console.error("Extra recipe rollback failed:", rollbackError);
+    }
+
+    if (error instanceof ExtraError) {
+      response.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+
+      return;
+    }
+
+    sendDatabaseError(
+      response,
+      error,
+      "Failed to save extra ingredient recipe."
     );
   } finally {
     connection.release();
