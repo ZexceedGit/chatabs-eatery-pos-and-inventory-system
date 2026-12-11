@@ -29,6 +29,10 @@
     cursor:pointer;
     background:black;
     color:#fff;
+    transition:all 0.3ms ease;
+}
+.explore-header button:hover {
+    background:#ffc107;
 }
 
 .explore-grid {

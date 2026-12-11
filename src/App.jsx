@@ -1,8 +1,15 @@
-
 import { useEffect, useState } from "react";
 
 import Login from "./pages/auth/Login";
 import CashierPin from "./pages/auth/CashierPin";
+
+import Landing from "./pages/public/Landing";
+import MenuPage from "./pages/public/Menu";
+import GalleryExpanded from "./pages/public/GalleryExpanded";
+import ReviewForm from "./pages/public/ReviewForm";
+import StoryExpanded from "./pages/public/StoryExpanded";
+import ArticlesExpanded from "./pages/public/ArticlesExpanded";
+import FeatureArticle from "./pages/public/FeatureArticle";
 
 import Dashboard from "./pages/inventory/Dashboard";
 import Stocks from "./pages/inventory/Stocks";
@@ -23,6 +30,18 @@ const API_BASE_URL =
 
 const normalizePath = (path) => {
     return path.replace(/\/+$/, "") || "/";
+};
+
+const publicPages = {
+    "/": Landing,
+    "/menu": MenuPage,
+    "/gallery": GalleryExpanded,
+    "/review": ReviewForm,
+    "/story": StoryExpanded,
+    "/articles": ArticlesExpanded,
+    "/features/friendly-ambiance": FeatureArticle,
+    "/features/celebrations": FeatureArticle,
+    "/features/food": FeatureArticle
 };
 
 const inventoryPages = {
@@ -52,7 +71,9 @@ const App = () => {
 
     useEffect(() => {
         const handlePopState = () => {
-            setCurrentPath(normalizePath(window.location.pathname));
+            setCurrentPath(
+                normalizePath(window.location.pathname)
+            );
         };
 
         window.addEventListener("popstate", handlePopState);
@@ -66,11 +87,21 @@ const App = () => {
         let isMounted = true;
 
         const checkSession = async () => {
+            const path = normalizePath(window.location.pathname);
+
+            if (publicPages[path]) {
+                setAuthStatus("public");
+                return;
+            }
+
             try {
-                const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
-                    method: "GET",
-                    credentials: "include"
-                });
+                const response = await fetch(
+                    `${API_BASE_URL}/api/auth/me`,
+                    {
+                        method: "GET",
+                        credentials: "include"
+                    }
+                );
 
                 if (!response.ok) {
                     if (isMounted) {
@@ -83,12 +114,12 @@ const App = () => {
 
                 const data = await response.json();
                 const authenticatedUser = data.user;
-                const path = normalizePath(window.location.pathname);
 
                 if (
-                    authenticatedUser.role !== "owner" &&
-                    authenticatedUser.role !== "admin" &&
-                    authenticatedUser.role !== "cashier"
+                    !authenticatedUser ||
+                    !["owner", "admin", "cashier"].includes(
+                        authenticatedUser.role
+                    )
                 ) {
                     throw new Error("Invalid account role.");
                 }
@@ -96,7 +127,10 @@ const App = () => {
                 let targetPath = path;
 
                 if (authenticatedUser.role === "cashier") {
-                    if (path === "/cashier" || !cashierPages[path]) {
+                    if (
+                        path === "/cashier" ||
+                        !cashierPages[path]
+                    ) {
                         targetPath = "/cashier/orders";
                     }
                 } else if (
@@ -108,7 +142,11 @@ const App = () => {
                 }
 
                 if (targetPath !== path) {
-                    window.history.replaceState({}, "", targetPath);
+                    window.history.replaceState(
+                        {},
+                        "",
+                        targetPath
+                    );
                 }
 
                 if (isMounted) {
@@ -117,7 +155,10 @@ const App = () => {
                     setAuthStatus("authenticated");
                 }
             } catch (error) {
-                console.error("Session verification failed:", error);
+                console.error(
+                    "Session verification failed:",
+                    error
+                );
 
                 if (isMounted) {
                     setUser(null);
@@ -141,10 +182,21 @@ const App = () => {
                 ? "/cashier/orders"
                 : "/inventory/dashboard";
 
-        window.history.replaceState({}, "", targetPath);
+        window.history.replaceState(
+            {},
+            "",
+            targetPath
+        );
+
         setCurrentPath(targetPath);
         setAuthStatus("authenticated");
     };
+
+    const PublicPageComponent = publicPages[currentPath];
+
+    if (PublicPageComponent) {
+        return <PublicPageComponent />;
+    }
 
     if (authStatus === "checking") {
         return <div>Checking your session...</div>;
@@ -156,12 +208,16 @@ const App = () => {
             currentPath.startsWith("/cashier/")
         ) {
             return (
-                <CashierPin onLoginSuccess={handleLoginSuccess} />
+                <CashierPin
+                    onLoginSuccess={handleLoginSuccess}
+                />
             );
         }
 
         return (
-            <Login onLoginSuccess={handleLoginSuccess} />
+            <Login
+                onLoginSuccess={handleLoginSuccess}
+            />
         );
     }
 
@@ -173,7 +229,10 @@ const App = () => {
             return <PageComponent />;
         }
 
-        if (user?.role === "owner" || user?.role === "admin") {
+        if (
+            user?.role === "owner" ||
+            user?.role === "admin"
+        ) {
             const PageComponent =
                 inventoryPages[currentPath] || Dashboard;
 
@@ -181,7 +240,11 @@ const App = () => {
         }
     }
 
-    return <div>Unable to determine your account access.</div>;
+    return (
+        <div>
+            Unable to determine your account access.
+        </div>
+    );
 };
 
 export default App;
