@@ -46,6 +46,14 @@ interface MenuItemRow {
   updatedAt: Date | string;
 }
 
+interface MenuItemExtraRow {
+  id: string;
+  name: string;
+  price: string | number;
+  isActive: boolean | number;
+  sortOrder: number | string;
+}
+
 interface RecipeRow {
   inventoryItemId: string;
   ingredientName: string;
@@ -619,7 +627,12 @@ const validateRecipeIngredients = async (
 
 const getMenuItem = async (
   id: string
-): Promise<(MenuItemRow & { recipe: RecipeRow[] }) | null> => {
+): Promise<
+  (MenuItemRow & {
+    recipe: RecipeRow[];
+    extras: MenuItemExtraRow[];
+  }) | null
+> => {
   const items = await databaseQuery<MenuItemRow[]>(
     `SELECT
       CAST(mi.id AS CHAR) AS id,
@@ -661,14 +674,32 @@ const getMenuItem = async (
     [id]
   );
 
+  const extras = await databaseQuery<MenuItemExtraRow[]>(
+    `SELECT
+      CAST(id AS CHAR) AS id,
+      name,
+      price,
+      CAST(is_active AS UNSIGNED) AS isActive,
+      CAST(sort_order AS UNSIGNED) AS sortOrder
+    FROM menu_item_extras
+    WHERE menu_item_id = ?
+      AND is_active = TRUE
+    ORDER BY sort_order ASC, name ASC, id ASC`,
+    [id]
+  );
+
   return {
     ...item,
     recipe,
+    extras,
   };
 };
 
 const getAllMenuItems = async (): Promise<
-  (MenuItemRow & { recipe: RecipeRow[] })[]
+  (MenuItemRow & {
+    recipe: RecipeRow[];
+    extras: MenuItemExtraRow[];
+  })[]
 > => {
   const items = await databaseQuery<MenuItemRow[]>(
     `SELECT
@@ -729,11 +760,62 @@ const getAllMenuItems = async (): Promise<
     recipeMap.set(recipe.menuItemId, current);
   }
 
+  const extras = await databaseQuery<
+    (MenuItemExtraRow & { menuItemId: string })[]
+  >(
+    `SELECT
+      CAST(menu_item_id AS CHAR) AS menuItemId,
+      CAST(id AS CHAR) AS id,
+      name,
+      price,
+      CAST(is_active AS UNSIGNED) AS isActive,
+      CAST(sort_order AS UNSIGNED) AS sortOrder
+    FROM menu_item_extras
+    WHERE menu_item_id IN (${placeholders})
+      AND is_active = TRUE
+    ORDER BY sort_order ASC, name ASC, id ASC`,
+    ids
+  );
+
+  const extrasMap = new Map<string, MenuItemExtraRow[]>();
+
+  for (const extra of extras) {
+    const current = extrasMap.get(extra.menuItemId) || [];
+
+    current.push({
+      id: extra.id,
+      name: extra.name,
+      price: extra.price,
+      isActive: extra.isActive,
+      sortOrder: extra.sortOrder,
+    });
+
+    extrasMap.set(extra.menuItemId, current);
+  }
+
   return items.map((item) => ({
     ...item,
     recipe: recipeMap.get(item.id) || [],
+    extras: extrasMap.get(item.id) || [],
   }));
 };
+
+const formatMenuItem = (
+  item: MenuItemRow & {
+    recipe: RecipeRow[];
+    extras: MenuItemExtraRow[];
+  }
+) => ({
+  ...item,
+  price: Number(item.price),
+  isAvailable: Boolean(item.isAvailable),
+  extras: item.extras.map((extra) => ({
+    ...extra,
+    price: Number(extra.price),
+    isActive: Boolean(extra.isActive),
+    sortOrder: Number(extra.sortOrder),
+  })),
+});
 
 const isDuplicateEntry = (error: unknown): boolean => {
   return (
@@ -788,11 +870,7 @@ router.get("/", async (request, response) => {
 
     response.status(200).json({
       success: true,
-      items: items.map((item) => ({
-        ...item,
-        price: Number(item.price),
-        isAvailable: Boolean(item.isAvailable),
-      })),
+      items: items.map(formatMenuItem),
     });
   } catch (error) {
     sendDatabaseError(
@@ -835,11 +913,7 @@ router.get("/:id", async (request, response) => {
 
     response.status(200).json({
       success: true,
-      item: {
-        ...item,
-        price: Number(item.price),
-        isAvailable: Boolean(item.isAvailable),
-      },
+      item: formatMenuItem(item),
     });
   } catch (error) {
     sendDatabaseError(
@@ -961,13 +1035,7 @@ router.post(
       response.status(201).json({
         success: true,
         message: "Menu item created successfully.",
-        item: savedItem
-          ? {
-              ...savedItem,
-              price: Number(savedItem.price),
-              isAvailable: Boolean(savedItem.isAvailable),
-            }
-          : null,
+        item: savedItem ? formatMenuItem(savedItem) : null,
       });
     } catch (error) {
       await removeMenuImage(savedImagePath);
@@ -1138,13 +1206,7 @@ router.put(
       response.status(200).json({
         success: true,
         message: "Menu item updated successfully.",
-        item: updatedItem
-          ? {
-              ...updatedItem,
-              price: Number(updatedItem.price),
-              isAvailable: Boolean(updatedItem.isAvailable),
-            }
-          : null,
+        item: updatedItem ? formatMenuItem(updatedItem) : null,
       });
     } catch (error) {
       if (!databaseCommitted) {
