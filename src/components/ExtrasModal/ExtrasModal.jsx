@@ -20,21 +20,14 @@ const defaultItem = {
   price: 99,
   image:
     "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=85",
+  extras: [],
 };
-
-const defaultExtras = [
-  { id: "egg", name: "Extra Egg", price: 15 },
-  { id: "rice", name: "Extra Rice", price: 20 },
-  { id: "cheese", name: "Extra Cheese", price: 15 },
-  { id: "onions", name: "No Onions", price: 0 },
-];
 
 const ExtrasModal = ({
   isOpen,
   item = defaultItem,
   table = "Table 03",
   customer = "Ana M.",
-  extras = defaultExtras,
   onClose,
   onAddToOrder,
 }) => {
@@ -46,8 +39,16 @@ const ExtrasModal = ({
 
   const visible = isOpen ?? internalOpen;
 
-  const availableExtras =
-    extras.length > 0 ? extras : item?.extrasOptions || [];
+  const availableExtras = Array.isArray(item?.extras)
+    ? item.extras.filter(
+        (extra) =>
+          extra &&
+          extra.id !== undefined &&
+          extra.id !== null &&
+          extra.isActive !== false &&
+          extra.isActive !== 0
+      )
+    : [];
 
   useEffect(() => {
     if (visible) {
@@ -79,17 +80,26 @@ const ExtrasModal = ({
 
   const toggleExtra = (extra) => {
     setSelectedExtras((current) => {
+      const extraId = String(extra.id);
+
       const exists = current.some(
-        (selected) => selected.id === extra.id
+        (selected) => String(selected.id) === extraId
       );
 
       if (exists) {
         return current.filter(
-          (selected) => selected.id !== extra.id
+          (selected) => String(selected.id) !== extraId
         );
       }
 
-      return [...current, extra];
+      return [
+        ...current,
+        {
+          id: extraId,
+          name: extra.name,
+          price: Number(extra.price || 0),
+        },
+      ];
     });
   };
 
@@ -98,9 +108,11 @@ const ExtrasModal = ({
       ...item,
       quantity,
       extras: selectedExtras.map((extra) => ({
+        id: extra.id,
         name: extra.name,
         price: Number(extra.price || 0),
       })),
+      extraIds: selectedExtras.map((extra) => String(extra.id)),
       notes: notes.trim(),
       subtotal: total,
     };
@@ -109,7 +121,7 @@ const ExtrasModal = ({
     handleClose();
   };
 
-  const imageSource = item.image || item.imageUrl || item.thumbnail;
+  const imageSource = item.image || item.imageUrl || item.imagePath || item.thumbnail;
 
   return (
     <div className="extras-modal-overlay" onClick={handleClose}>
@@ -208,23 +220,23 @@ const ExtrasModal = ({
             </div>
           </div>
 
-          <div className="extras-modal-section">
-            <div className="extras-modal-section-heading">
-              <div>
-                <h3>Add Extras</h3>
-                <p>Make this order just the way they like it.</p>
+          {availableExtras.length > 0 && (
+            <div className="extras-modal-section">
+              <div className="extras-modal-section-heading">
+                <div>
+                  <h3>Add Extras</h3>
+                  <p>Make this order just the way they like it.</p>
+                </div>
+
+                <span>OPTIONAL</span>
               </div>
 
-              <span>OPTIONAL</span>
-            </div>
-
-            {availableExtras.length > 0 ? (
               <div className="extras-modal-options">
-                {availableExtras.map((extra, index) => {
-                  const extraId = extra.id ?? extra.name ?? index;
+                {availableExtras.map((extra) => {
+                  const extraId = String(extra.id);
 
                   const isSelected = selectedExtras.some(
-                    (selected) => selected.id === extraId
+                    (selected) => String(selected.id) === extraId
                   );
 
                   return (
@@ -238,12 +250,7 @@ const ExtrasModal = ({
                         <input
                           type="checkbox"
                           checked={isSelected}
-                          onChange={() =>
-                            toggleExtra({
-                              ...extra,
-                              id: extraId,
-                            })
-                          }
+                          onChange={() => toggleExtra(extra)}
                         />
 
                         <span>{extra.name}</span>
@@ -258,12 +265,8 @@ const ExtrasModal = ({
                   );
                 })}
               </div>
-            ) : (
-              <p className="extras-modal-no-options">
-                No extras available for this item.
-              </p>
-            )}
-          </div>
+            </div>
+          )}
 
           <div className="extras-modal-section extras-modal-notes">
             <div className="extras-modal-section-heading">

@@ -71,6 +71,14 @@ const normalizeTable = (table) => ({
     seats: table.seats
 });
 
+const normalizeExtra = (extra) => ({
+    id: String(extra.id),
+    name: extra.name,
+    price: Number(extra.price) || 0,
+    isActive: toBoolean(extra.isActive ?? extra.is_active ?? true),
+    sortOrder: Number(extra.sortOrder ?? extra.sort_order ?? 0)
+});
+
 const parseDateParts = (value) => {
     const date = value ? new Date(String(value).replace(" ", "T")) : new Date();
 
@@ -125,7 +133,15 @@ const normalizeCheckoutOrder = (order) => {
             name: item.name,
             price: Number(item.price) || 0,
             quantity: Number(item.quantity) || 1,
-            extras: Array.isArray(item.extras) ? item.extras : [],
+            extras: Array.isArray(item.extras)
+                ? item.extras.map((extra) => ({
+                    id: extra.id !== undefined && extra.id !== null
+                        ? String(extra.id)
+                        : undefined,
+                    name: extra.name,
+                    price: Number(extra.price) || 0
+                }))
+                : [],
             notes: item.notes || ""
         }))
     };
@@ -262,6 +278,10 @@ const Order = () => {
                     item.is_available ??
                     true;
 
+                const extras = Array.isArray(item.extras)
+                    ? item.extras.map(normalizeExtra)
+                    : [];
+
                 return {
                     id: String(item.id),
                     name: item.name,
@@ -273,7 +293,8 @@ const Order = () => {
                     price: Number(item.price) || 0,
                     imagePath: item.imagePath ?? item.image_path ?? null,
                     tag: item.tag ?? null,
-                    isAvailable: toBoolean(availableValue)
+                    isAvailable: toBoolean(availableValue),
+                    extras
                 };
             });
 
@@ -396,6 +417,16 @@ const Order = () => {
         const lineId =
             `cart-${Date.now()}-${cartLineCounter.current++}`;
 
+        const selectedExtras = (customizedItem.extras || []).map((extra) => ({
+            id: String(extra.id),
+            name: extra.name,
+            price: Number(extra.price) || 0
+        }));
+
+        const extraIds = Array.isArray(customizedItem.extraIds)
+            ? customizedItem.extraIds.map(String)
+            : selectedExtras.map((extra) => extra.id);
+
         setCart((currentCart) => [
             ...currentCart,
             {
@@ -405,10 +436,8 @@ const Order = () => {
                 price: Number(customizedItem.price) || 0,
                 imagePath: customizedItem.image || null,
                 quantity: Number(customizedItem.quantity) || 1,
-                extras: (customizedItem.extras || []).map((extra) => ({
-                    name: extra.name,
-                    price: Number(extra.price) || 0
-                })),
+                extras: selectedExtras,
+                extraIds,
                 notes: customizedItem.notes || ""
             }
         ]);
@@ -492,7 +521,7 @@ const Order = () => {
                     items: cart.map((item) => ({
                         menuItemId: item.menuItemId,
                         quantity: item.quantity,
-                        extras: item.extras,
+                        extraIds: item.extraIds,
                         notes: item.notes
                     }))
                 })
@@ -1136,8 +1165,8 @@ const Order = () => {
                                                         fontSize: "10px"
                                                     }}
                                                 >
-                                                    {item.extras.map((extra, index) => (
-                                                        <span key={`${extra.name}-${index}`}>
+                                                    {item.extras.map((extra) => (
+                                                        <span key={extra.id}>
                                                             {extra.name}
                                                             {Number(extra.price) > 0
                                                                 ? ` · +${formatPrice(extra.price)}`

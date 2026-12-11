@@ -27,6 +27,19 @@ interface MenuItemRow {
   price: string | number;
 }
 
+interface MenuItemExtraRow {
+  id: string;
+  menuItemId: string;
+  name: string;
+  price: string | number;
+}
+
+interface StoredExtra {
+  id?: string;
+  name: string;
+  price: string | number;
+}
+
 interface TableRow {
   id: string;
   status: "available" | "occupied" | "reserved";
@@ -36,15 +49,10 @@ interface InsertResult {
   insertId: bigint | number | string;
 }
 
-interface ExtraInput {
-  name: string;
-  price: number;
-}
-
 interface OrderItemInput {
   menuItemId: string;
   quantity: number;
-  extras: ExtraInput[];
+  extraIds: string[];
   notes: string | null;
 }
 
@@ -269,8 +277,8 @@ const parseOrderInput = (
     }
 
     if (
-      item.extras !== undefined &&
-      (!Array.isArray(item.extras) || item.extras.length > 10)
+      item.extraIds !== undefined &&
+      (!Array.isArray(item.extraIds) || item.extraIds.length > 10)
     ) {
       return {
         success: false,
@@ -278,26 +286,35 @@ const parseOrderInput = (
       };
     }
 
-    const extras: ExtraInput[] = [];
+    if (
+      item.extraIds === undefined &&
+      Array.isArray(item.extras) &&
+      item.extras.length > 0
+    ) {
+      return {
+        success: false,
+        message: "The POS must send extra IDs instead of extra names and prices. Refresh the menu and try again.",
+      };
+    }
 
-    for (const extra of (item.extras as unknown[] | undefined) || []) {
-      if (
-        !isRecord(extra) ||
-        typeof extra.name !== "string" ||
-        !extra.name.trim() ||
-        extra.name.trim().length > 80 ||
-        !isValidMoney(extra.price)
-      ) {
+    const extraIds: string[] = [];
+
+    for (const extraId of (item.extraIds as unknown[] | undefined) || []) {
+      if (!isValidDatabaseId(extraId)) {
         return {
           success: false,
-          message: "An item contains an invalid extra.",
+          message: "An item contains an invalid extra selection.",
         };
       }
 
-      extras.push({
-        name: extra.name.trim(),
-        price: roundMoney(Number(extra.price)),
-      });
+      extraIds.push(extraId);
+    }
+
+    if (new Set(extraIds).size !== extraIds.length) {
+      return {
+        success: false,
+        message: "The same extra cannot be selected more than once for one item.",
+      };
     }
 
     let itemNotes: string | null = null;
@@ -323,7 +340,7 @@ const parseOrderInput = (
     items.push({
       menuItemId: item.menuItemId,
       quantity,
-      extras,
+      extraIds,
       notes: itemNotes,
     });
   }
@@ -500,7 +517,7 @@ const formatKitchenNotes = (rawNotes: string | null): string | null => {
 
   try {
     const parsed = JSON.parse(rawNotes) as {
-      extras?: ExtraInput[];
+      extras?: StoredExtra[];
       notes?: string | null;
     };
 
@@ -1116,7 +1133,7 @@ router.post("/", async (request, response) => {
       ...new Set(data.items.map((item) => item.menuItemId)),
     ];
 
-    const placeholders = uniqueMenuItemIds.map(() => "?").join(", ");
+    const menuPlaceholders = uniqueMenuItemIds.map(() => "?").join(", ");
 
     const menuItems = await connection.query(
       `SELECT
@@ -1124,7 +1141,7 @@ router.post("/", async (request, response) => {
         name,
         price
       FROM menu_items
-      WHERE id IN (${placeholders})
+      WHERE id IN (${menuPlaceholders})
         AND is_active = TRUE
         AND is_available = TRUE
       FOR UPDATE`,
@@ -1142,6 +1159,61 @@ router.post("/", async (request, response) => {
       );
     }
 
+    const extraIdsByMenuItem = new Map<string, Set<string>>();
+
+    for (const item of data.items) {
+      if (item.extraIds.length === 0) {
+        continue;
+      }
+
+      const selectedIds =
+        extraIdsByMenuItem.get(item.menuItemId) || new Set<string>();
+
+      for (const extraId of item.extraIds) {
+        selectedIds.add(extraId);
+      }
+
+      extraIdsByMenuItem.set(item.menuItemId, selectedIds);
+    }
+
+    const extraConditions: string[] = [];
+    const extraParameters: string[] = [];
+
+    for (const [menuItemId, selectedIds] of extraIdsByMenuItem) {
+      const ids = Array.from(selectedIds);
+      const placeholders = ids.map(() => "?").join(", ");
+
+      extraConditions.push(
+        `(menu_item_id = ? AND id IN (${placeholders}))`
+      );
+
+      extraParameters.push(menuItemId, ...ids);
+    }
+
+    let selectedExtras: MenuItemExtraRow[] = [];
+
+    if (extraConditions.length > 0) {
+      selectedExtras = await connection.query(
+        `SELECT
+          CAST(id AS CHAR) AS id,
+          CAST(menu_item_id AS CHAR) AS menuItemId,
+          name,
+          price
+        FROM menu_item_extras
+        WHERE is_active = TRUE
+          AND (${extraConditions.join(" OR ")})
+        FOR UPDATE`,
+        extraParameters
+      ) as MenuItemExtraRow[];
+    }
+
+    const selectedExtraMap = new Map(
+      selectedExtras.map((extra) => [
+        `${extra.menuItemId}:${extra.id}`,
+        extra,
+      ])
+    );
+
     const orderLines = data.items.map((item) => {
       const menuItem = menuItemMap.get(item.menuItemId);
 
@@ -1152,9 +1224,28 @@ router.post("/", async (request, response) => {
         );
       }
 
+      const extras = item.extraIds.map((extraId) => {
+        const extra = selectedExtraMap.get(
+          `${item.menuItemId}:${extraId}`
+        );
+
+        if (!extra) {
+          throw new OrderError(
+            `One or more extras selected for ${menuItem.name} are unavailable or do not belong to this item. Refresh the menu and try again.`,
+            409
+          );
+        }
+
+        return {
+          id: extra.id,
+          name: extra.name,
+          price: roundMoney(Number(extra.price)),
+        };
+      });
+
       const unitPrice = roundMoney(Number(menuItem.price));
       const extrasTotal = roundMoney(
-        item.extras.reduce((total, extra) => total + extra.price, 0)
+        extras.reduce((total, extra) => total + extra.price, 0)
       );
 
       const lineTotal = roundMoney(
@@ -1162,9 +1253,9 @@ router.post("/", async (request, response) => {
       );
 
       const storedNotes =
-        item.extras.length > 0 || item.notes
+        extras.length > 0 || item.notes
           ? JSON.stringify({
-              extras: item.extras,
+              extras,
               notes: item.notes,
             })
           : null;
@@ -1180,7 +1271,7 @@ router.post("/", async (request, response) => {
         menuItemId: item.menuItemId,
         name: menuItem.name,
         unitPrice,
-        extras: item.extras,
+        extras,
         extrasTotal,
         quantity: item.quantity,
         lineTotal,
