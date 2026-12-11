@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -9,6 +8,8 @@ import categoriesRouter from "./routes/categories.routes";
 import inventoryItemsRouter from "./routes/inventory-items.routes";
 import menuItemsRouter from "./routes/menu-items.routes";
 import menuItemExtrasRouter from "./routes/menu-item-extras.routes";
+import articlesRouter from "./routes/articles.routes";
+import reviewsRouter from "./routes/reviews.routes";
 import tablesRouter from "./routes/tables.routes";
 import ordersRouter from "./routes/orders.routes";
 import paymentsRouter from "./routes/payments.routes";
@@ -115,6 +116,8 @@ app.use("/api/categories", categoriesRouter);
 app.use("/api/inventory-items", inventoryItemsRouter);
 app.use("/api/menu-items", menuItemsRouter);
 app.use("/api/menu-item-extras", menuItemExtrasRouter);
+app.use("/api/articles", articlesRouter);
+app.use("/api/reviews", reviewsRouter);
 app.use("/api/tables", tablesRouter);
 app.use("/api/orders", ordersRouter);
 app.use("/api/payments", paymentsRouter);

@@ -26,6 +26,7 @@
     justify-content: space-between;
     margin-bottom:12px;
 }
+
 .story-header .head-title h1, .story-header .head-title span {
     font-family: var(--secondary-font);
     font-weight:500;
@@ -40,6 +41,9 @@
     background:black;
     color:#fff;
     white-space: nowrap;
+}
+.story-header .head-title .full:hover {
+    background:#ffc107;
 }
 .story-grid {
    display:grid;

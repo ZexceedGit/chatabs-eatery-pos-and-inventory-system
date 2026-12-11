@@ -38,7 +38,7 @@
 }
 
 .reviews-header button:hover {
-    background: var(--ignited);
+    background: #ffc107;
 }
 
 .reviews-header > div:last-child {

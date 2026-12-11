@@ -144,6 +144,7 @@
     border: 1px solid #e3e3e3;
     border-radius: 12px;
     padding: 20px;
+    background: #ffffff;
 }
 
 .review-box > p {
@@ -196,6 +197,7 @@
     min-width: 0;
     padding: 38px clamp(28px, 4vw, 50px);
     box-sizing: border-box;
+    background: #ffffff;
 }
 
 .form-ask {
@@ -254,12 +256,13 @@
     width: 100%;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
+    gap: 7px;
 }
 
 .rating-stars label {
     display: block;
     cursor: pointer;
+    min-width: 0;
 }
 
 .rating-stars input {
@@ -271,30 +274,37 @@
 .rating-stars span {
     width: 100%;
     height: 54px;
-    border: 1px solid #dcdcdc;
-    border-radius: 7px;
+    border: 1px solid #dedede;
+    border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    font-size: 20px;
-    color: #d1d1d1;
-    transition: 0.2s ease;
+    font-size: 22px;
+    color: #c9c9c9;
+    background: #f8f8f8;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .rating-stars label:hover span {
     border-color: #ffc107;
-    color: #ffc107;
+    background: #fff8df;
+    color: #b98400 !important;
 }
 
-.rating-stars input:checked + span {
+.rating-stars label.active span {
     background: #ffc107;
     border-color: #ffc107;
-    color: #111;
+    color: #222222 !important;
+}
+
+.rating-stars input:focus-visible + span {
+    outline: 2px solid #222222;
+    outline-offset: 2px;
 }
 
 .rating-indicator {
-    margin-top: 9px;
+    margin-top: 10px;
     text-align: left;
     min-height: 18px;
 }
@@ -370,17 +380,24 @@
     text-align: center;
     font-size: 12px;
     color: #444;
+    background: #ffffff;
     transition: 0.2s ease;
 }
 
 .choice-button:hover span {
     border-color: #ffc107;
+    background: #fffaf0;
 }
 
 .choice-button input:checked + span {
     background: #ffc107;
     border-color: #ffc107;
-    color: #111;
+    color: #111111;
+}
+
+.choice-button input:focus-visible + span {
+    outline: 2px solid #222222;
+    outline-offset: 2px;
 }
 
 .review-comments,
@@ -395,6 +412,7 @@
     font-size: 13px;
     color: #222;
     outline: none;
+    transition: border-color 0.2s ease;
 }
 
 .review-comments {
@@ -415,7 +433,7 @@
 .submit-review {
     width: 100%;
     min-height: 48px;
-    border: none;
+    border: 1px solid #ffc107;
     border-radius: 7px;
     background: #ffc107;
     color: #111;
@@ -427,6 +445,18 @@
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.submit-review:hover:not(:disabled) {
+    background: #e5aa00;
+    border-color: #e5aa00;
+    transform: translateY(-1px);
+}
+
+.submit-review:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
 }
 
 .submit-review span {
@@ -461,6 +491,10 @@
     .improvement-grid,
     .dine-grid {
         grid-template-columns: 1fr;
+    }
+
+    .rating-stars {
+        gap: 5px;
     }
 
     .rating-stars span {
