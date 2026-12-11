@@ -18,6 +18,9 @@ import {
   ArrowLeft,
   Layers3,
   ImagePlus,
+  Tag,
+  CopyPlus,
+  RotateCcw,
 } from "lucide-react";
 
 const API_BASE_URL =
@@ -27,6 +30,7 @@ const API_BASE_URL =
 const CATEGORIES_API_URL = `${API_BASE_URL}/api/categories`;
 const MENU_ITEMS_API_URL = `${API_BASE_URL}/api/menu-items`;
 const INVENTORY_ITEMS_API_URL = `${API_BASE_URL}/api/inventory-items`;
+const MENU_ITEM_EXTRAS_API_URL = `${API_BASE_URL}/api/menu-item-extras`;
 
 const emptyFoodForm = {
   name: "",
@@ -41,6 +45,12 @@ const emptyFoodForm = {
 const emptyCategoryForm = {
   name: "",
   description: "",
+};
+
+const emptyExtraForm = {
+  name: "",
+  price: "0.00",
+  sortOrder: "0",
 };
 
 const readApiResponse = async (response) => {
@@ -73,6 +83,10 @@ const getImageUrl = (imagePath) => {
   return `${API_BASE_URL.replace(/\/+$/, "")}${imagePath}`;
 };
 
+const toBoolean = (value) => {
+  return value !== false && value !== 0 && value !== "0";
+};
+
 const mapCategory = (category) => ({
   id: String(category.id),
   name: category.name,
@@ -88,6 +102,15 @@ const mapInventoryItem = (item) => ({
   categoryId: item.categoryId ? String(item.categoryId) : "",
 });
 
+const mapExtra = (extra) => ({
+  id: String(extra.id),
+  menuItemId: String(extra.menuItemId),
+  name: extra.name,
+  price: Number(extra.price || 0),
+  isActive: toBoolean(extra.isActive ?? extra.is_active ?? true),
+  sortOrder: Number(extra.sortOrder ?? extra.sort_order ?? 0),
+});
+
 const mapMenuItem = (item) => ({
   id: String(item.id),
   sku: item.sku || "",
@@ -95,7 +118,7 @@ const mapMenuItem = (item) => ({
   categoryId: String(item.categoryId),
   description: item.description || "",
   price: Number(item.price),
-  available: Boolean(item.isAvailable),
+  available: toBoolean(item.isAvailable),
   imagePath: item.imagePath || null,
   image: getImageUrl(item.imagePath || ""),
   recipe: (item.recipe || []).map((line) => ({
@@ -104,6 +127,9 @@ const mapMenuItem = (item) => ({
     unit: line.unit,
     quantity: Number(line.quantity),
   })),
+  extras: Array.isArray(item.extras)
+    ? item.extras.map(mapExtra)
+    : [],
 });
 
 const CategoryThumbnail = ({ image, className = "" }) => (
@@ -161,6 +187,17 @@ const Categories = () => {
   const [foodImagePreview, setFoodImagePreview] = useState("");
   const [removeFoodImage, setRemoveFoodImage] = useState(false);
 
+  const [foodExtras, setFoodExtras] = useState([]);
+  const [extrasLoading, setExtrasLoading] = useState(false);
+  const [extraForm, setExtraForm] = useState(emptyExtraForm);
+  const [extraFormError, setExtraFormError] = useState("");
+  const [extraSaving, setExtraSaving] = useState(false);
+  const [editingExtraId, setEditingExtraId] = useState(null);
+  const [editingExtraForm, setEditingExtraForm] = useState(emptyExtraForm);
+
+  const [assignExtraToOtherItems, setAssignExtraToOtherItems] = useState(false);
+  const [selectedExtraTargetIds, setSelectedExtraTargetIds] = useState([]);
+
   useEffect(() => {
     if (!foodImageFile) {
       setFoodImagePreview("");
@@ -170,9 +207,7 @@ const Categories = () => {
     const previewUrl = URL.createObjectURL(foodImageFile);
     setFoodImagePreview(previewUrl);
 
-    return () => {
-      URL.revokeObjectURL(previewUrl);
-    };
+    return () => URL.revokeObjectURL(previewUrl);
   }, [foodImageFile]);
 
   useEffect(() => {
@@ -200,12 +235,11 @@ const Categories = () => {
             }),
           ]);
 
-        const [categoryData, menuData, inventoryData] =
-          await Promise.all([
-            readApiResponse(categoryResponse),
-            readApiResponse(menuResponse),
-            readApiResponse(inventoryResponse),
-          ]);
+        const [categoryData, menuData, inventoryData] = await Promise.all([
+          readApiResponse(categoryResponse),
+          readApiResponse(menuResponse),
+          readApiResponse(inventoryResponse),
+        ]);
 
         if (!Array.isArray(categoryData.categories)) {
           throw new Error("Invalid categories response from the server.");
@@ -226,12 +260,8 @@ const Categories = () => {
             .filter((category) => category.categoryType === "menu")
             .map(mapCategory)
         );
-
         setMenuItems(menuData.items.map(mapMenuItem));
-
-        setInventoryItems(
-          inventoryData.items.map(mapInventoryItem)
-        );
+        setInventoryItems(inventoryData.items.map(mapInventoryItem));
       } catch (error) {
         if (!active || controller.signal.aborted) return;
 
@@ -241,9 +271,7 @@ const Categories = () => {
             : "Unable to retrieve menu data."
         );
       } finally {
-        if (active) {
-          setCategoryLoading(false);
-        }
+        if (active) setCategoryLoading(false);
       }
     };
 
@@ -255,33 +283,85 @@ const Categories = () => {
     };
   }, [reloadData]);
 
+  useEffect(() => {
+    if (foodModal !== "edit" || !selectedFood?.id) {
+      setFoodExtras([]);
+      setExtrasLoading(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+
+    const loadFoodExtras = async () => {
+      setExtrasLoading(true);
+      setExtraFormError("");
+      setEditingExtraId(null);
+
+      try {
+        const response = await fetch(
+          `${MENU_ITEM_EXTRAS_API_URL}/${selectedFood.id}`,
+          {
+            credentials: "include",
+            signal: controller.signal,
+          }
+        );
+
+        const data = await readApiResponse(response);
+        if (!active) return;
+
+        const mappedExtras = (data.extras || []).map(mapExtra);
+        setFoodExtras(mappedExtras);
+        setMenuItems((current) =>
+          current.map((item) =>
+            item.id === selectedFood.id
+              ? {
+                  ...item,
+                  extras: mappedExtras.filter((extra) => extra.isActive),
+                }
+              : item
+          )
+        );
+      } catch (error) {
+        if (!active || controller.signal.aborted) return;
+
+        setExtraFormError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load menu item extras."
+        );
+      } finally {
+        if (active) setExtrasLoading(false);
+      }
+    };
+
+    loadFoodExtras();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [foodModal, selectedFood?.id]);
+
   const selectedCategoryData = categories.find(
     (category) => category.id === selectedCategoryId
   );
 
   const getCategoryName = (categoryId) =>
-    categories.find(
-      (category) => category.id === String(categoryId)
-    )?.name || "Uncategorized";
+    categories.find((category) => category.id === String(categoryId))?.name ||
+    "Uncategorized";
 
   const getIngredient = (ingredientId) =>
-    inventoryItems.find(
-      (ingredient) => ingredient.id === String(ingredientId)
-    );
+    inventoryItems.find((ingredient) => ingredient.id === String(ingredientId));
 
   const getCategoryItems = (categoryId) =>
-    menuItems.filter(
-      (item) => item.categoryId === String(categoryId)
-    );
+    menuItems.filter((item) => item.categoryId === String(categoryId));
 
   const getCategoryAvailableCount = (categoryId) =>
-    getCategoryItems(categoryId).filter(
-      (item) => item.available
-    ).length;
+    getCategoryItems(categoryId).filter((item) => item.available).length;
 
   const filteredCategories = categories.filter((category) => {
     const query = categorySearch.toLowerCase();
-
     return (
       category.name.toLowerCase().includes(query) ||
       category.description.toLowerCase().includes(query)
@@ -289,17 +369,18 @@ const Categories = () => {
   });
 
   const filteredFoods = menuItems.filter((item) => {
-    const matchesCategory =
-      item.categoryId === selectedCategoryId;
-
+    const matchesCategory = item.categoryId === selectedCategoryId;
     const query = foodSearch.toLowerCase();
-
     const matchesSearch =
       item.name.toLowerCase().includes(query) ||
       item.description.toLowerCase().includes(query);
-
     return matchesCategory && matchesSearch;
   });
+
+  const activeExtrasCount = foodExtras.filter((extra) => extra.isActive).length;
+  const otherMenuItems = menuItems.filter(
+    (item) => item.id !== selectedFood?.id
+  );
 
   const openCategory = (category) => {
     setSelectedCategoryId(category.id);
@@ -340,7 +421,6 @@ const Categories = () => {
 
   const handleSaveCategory = async (event) => {
     event.preventDefault();
-
     const name = categoryForm.name.trim();
 
     if (!name) {
@@ -364,7 +444,6 @@ const Categories = () => {
       categoryType: "menu",
       description: categoryForm.description.trim() || null,
     };
-
     const isAdding = categoryModal === "add";
 
     try {
@@ -377,29 +456,21 @@ const Categories = () => {
           : `${CATEGORIES_API_URL}/${selectedCategory.id}`,
         {
           method: isAdding ? "POST" : "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           credentials: "include",
           body: JSON.stringify(payload),
         }
       );
 
       const data = await readApiResponse(response);
-
       const savedCategory = mapCategory(data.category);
 
       if (isAdding) {
-        setCategories((current) => [
-          ...current,
-          savedCategory,
-        ]);
+        setCategories((current) => [...current, savedCategory]);
       } else {
         setCategories((current) =>
           current.map((category) =>
-            category.id === selectedCategory.id
-              ? savedCategory
-              : category
+            category.id === selectedCategory.id ? savedCategory : category
           )
         );
       }
@@ -407,9 +478,7 @@ const Categories = () => {
       closeCategoryModal();
     } catch (error) {
       setCategoryError(
-        error instanceof Error
-          ? error.message
-          : "Unable to save category."
+        error instanceof Error ? error.message : "Unable to save category."
       );
     } finally {
       setCategorySaving(false);
@@ -433,35 +502,34 @@ const Categories = () => {
       return;
     }
 
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${category.name}"?`
-    );
-
-    if (!confirmed) return;
+    if (!window.confirm(`Are you sure you want to delete "${category.name}"?`)) {
+      return;
+    }
 
     try {
       setCategoryNotice("");
-
-      const response = await fetch(
-        `${CATEGORIES_API_URL}/${category.id}`,
-        {
-          method: "DELETE",
-          credentials: "include",
-        }
-      );
-
+      const response = await fetch(`${CATEGORIES_API_URL}/${category.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
       await readApiResponse(response);
-
       setCategories((current) =>
         current.filter((item) => item.id !== category.id)
       );
     } catch (error) {
       setCategoryNotice(
-        error instanceof Error
-          ? error.message
-          : "Unable to delete category."
+        error instanceof Error ? error.message : "Unable to delete category."
       );
     }
+  };
+
+  const resetExtraEditor = () => {
+    setExtraForm(emptyExtraForm);
+    setExtraFormError("");
+    setEditingExtraId(null);
+    setEditingExtraForm(emptyExtraForm);
+    setAssignExtraToOtherItems(false);
+    setSelectedExtraTargetIds([]);
   };
 
   const openAddFood = () => {
@@ -473,12 +541,13 @@ const Categories = () => {
     setFoodImageFile(null);
     setRemoveFoodImage(false);
     setFoodError("");
+    setFoodExtras([]);
+    resetExtraEditor();
     setFoodModal("add");
   };
 
   const openEditFood = (item) => {
     setSelectedFood(item);
-
     setFoodForm({
       name: item.name,
       categoryId: item.categoryId,
@@ -491,10 +560,11 @@ const Categories = () => {
         quantity: String(line.quantity),
       })),
     });
-
     setFoodImageFile(null);
     setRemoveFoodImage(false);
     setFoodError("");
+    setFoodExtras([]);
+    resetExtraEditor();
     setFoodModal("edit");
   };
 
@@ -509,27 +579,25 @@ const Categories = () => {
     setFoodError("");
     setFoodImageFile(null);
     setRemoveFoodImage(false);
+    setFoodExtras([]);
+    setExtrasLoading(false);
+    resetExtraEditor();
+  };
+
+  const openFoodExtras = (item) => {
+    openEditFood(item);
   };
 
   const handleFoodFormChange = (field, value) => {
-    setFoodForm((current) => ({
-      ...current,
-      [field]: value,
-    }));
-
+    setFoodForm((current) => ({ ...current, [field]: value }));
     setFoodError("");
   };
 
   const handleFoodImageChange = (event) => {
     const file = event.target.files?.[0];
-
     if (!file) return;
 
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-    ];
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
     if (!allowedTypes.includes(file.type)) {
       setFoodError("Only JPG, PNG, and WEBP images are allowed.");
@@ -550,11 +618,7 @@ const Categories = () => {
 
   const handleRemoveFoodImage = () => {
     setFoodImageFile(null);
-    setFoodForm((current) => ({
-      ...current,
-      image: "",
-    }));
-
+    setFoodForm((current) => ({ ...current, image: "" }));
     setRemoveFoodImage(foodModal === "edit");
   };
 
@@ -562,12 +626,9 @@ const Categories = () => {
     setFoodForm((current) => ({
       ...current,
       recipe: current.recipe.map((line, lineIndex) =>
-        lineIndex === index
-          ? { ...line, [field]: value }
-          : line
+        lineIndex === index ? { ...line, [field]: value } : line
       ),
     }));
-
     setFoodError("");
   };
 
@@ -583,25 +644,249 @@ const Categories = () => {
       ...current,
       recipe: [
         ...current.recipe,
-        {
-          inventoryItemId: "",
-          quantity: "",
-        },
+        { inventoryItemId: "", quantity: "" },
       ],
     }));
-
     setFoodError("");
   };
 
   const removeRecipeLine = (index) => {
     setFoodForm((current) => ({
       ...current,
-      recipe: current.recipe.filter(
-        (_, lineIndex) => lineIndex !== index
-      ),
+      recipe: current.recipe.filter((_, lineIndex) => lineIndex !== index),
     }));
-
     setFoodError("");
+  };
+
+  const refreshFoodExtras = async (menuItemId) => {
+    const response = await fetch(
+      `${MENU_ITEM_EXTRAS_API_URL}/${menuItemId}`,
+      { credentials: "include" }
+    );
+    const data = await readApiResponse(response);
+    const mappedExtras = (data.extras || []).map(mapExtra);
+
+    setFoodExtras(mappedExtras);
+    setMenuItems((current) =>
+      current.map((item) =>
+        item.id === String(menuItemId)
+          ? {
+              ...item,
+              extras: mappedExtras.filter((extra) => extra.isActive),
+            }
+          : item
+      )
+    );
+
+    return mappedExtras;
+  };
+
+  const handleExtraFormChange = (field, value) => {
+    setExtraForm((current) => ({ ...current, [field]: value }));
+    setExtraFormError("");
+  };
+
+  const validateExtraForm = (form) => {
+    const name = form.name.trim();
+    const price = Number(form.price);
+    const sortOrder = form.sortOrder === "" ? 0 : Number(form.sortOrder);
+
+    if (!name) {
+      return { error: "Please enter an extra name." };
+    }
+
+    if (name.length > 100) {
+      return { error: "Extra name cannot exceed 100 characters." };
+    }
+
+    if (
+      form.price === "" ||
+      !Number.isFinite(price) ||
+      price < 0 ||
+      price > 99999999.99 ||
+      Math.abs(price * 100 - Math.round(price * 100)) >= 0.000001
+    ) {
+      return {
+        error: "Please enter a valid price with up to two decimal places.",
+      };
+    }
+
+    if (
+      !Number.isInteger(sortOrder) ||
+      sortOrder < 0 ||
+      sortOrder > 65535
+    ) {
+      return {
+        error: "Display order must be a whole number between 0 and 65535.",
+      };
+    }
+
+    return { data: { name, price, sortOrder } };
+  };
+
+  const handleAddMenuItemExtra = async () => {
+    setExtraFormError("");
+
+    if (!selectedFood?.id) {
+      setExtraFormError("Save this food item before adding extras.");
+      return;
+    }
+
+    const validation = validateExtraForm(extraForm);
+    if (validation.error) {
+      setExtraFormError(validation.error);
+      return;
+    }
+
+    const menuItemIds = [
+      selectedFood.id,
+      ...(assignExtraToOtherItems ? selectedExtraTargetIds : []),
+    ];
+    const uniqueMenuItemIds = [...new Set(menuItemIds)];
+    const isBulkAssignment = uniqueMenuItemIds.length > 1;
+    const payload = isBulkAssignment
+      ? { menuItemIds: uniqueMenuItemIds, ...validation.data }
+      : { menuItemId: selectedFood.id, ...validation.data };
+
+    setExtraSaving(true);
+
+    try {
+      const response = await fetch(
+        isBulkAssignment
+          ? `${MENU_ITEM_EXTRAS_API_URL}/bulk`
+          : MENU_ITEM_EXTRAS_API_URL,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify(payload),
+        }
+      );
+
+      await readApiResponse(response);
+      await refreshFoodExtras(selectedFood.id);
+      setExtraForm(emptyExtraForm);
+      setAssignExtraToOtherItems(false);
+      setSelectedExtraTargetIds([]);
+
+      setExtraFormError(
+        isBulkAssignment
+          ? `Extra assigned to ${uniqueMenuItemIds.length} menu items. You can edit each item's price separately.`
+          : "Extra added successfully."
+      );
+    } catch (error) {
+      setExtraFormError(
+        error instanceof Error ? error.message : "Unable to add menu item extra."
+      );
+    } finally {
+      setExtraSaving(false);
+    }
+  };
+
+  const openEditExtra = (extra) => {
+    setEditingExtraId(extra.id);
+    setEditingExtraForm({
+      name: extra.name,
+      price: String(extra.price),
+      sortOrder: String(extra.sortOrder),
+    });
+    setExtraFormError("");
+  };
+
+  const handleEditingExtraChange = (field, value) => {
+    setEditingExtraForm((current) => ({ ...current, [field]: value }));
+    setExtraFormError("");
+  };
+
+  const handleUpdateExtra = async (extraId) => {
+    setExtraFormError("");
+    const validation = validateExtraForm(editingExtraForm);
+
+    if (validation.error) {
+      setExtraFormError(validation.error);
+      return;
+    }
+
+    setExtraSaving(true);
+
+    try {
+      const response = await fetch(`${MENU_ITEM_EXTRAS_API_URL}/${extraId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(validation.data),
+      });
+
+      await readApiResponse(response);
+      await refreshFoodExtras(selectedFood.id);
+      setEditingExtraId(null);
+      setEditingExtraForm(emptyExtraForm);
+      setExtraFormError("Extra updated successfully.");
+    } catch (error) {
+      setExtraFormError(
+        error instanceof Error ? error.message : "Unable to update menu item extra."
+      );
+    } finally {
+      setExtraSaving(false);
+    }
+  };
+
+  const handleRemoveExtra = async (extra) => {
+    const confirmed = window.confirm(
+      `Remove "${extra.name}" from ${selectedFood.name}? It will no longer appear in the POS, but existing orders will keep their saved details.`
+    );
+    if (!confirmed) return;
+
+    setExtraFormError("");
+    setExtraSaving(true);
+
+    try {
+      const response = await fetch(
+        `${MENU_ITEM_EXTRAS_API_URL}/${extra.id}`,
+        { method: "DELETE", credentials: "include" }
+      );
+
+      await readApiResponse(response);
+      await refreshFoodExtras(selectedFood.id);
+
+      if (editingExtraId === extra.id) {
+        setEditingExtraId(null);
+        setEditingExtraForm(emptyExtraForm);
+      }
+    } catch (error) {
+      setExtraFormError(
+        error instanceof Error ? error.message : "Unable to remove this extra."
+      );
+    } finally {
+      setExtraSaving(false);
+    }
+  };
+
+  const handleReactivateExtra = async (extra) => {
+    setExtraFormError("");
+    setExtraSaving(true);
+
+    try {
+      const response = await fetch(
+        `${MENU_ITEM_EXTRAS_API_URL}/${extra.id}/availability`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ active: true }),
+        }
+      );
+
+      await readApiResponse(response);
+      await refreshFoodExtras(selectedFood.id);
+      setExtraFormError("Extra restored successfully.");
+    } catch (error) {
+      setExtraFormError(
+        error instanceof Error ? error.message : "Unable to reactivate this extra."
+      );
+    } finally {
+      setExtraSaving(false);
+    }
   };
 
   const handleSaveFood = async (event) => {
@@ -647,25 +932,16 @@ const Categories = () => {
         return;
       }
 
-      recipe.push({
-        inventoryItemId,
-        quantity,
-      });
+      recipe.push({ inventoryItemId, quantity });
     }
 
-    const ingredientIds = recipe.map(
-      (line) => line.inventoryItemId
-    );
-
+    const ingredientIds = recipe.map((line) => line.inventoryItemId);
     if (new Set(ingredientIds).size !== ingredientIds.length) {
-      setFoodError(
-        "Each ingredient should only appear once in the recipe."
-      );
+      setFoodError("Each ingredient should only appear once in the recipe.");
       return;
     }
 
     const formData = new FormData();
-
     formData.append("name", foodForm.name.trim());
     formData.append("categoryId", foodForm.categoryId);
     formData.append("description", foodForm.description.trim());
@@ -674,9 +950,7 @@ const Categories = () => {
     formData.append("recipe", JSON.stringify(recipe));
     formData.append("removeImage", String(removeFoodImage));
 
-    if (foodImageFile) {
-      formData.append("image", foodImageFile);
-    }
+    if (foodImageFile) formData.append("image", foodImageFile);
 
     const isAdding = foodModal === "add";
 
@@ -695,7 +969,6 @@ const Categories = () => {
       );
 
       const data = await readApiResponse(response);
-
       if (!data.item) {
         throw new Error("The server did not return the saved menu item.");
       }
@@ -703,16 +976,11 @@ const Categories = () => {
       const savedFood = mapMenuItem(data.item);
 
       if (isAdding) {
-        setMenuItems((current) => [
-          ...current,
-          savedFood,
-        ]);
+        setMenuItems((current) => [...current, savedFood]);
       } else {
         setMenuItems((current) =>
           current.map((item) =>
-            item.id === savedFood.id
-              ? savedFood
-              : item
+            item.id === savedFood.id ? savedFood : item
           )
         );
       }
@@ -720,9 +988,7 @@ const Categories = () => {
       closeFoodModal();
     } catch (error) {
       setFoodError(
-        error instanceof Error
-          ? error.message
-          : "Unable to save food item."
+        error instanceof Error ? error.message : "Unable to save food item."
       );
     } finally {
       setFoodSaving(false);
@@ -737,18 +1003,13 @@ const Categories = () => {
         `${MENU_ITEMS_API_URL}/${item.id}/availability`,
         {
           method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({
-            available: nextAvailability,
-          }),
+          body: JSON.stringify({ available: nextAvailability }),
         }
       );
 
       await readApiResponse(response);
-
       setMenuItems((current) =>
         current.map((food) =>
           food.id === item.id
@@ -766,40 +1027,27 @@ const Categories = () => {
   };
 
   const deleteFood = async (item) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to remove "${item.name}" from the menu?`
-    );
-
-    if (!confirmed) return;
+    if (!window.confirm(`Are you sure you want to remove "${item.name}" from the menu?`)) {
+      return;
+    }
 
     try {
-      const response = await fetch(
-        `${MENU_ITEMS_API_URL}/${item.id}`,
-        {
-          method: "DELETE",
-          credentials: "include",
-        }
-      );
+      const response = await fetch(`${MENU_ITEMS_API_URL}/${item.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
 
       await readApiResponse(response);
-
-      setMenuItems((current) =>
-        current.filter((food) => food.id !== item.id)
-      );
+      setMenuItems((current) => current.filter((food) => food.id !== item.id));
     } catch (error) {
       setCategoryNotice(
-        error instanceof Error
-          ? error.message
-          : "Unable to remove food item."
+        error instanceof Error ? error.message : "Unable to remove food item."
       );
     }
   };
 
   const totalFoodCount = menuItems.length;
-
-  const activeFoodImage =
-    foodImagePreview ||
-    (!removeFoodImage ? foodForm.image : "");
+  const activeFoodImage = foodImagePreview || (!removeFoodImage ? foodForm.image : "");
 
   return (
     <div className="inventory-layout categories-layout">
@@ -808,25 +1056,15 @@ const Categories = () => {
       <main className="inventory-page categories-page">
         <header className="categories-header">
           <div>
-            <span className="categories-eyebrow">
-              INVENTORY MANAGEMENT
-            </span>
-
+            <span className="categories-eyebrow">INVENTORY MANAGEMENT</span>
             <h1>Categories</h1>
-
-            <p>
-              Organize your food items and manage their recipes.
-            </p>
+            <p>Organize your food items and manage their recipes.</p>
           </div>
 
           <button
             type="button"
             className="categories-header-button"
-            onClick={
-              pageMode === "categories"
-                ? openAddCategory
-                : openAddFood
-            }
+            onClick={pageMode === "categories" ? openAddCategory : openAddFood}
             disabled={
               categoryLoading ||
               categoryLoadError !== "" ||
@@ -855,9 +1093,7 @@ const Categories = () => {
             <div className="categories-section-heading">
               <div>
                 <h2>Your Categories</h2>
-                <p>
-                  {categories.length} categories · {totalFoodCount} food items
-                </p>
+                <p>{categories.length} categories · {totalFoodCount} food items</p>
               </div>
 
               <div className="categories-view-toggle">
@@ -870,7 +1106,6 @@ const Categories = () => {
                 >
                   <LayoutGrid size={17} />
                 </button>
-
                 <button
                   type="button"
                   className={categoryViewMode === "list" ? "active" : ""}
@@ -886,14 +1121,12 @@ const Categories = () => {
             <div className="categories-toolbar">
               <div className="categories-search">
                 <Search size={17} />
-
                 <input
                   type="text"
                   placeholder="Search categories..."
                   value={categorySearch}
                   onChange={(event) => setCategorySearch(event.target.value)}
                 />
-
                 {categorySearch && (
                   <button
                     type="button"
@@ -904,7 +1137,6 @@ const Categories = () => {
                   </button>
                 )}
               </div>
-
               <span className="categories-toolbar-count">
                 {filteredCategories.length} results
               </span>
@@ -913,7 +1145,6 @@ const Categories = () => {
             {categoryNotice && (
               <div className="categories-notice">
                 <span>{categoryNotice}</span>
-
                 <button
                   type="button"
                   onClick={() => setCategoryNotice("")}
@@ -926,9 +1157,7 @@ const Categories = () => {
 
             {categoryLoading ? (
               <div className="categories-empty">
-                <div>
-                  <Layers3 size={25} />
-                </div>
+                <div><Layers3 size={25} /></div>
                 <strong>Loading categories...</strong>
                 <span>Retrieving menu data from the database.</span>
               </div>
@@ -940,10 +1169,7 @@ const Categories = () => {
                     const available = getCategoryAvailableCount(category.id);
 
                     return (
-                      <article
-                        className="categories-card"
-                        key={category.id}
-                      >
+                      <article className="categories-card" key={category.id}>
                         <button
                           type="button"
                           className="categories-card-main"
@@ -951,30 +1177,21 @@ const Categories = () => {
                         >
                           <div className="categories-card-top">
                             <CategoryThumbnail image={category.image} />
-
                             <span className="categories-card-count">
-                              {categoryItems.length}{" "}
-                              {categoryItems.length === 1 ? "item" : "items"}
+                              {categoryItems.length} {categoryItems.length === 1 ? "item" : "items"}
                             </span>
                           </div>
-
                           <div className="categories-card-info">
                             <h3>{category.name}</h3>
-                            <p>
-                              {category.description ||
-                                "Manage the food items in this category."}
-                            </p>
+                            <p>{category.description || "Manage the food items in this category."}</p>
                           </div>
-
                           <div className="categories-card-footer">
                             <span>
                               <span className="categories-card-dot" />
                               {available} available
                             </span>
-
                             <span className="categories-card-open">
-                              View items
-                              <ChevronDown size={15} />
+                              View items <ChevronDown size={15} />
                             </span>
                           </div>
                         </button>
@@ -986,18 +1203,15 @@ const Categories = () => {
                             aria-label={`Edit ${category.name}`}
                             title="Edit category"
                           >
-                            <Pencil size={14} />
-                            Edit
+                            <Pencil size={14} /> Edit
                           </button>
-
                           <button
                             type="button"
                             onClick={() => deleteCategory(category)}
                             aria-label={`Delete ${category.name}`}
                             title="Delete category"
                           >
-                            <Trash2 size={14} />
-                            Delete
+                            <Trash2 size={14} /> Delete
                           </button>
                         </div>
                       </article>
@@ -1015,7 +1229,6 @@ const Categories = () => {
                         <th>Actions</th>
                       </tr>
                     </thead>
-
                     <tbody>
                       {filteredCategories.map((category) => {
                         const categoryItems = getCategoryItems(category.id);
@@ -1029,28 +1242,15 @@ const Categories = () => {
                                 className="categories-table-name"
                                 onClick={() => openCategory(category)}
                               >
-                                <CategoryThumbnail
-                                  image={category.image}
-                                  className="categories-table-thumbnail"
-                                />
-
+                                <CategoryThumbnail image={category.image} className="categories-table-thumbnail" />
                                 <span>
                                   <strong>{category.name}</strong>
-                                  <small>
-                                    {category.description || "No description"}
-                                  </small>
+                                  <small>{category.description || "No description"}</small>
                                 </span>
                               </button>
                             </td>
-
-                            <td data-label="Food Items">
-                              {categoryItems.length} items
-                            </td>
-
-                            <td data-label="Available">
-                              {available} available
-                            </td>
-
+                            <td data-label="Food Items">{categoryItems.length} items</td>
+                            <td data-label="Available">{available} available</td>
                             <td data-label="Actions">
                               <div className="categories-table-actions">
                                 <button
@@ -1061,7 +1261,6 @@ const Categories = () => {
                                 >
                                   <Pencil size={15} />
                                 </button>
-
                                 <button
                                   type="button"
                                   onClick={() => deleteCategory(category)}
@@ -1081,16 +1280,11 @@ const Categories = () => {
               )
             ) : (
               <div className="categories-empty">
-                <div>
-                  <Layers3 size={25} />
-                </div>
+                <div><Layers3 size={25} /></div>
                 <strong>No categories found</strong>
-                <span>
-                  Try another search or create a new category.
-                </span>
+                <span>Try another search or create a new category.</span>
                 <button type="button" onClick={openAddCategory}>
-                  <Plus size={15} />
-                  Add Category
+                  <Plus size={15} /> Add Category
                 </button>
               </div>
             )}
@@ -1100,14 +1294,9 @@ const Categories = () => {
         {pageMode === "foods" && selectedCategoryData && (
           <section className="categories-main-section">
             <div className="categories-breadcrumb">
-              <button
-                type="button"
-                onClick={backToCategories}
-              >
-                <ArrowLeft size={16} />
-                All Categories
+              <button type="button" onClick={backToCategories}>
+                <ArrowLeft size={16} /> All Categories
               </button>
-
               <span>/</span>
               <strong>{selectedCategoryData.name}</strong>
             </div>
@@ -1115,12 +1304,8 @@ const Categories = () => {
             <div className="categories-section-heading">
               <div>
                 <h2>{selectedCategoryData.name}</h2>
-                <p>
-                  {selectedCategoryData.description ||
-                    "Manage the food items in this category."}
-                </p>
+                <p>{selectedCategoryData.description || "Manage the food items in this category."}</p>
               </div>
-
               <div className="categories-view-toggle">
                 <button
                   type="button"
@@ -1131,7 +1316,6 @@ const Categories = () => {
                 >
                   <LayoutGrid size={17} />
                 </button>
-
                 <button
                   type="button"
                   className={foodViewMode === "list" ? "active" : ""}
@@ -1147,14 +1331,12 @@ const Categories = () => {
             <div className="categories-toolbar">
               <div className="categories-search">
                 <Search size={17} />
-
                 <input
                   type="text"
                   placeholder={`Search ${selectedCategoryData.name.toLowerCase()}...`}
                   value={foodSearch}
                   onChange={(event) => setFoodSearch(event.target.value)}
                 />
-
                 {foodSearch && (
                   <button
                     type="button"
@@ -1165,17 +1347,14 @@ const Categories = () => {
                   </button>
                 )}
               </div>
-
               <span className="categories-toolbar-count">
-                {filteredFoods.length}{" "}
-                {filteredFoods.length === 1 ? "food item" : "food items"}
+                {filteredFoods.length} {filteredFoods.length === 1 ? "food item" : "food items"}
               </span>
             </div>
 
             {categoryNotice && (
               <div className="categories-notice">
                 <span>{categoryNotice}</span>
-
                 <button
                   type="button"
                   onClick={() => setCategoryNotice("")}
@@ -1190,58 +1369,41 @@ const Categories = () => {
               foodViewMode === "grid" ? (
                 <div className="categories-food-grid">
                   {filteredFoods.map((item) => (
-                    <article
-                      className="categories-food-card"
-                      key={item.id}
-                    >
+                    <article className="categories-food-card" key={item.id}>
                       <div className="categories-food-card-top">
                         <FoodThumbnail image={item.image} />
-
                         <button
                           type="button"
-                          className={`categories-availability ${
-                            item.available ? "available" : "unavailable"
-                          }`}
+                          className={`categories-availability ${item.available ? "available" : "unavailable"}`}
                           onClick={() => toggleFoodAvailability(item)}
                         >
-                          <span />
-                          {item.available ? "Available" : "Unavailable"}
+                          <span /> {item.available ? "Available" : "Unavailable"}
                         </button>
                       </div>
 
                       <div className="categories-food-info">
                         <h3>{item.name}</h3>
-                        <p>
-                          {item.description || "No description provided."}
-                        </p>
+                        <p>{item.description || "No description provided."}</p>
                       </div>
 
                       <div className="categories-food-meta">
                         <strong>₱{Number(item.price).toFixed(2)}</strong>
-
-                        <span>
-                          <Package size={13} />
-                          {item.recipe.length} ingredients
-                        </span>
+                        <span><Package size={13} /> {item.recipe.length} ingredients</span>
+                        {item.extras.length > 0 && (
+                          <span><Tag size={13} /> {item.extras.length} extras</span>
+                        )}
                       </div>
 
                       <div className="categories-food-actions">
-                        <button
-                          type="button"
-                          onClick={() => openFoodDetails(item)}
-                        >
-                          <Eye size={14} />
-                          Recipe
+                        <button type="button" onClick={() => openFoodDetails(item)}>
+                          <Eye size={14} /> Recipe
                         </button>
-
-                        <button
-                          type="button"
-                          onClick={() => openEditFood(item)}
-                        >
-                          <Pencil size={14} />
-                          Edit
+                        <button type="button" onClick={() => openFoodExtras(item)}>
+                          <Tag size={14} /> Extras
                         </button>
-
+                        <button type="button" onClick={() => openEditFood(item)}>
+                          <Pencil size={14} /> Edit
+                        </button>
                         <button
                           type="button"
                           className="categories-food-delete"
@@ -1267,49 +1429,34 @@ const Categories = () => {
                         <th>Actions</th>
                       </tr>
                     </thead>
-
                     <tbody>
                       {filteredFoods.map((item) => (
                         <tr key={item.id}>
                           <td data-label="Food Item">
                             <div className="categories-table-name">
-                              <FoodThumbnail
-                                image={item.image}
-                                className="categories-table-thumbnail"
-                              />
-
+                              <FoodThumbnail image={item.image} className="categories-table-thumbnail" />
                               <span>
                                 <strong>{item.name}</strong>
-                                <small>
-                                  {item.description || "No description"}
-                                </small>
+                                <small>{item.description || "No description"}</small>
                               </span>
                             </div>
                           </td>
-
                           <td data-label="Selling Price">
-                            <strong className="categories-table-price">
-                              ₱{Number(item.price).toFixed(2)}
-                            </strong>
+                            <strong className="categories-table-price">₱{Number(item.price).toFixed(2)}</strong>
                           </td>
-
                           <td data-label="Ingredients">
                             {item.recipe.length} ingredients
+                            {item.extras.length > 0 && ` · ${item.extras.length} extras`}
                           </td>
-
                           <td data-label="Availability">
                             <button
                               type="button"
-                              className={`categories-availability ${
-                                item.available ? "available" : "unavailable"
-                              }`}
+                              className={`categories-availability ${item.available ? "available" : "unavailable"}`}
                               onClick={() => toggleFoodAvailability(item)}
                             >
-                              <span />
-                              {item.available ? "Available" : "Unavailable"}
+                              <span /> {item.available ? "Available" : "Unavailable"}
                             </button>
                           </td>
-
                           <td data-label="Actions">
                             <div className="categories-table-actions">
                               <button
@@ -1320,7 +1467,14 @@ const Categories = () => {
                               >
                                 <Eye size={15} />
                               </button>
-
+                              <button
+                                type="button"
+                                onClick={() => openFoodExtras(item)}
+                                title="Manage extras"
+                                aria-label={`Manage ${item.name} extras`}
+                              >
+                                <Tag size={15} />
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => openEditFood(item)}
@@ -1329,7 +1483,6 @@ const Categories = () => {
                               >
                                 <Pencil size={15} />
                               </button>
-
                               <button
                                 type="button"
                                 onClick={() => deleteFood(item)}
@@ -1348,16 +1501,11 @@ const Categories = () => {
               )
             ) : (
               <div className="categories-empty">
-                <div>
-                  <Utensils size={25} />
-                </div>
+                <div><Utensils size={25} /></div>
                 <strong>No food items found</strong>
-                <span>
-                  Add a food item to start building this category.
-                </span>
+                <span>Add a food item to start building this category.</span>
                 <button type="button" onClick={openAddFood}>
-                  <Plus size={15} />
-                  Add Food
+                  <Plus size={15} /> Add Food
                 </button>
               </div>
             )}
@@ -1366,10 +1514,7 @@ const Categories = () => {
       </main>
 
       {categoryModal && (
-        <div
-          className="categories-modal-overlay"
-          onClick={closeCategoryModal}
-        >
+        <div className="categories-modal-overlay" onClick={closeCategoryModal}>
           <section
             className="categories-modal categories-category-modal"
             role="dialog"
@@ -1379,13 +1524,8 @@ const Categories = () => {
             <div className="categories-modal-header">
               <div>
                 <span>CATEGORY MANAGEMENT</span>
-                <h2>
-                  {categoryModal === "add"
-                    ? "Add Category"
-                    : "Edit Category"}
-                </h2>
+                <h2>{categoryModal === "add" ? "Add Category" : "Edit Category"}</h2>
               </div>
-
               <button
                 type="button"
                 className="categories-modal-close"
@@ -1396,73 +1536,38 @@ const Categories = () => {
               </button>
             </div>
 
-            <form
-              className="categories-form"
-              onSubmit={handleSaveCategory}
-            >
-              <label className="categories-field-label">
-                Category Name
-              </label>
-
+            <form className="categories-form" onSubmit={handleSaveCategory}>
+              <label className="categories-field-label">Category Name</label>
               <input
                 className="categories-input"
                 type="text"
                 placeholder="e.g. Sisig, Sides, Drinks"
                 value={categoryForm.name}
                 onChange={(event) => {
-                  setCategoryForm((current) => ({
-                    ...current,
-                    name: event.target.value,
-                  }));
+                  setCategoryForm((current) => ({ ...current, name: event.target.value }));
                   setCategoryError("");
                 }}
                 autoFocus
               />
-
               <label className="categories-field-label">
-                Description
-                <span>Optional</span>
+                Description <span>Optional</span>
               </label>
-
               <textarea
                 className="categories-input categories-textarea"
                 placeholder="Briefly describe this category"
                 value={categoryForm.description}
                 onChange={(event) =>
-                  setCategoryForm((current) => ({
-                    ...current,
-                    description: event.target.value,
-                  }))
+                  setCategoryForm((current) => ({ ...current, description: event.target.value }))
                 }
                 rows={2}
               />
-
-              {categoryError && (
-                <p className="categories-form-error">
-                  {categoryError}
-                </p>
-              )}
-
+              {categoryError && <p className="categories-form-error">{categoryError}</p>}
               <div className="categories-modal-actions">
-                <button
-                  type="button"
-                  className="categories-modal-cancel"
-                  onClick={closeCategoryModal}
-                  disabled={categorySaving}
-                >
+                <button type="button" className="categories-modal-cancel" onClick={closeCategoryModal} disabled={categorySaving}>
                   Cancel
                 </button>
-
-                <button
-                  type="submit"
-                  className="categories-modal-primary"
-                  disabled={categorySaving}
-                >
-                  {categorySaving
-                    ? "Saving..."
-                    : categoryModal === "add"
-                    ? "Add Category"
-                    : "Save Changes"}
+                <button type="submit" className="categories-modal-primary" disabled={categorySaving}>
+                  {categorySaving ? "Saving..." : categoryModal === "add" ? "Add Category" : "Save Changes"}
                 </button>
               </div>
             </form>
@@ -1471,10 +1576,7 @@ const Categories = () => {
       )}
 
       {foodModal && (
-        <div
-          className="categories-modal-overlay"
-          onClick={closeFoodModal}
-        >
+        <div className="categories-modal-overlay" onClick={closeFoodModal}>
           <section
             className="categories-modal categories-food-modal"
             role="dialog"
@@ -1492,7 +1594,6 @@ const Categories = () => {
                     : "Add New Food"}
                 </h2>
               </div>
-
               <button
                 type="button"
                 className="categories-modal-close"
@@ -1506,21 +1607,12 @@ const Categories = () => {
             {foodModal === "details" && selectedFood && (
               <div className="categories-recipe-details">
                 <div className="categories-recipe-food">
-                  <FoodThumbnail
-                    image={selectedFood.image}
-                    className="categories-recipe-thumbnail"
-                  />
-
+                  <FoodThumbnail image={selectedFood.image} className="categories-recipe-thumbnail" />
                   <div>
                     <h3>{selectedFood.name}</h3>
-                    <span>
-                      {getCategoryName(selectedFood.categoryId)}
-                    </span>
+                    <span>{getCategoryName(selectedFood.categoryId)}</span>
                   </div>
-
-                  <strong>
-                    ₱{Number(selectedFood.price).toFixed(2)}
-                  </strong>
+                  <strong>₱{Number(selectedFood.price).toFixed(2)}</strong>
                 </div>
 
                 <div className="categories-recipe-heading">
@@ -1528,43 +1620,25 @@ const Categories = () => {
                     <h3>Required Ingredients</h3>
                     <p>Quantities needed for one serving</p>
                   </div>
-
-                  <span>
-                    {selectedFood.recipe.length} items
-                  </span>
+                  <span>{selectedFood.recipe.length} items</span>
                 </div>
 
                 <div className="categories-recipe-list">
                   {selectedFood.recipe.length > 0 ? (
                     selectedFood.recipe.map((line, index) => (
-                      <div
-                        className="categories-recipe-line"
-                        key={`${line.inventoryItemId}-${index}`}
-                      >
-                        <div className="categories-recipe-line-icon">
-                          <Package size={15} />
-                        </div>
-
+                      <div className="categories-recipe-line" key={`${line.inventoryItemId}-${index}`}>
+                        <div className="categories-recipe-line-icon"><Package size={15} /></div>
                         <span>
-                          {line.ingredientName ||
-                            getIngredient(line.inventoryItemId)?.name ||
-                            "Unknown ingredient"}
+                          {line.ingredientName || getIngredient(line.inventoryItemId)?.name || "Unknown ingredient"}
                         </span>
-
-                        <strong>
-                          {line.quantity} {line.unit}
-                        </strong>
+                        <strong>{line.quantity} {line.unit}</strong>
                       </div>
                     ))
                   ) : (
                     <div className="categories-empty">
-                      <div>
-                        <Package size={23} />
-                      </div>
+                      <div><Package size={23} /></div>
                       <strong>No recipe ingredients yet</strong>
-                      <span>
-                        Edit this food item after adding ingredients in Stocks.
-                      </span>
+                      <span>Edit this food item after adding ingredients in Stocks.</span>
                     </div>
                   )}
                 </div>
@@ -1572,109 +1646,65 @@ const Categories = () => {
                 <div className="categories-recipe-note">
                   <Check size={15} />
                   <p>
-                    Ingredient quantities are stored per serving. The POS
-                    can use this recipe for stock deduction when an order
-                    is completed.
+                    Ingredient quantities are stored per serving. The POS can use this recipe for stock deduction when an order is completed.
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  className="categories-modal-primary categories-recipe-done"
-                  onClick={closeFoodModal}
-                >
+                <button type="button" className="categories-modal-primary categories-recipe-done" onClick={closeFoodModal}>
                   Done
                 </button>
               </div>
             )}
 
             {(foodModal === "add" || foodModal === "edit") && (
-              <form
-                className="categories-form"
-                onSubmit={handleSaveFood}
-              >
+              <form className="categories-form" onSubmit={handleSaveFood}>
                 <div className="categories-form-row">
                   <div>
-                    <label className="categories-field-label">
-                      Food Name
-                    </label>
-
+                    <label className="categories-field-label">Food Name</label>
                     <input
                       className="categories-input"
                       type="text"
                       placeholder="e.g. Sisig Rice Meal"
                       value={foodForm.name}
-                      onChange={(event) =>
-                        handleFoodFormChange("name", event.target.value)
-                      }
+                      onChange={(event) => handleFoodFormChange("name", event.target.value)}
                       maxLength={150}
                       required
                     />
                   </div>
-
                   <div>
-                    <label className="categories-field-label">
-                      Category
-                    </label>
-
+                    <label className="categories-field-label">Category</label>
                     <div className="categories-input-select">
                       <select
                         className="categories-input"
                         value={foodForm.categoryId}
-                        onChange={(event) =>
-                          handleFoodFormChange(
-                            "categoryId",
-                            event.target.value
-                          )
-                        }
+                        onChange={(event) => handleFoodFormChange("categoryId", event.target.value)}
                         required
                       >
                         {categories.map((category) => (
-                          <option
-                            key={category.id}
-                            value={category.id}
-                          >
-                            {category.name}
-                          </option>
+                          <option key={category.id} value={category.id}>{category.name}</option>
                         ))}
                       </select>
-
                       <ChevronDown size={15} />
                     </div>
                   </div>
                 </div>
 
-                <label className="categories-field-label">
-                  Description
-                </label>
-
+                <label className="categories-field-label">Description</label>
                 <textarea
                   className="categories-input categories-textarea"
                   placeholder="Short description of the food item"
                   value={foodForm.description}
-                  onChange={(event) =>
-                    handleFoodFormChange(
-                      "description",
-                      event.target.value
-                    )
-                  }
+                  onChange={(event) => handleFoodFormChange("description", event.target.value)}
                   rows={2}
                 />
 
                 <div className="categories-upload-section">
                   <div className="categories-upload-heading">
-                    <label className="categories-field-label">
-                      Food Image
-                    </label>
+                    <label className="categories-field-label">Food Image</label>
                     <span>Optional</span>
                   </div>
-
                   <div className="categories-upload-box">
-                    <FoodThumbnail
-                      image={activeFoodImage}
-                      className="categories-upload-preview"
-                    />
-
+                    <FoodThumbnail image={activeFoodImage} className="categories-upload-preview" />
                     <div className="categories-upload-info">
                       <strong>
                         {foodImageFile
@@ -1683,34 +1713,22 @@ const Categories = () => {
                           ? "Current image selected"
                           : "Default food icon"}
                       </strong>
-
                       <span>
                         {activeFoodImage
                           ? "Your food photo will be displayed."
                           : "Upload a food photo or keep the default icon."}
                       </span>
                     </div>
-
                     <div className="categories-upload-actions">
-                      <label
-                        htmlFor="categories-food-image"
-                        className="categories-upload-button"
-                      >
-                        <ImagePlus size={14} />
-                        Choose Image
+                      <label htmlFor="categories-food-image" className="categories-upload-button">
+                        <ImagePlus size={14} /> Choose Image
                       </label>
-
                       {activeFoodImage && (
-                        <button
-                          type="button"
-                          className="categories-remove-image"
-                          onClick={handleRemoveFoodImage}
-                        >
+                        <button type="button" className="categories-remove-image" onClick={handleRemoveFoodImage}>
                           Remove
                         </button>
                       )}
                     </div>
-
                     <input
                       id="categories-food-image"
                       className="categories-file-input"
@@ -1719,21 +1737,14 @@ const Categories = () => {
                       onChange={handleFoodImageChange}
                     />
                   </div>
-
-                  <span className="categories-upload-hint">
-                    JPG, PNG, or WebP · Maximum 5 MB
-                  </span>
+                  <span className="categories-upload-hint">JPG, PNG, or WebP · Maximum 5 MB</span>
                 </div>
 
                 <div className="categories-form-row categories-price-availability">
                   <div>
-                    <label className="categories-field-label">
-                      Selling Price
-                    </label>
-
+                    <label className="categories-field-label">Selling Price</label>
                     <div className="categories-price-input">
                       <span>₱</span>
-
                       <input
                         type="number"
                         min="0"
@@ -1741,40 +1752,21 @@ const Categories = () => {
                         step="0.01"
                         placeholder="0.00"
                         value={foodForm.price}
-                        onChange={(event) =>
-                          handleFoodFormChange(
-                            "price",
-                            event.target.value
-                          )
-                        }
+                        onChange={(event) => handleFoodFormChange("price", event.target.value)}
                         required
                       />
                     </div>
                   </div>
-
                   <div className="categories-availability-field">
-                    <label className="categories-field-label">
-                      Availability
-                    </label>
-
+                    <label className="categories-field-label">Availability</label>
                     <button
                       type="button"
-                      className={`categories-availability-control ${
-                        foodForm.available ? "active" : ""
-                      }`}
-                      onClick={() =>
-                        handleFoodFormChange(
-                          "available",
-                          !foodForm.available
-                        )
-                      }
+                      className={`categories-availability-control ${foodForm.available ? "active" : ""}`}
+                      onClick={() => handleFoodFormChange("available", !foodForm.available)}
                       role="switch"
                       aria-checked={foodForm.available}
                     >
-                      <span />
-                      {foodForm.available
-                        ? "Available"
-                        : "Unavailable"}
+                      <span /> {foodForm.available ? "Available" : "Unavailable"}
                     </button>
                   </div>
                 </div>
@@ -1786,62 +1778,35 @@ const Categories = () => {
                     <h3>Required Ingredients</h3>
                     <p>Set the quantity used for one serving.</p>
                   </div>
-
-                  <span>
-                    {foodForm.recipe.length} ingredients
-                  </span>
+                  <span>{foodForm.recipe.length} ingredients</span>
                 </div>
 
                 {inventoryItems.length === 0 && (
                   <div className="categories-notice">
                     <span>
-                      No inventory ingredients are registered yet. Add
-                      ingredients in Stocks before assigning a recipe.
-                      You can still save this food item without a recipe.
+                      No inventory ingredients are registered yet. Add ingredients in Stocks before assigning a recipe. You can still save this food item without a recipe.
                     </span>
                   </div>
                 )}
 
                 <div className="categories-ingredient-list">
                   {foodForm.recipe.map((line, index) => {
-                    const ingredient = getIngredient(
-                      line.inventoryItemId
-                    );
-
+                    const ingredient = getIngredient(line.inventoryItemId);
                     return (
-                      <div
-                        className="categories-ingredient-row"
-                        key={index}
-                      >
+                      <div className="categories-ingredient-row" key={index}>
                         <div className="categories-ingredient-select">
                           <select
                             value={line.inventoryItemId}
-                            onChange={(event) =>
-                              handleRecipeChange(
-                                index,
-                                "inventoryItemId",
-                                event.target.value
-                              )
-                            }
+                            onChange={(event) => handleRecipeChange(index, "inventoryItemId", event.target.value)}
                             aria-label="Select ingredient"
                           >
-                            <option value="">
-                              Select ingredient
-                            </option>
-
+                            <option value="">Select ingredient</option>
                             {inventoryItems.map((option) => (
-                              <option
-                                key={option.id}
-                                value={option.id}
-                              >
-                                {option.name} ({option.unit})
-                              </option>
+                              <option key={option.id} value={option.id}>{option.name} ({option.unit})</option>
                             ))}
                           </select>
-
                           <ChevronDown size={14} />
                         </div>
-
                         <div className="categories-ingredient-quantity">
                           <input
                             type="number"
@@ -1850,19 +1815,11 @@ const Categories = () => {
                             step="any"
                             placeholder="Qty"
                             value={line.quantity}
-                            onChange={(event) =>
-                              handleRecipeChange(
-                                index,
-                                "quantity",
-                                event.target.value
-                              )
-                            }
+                            onChange={(event) => handleRecipeChange(index, "quantity", event.target.value)}
                             aria-label="Ingredient quantity"
                           />
-
                           <span>{ingredient?.unit || "unit"}</span>
                         </div>
-
                         <button
                           type="button"
                           className="categories-remove-ingredient"
@@ -1877,51 +1834,285 @@ const Categories = () => {
                   })}
                 </div>
 
-                <button
-                  type="button"
-                  className="categories-add-ingredient"
-                  onClick={addRecipeLine}
-                  disabled={inventoryItems.length === 0}
-                >
-                  <Plus size={15} />
-                  Add Ingredient
+                <button type="button" className="categories-add-ingredient" onClick={addRecipeLine} disabled={inventoryItems.length === 0}>
+                  <Plus size={15} /> Add Ingredient
                 </button>
 
                 <div className="categories-recipe-note">
                   <Check size={15} />
                   <p>
-                    Ingredient quantities are stored per serving. These
-                    recipes will be used by the POS for stock deduction
-                    after completed orders.
+                    Ingredient quantities are stored per serving. These recipes will be used by the POS for stock deduction after completed orders.
                   </p>
                 </div>
 
-                {foodError && (
-                  <p className="categories-form-error" role="alert">
-                    {foodError}
-                  </p>
-                )}
+                <div className="categories-form-divider" />
+
+                <section className="categories-extras-manager">
+                  <div className="categories-extras-heading">
+                    <div>
+                      <h3>Menu Item Extras</h3>
+                      <p>Optional add-ons available when this food is ordered.</p>
+                    </div>
+                    {foodModal === "edit" && (
+                      <span className="categories-extras-count">{activeExtrasCount} active</span>
+                    )}
+                  </div>
+
+                  {foodModal === "add" ? (
+                    <div className="categories-extras-save-first">
+                      <Tag size={18} />
+                      <div>
+                        <strong>Save this food item first</strong>
+                        <p>After creating the menu item, open Edit or Extras to assign its add-ons and prices.</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {extrasLoading ? (
+                        <div className="categories-extras-loading">Loading assigned extras...</div>
+                      ) : foodExtras.length > 0 ? (
+                        <div className="categories-extras-list">
+                          {foodExtras.map((extra) => (
+                            <div className={`categories-extra-card ${extra.isActive ? "" : "inactive"}`} key={extra.id}>
+                              {editingExtraId === extra.id ? (
+                                <div className="categories-extra-edit-form">
+                                  <div className="categories-extra-edit-fields">
+                                    <div>
+                                      <label>Name</label>
+                                      <input
+                                        type="text"
+                                        value={editingExtraForm.name}
+                                        onChange={(event) => handleEditingExtraChange("name", event.target.value)}
+                                        maxLength={100}
+                                        required
+                                      />
+                                    </div>
+                                    <div>
+                                      <label>Price (₱)</label>
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        max="99999999.99"
+                                        step="0.01"
+                                        value={editingExtraForm.price}
+                                        onChange={(event) => handleEditingExtraChange("price", event.target.value)}
+                                        required
+                                      />
+                                    </div>
+                                    <div>
+                                      <label>Display Order</label>
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        max="65535"
+                                        step="1"
+                                        value={editingExtraForm.sortOrder}
+                                        onChange={(event) => handleEditingExtraChange("sortOrder", event.target.value)}
+                                      />
+                                    </div>
+                                  </div>
+                                  <div className="categories-extra-edit-actions">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingExtraId(null);
+                                        setEditingExtraForm(emptyExtraForm);
+                                        setExtraFormError("");
+                                      }}
+                                      disabled={extraSaving}
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleUpdateExtra(extra.id)}
+                                      disabled={extraSaving}
+                                    >
+                                      {extraSaving ? "Saving..." : "Save"}
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <>
+                                  <div className="categories-extra-info">
+                                    <div className="categories-extra-name-row">
+                                      <strong>{extra.name}</strong>
+                                      <span className={`categories-extra-status ${extra.isActive ? "active" : "inactive"}`}>
+                                        {extra.isActive ? "Active" : "Inactive"}
+                                      </span>
+                                    </div>
+                                    <span className="categories-extra-price">₱{extra.price.toFixed(2)}</span>
+                                  </div>
+                                  <div className="categories-extra-actions">
+                                    <button type="button" onClick={() => openEditExtra(extra)} disabled={extraSaving} title="Edit extra">
+                                      <Pencil size={14} /> Edit
+                                    </button>
+                                    {extra.isActive ? (
+                                      <button
+                                        type="button"
+                                        className="categories-extra-remove"
+                                        onClick={() => handleRemoveExtra(extra)}
+                                        disabled={extraSaving}
+                                        title="Remove this extra"
+                                      >
+                                        <Trash2 size={14} /> Remove
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        className="categories-extra-restore"
+                                        onClick={() => handleReactivateExtra(extra)}
+                                        disabled={extraSaving}
+                                        title="Reactivate this extra"
+                                      >
+                                        <RotateCcw size={14} /> Restore
+                                      </button>
+                                    )}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="categories-extras-empty">
+                          <Tag size={20} />
+                          <strong>No extras assigned</strong>
+                          <span>This item will not show an extras section in the POS.</span>
+                        </div>
+                      )}
+
+                      <div className="categories-extra-create-form">
+                        <div className="categories-extra-create-heading">
+                          <div>
+                            <h4>Add an Extra</h4>
+                            <p>Assign an optional add-on to this food item.</p>
+                          </div>
+                        </div>
+
+                        <div className="categories-extra-create-fields">
+                          <div>
+                            <label htmlFor="categories-extra-name">Extra Name</label>
+                            <input
+                              id="categories-extra-name"
+                              type="text"
+                              placeholder="e.g. Extra Rice"
+                              value={extraForm.name}
+                              onChange={(event) => handleExtraFormChange("name", event.target.value)}
+                              maxLength={100}
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="categories-extra-price">Price (₱)</label>
+                            <input
+                              id="categories-extra-price"
+                              type="number"
+                              min="0"
+                              max="99999999.99"
+                              step="0.01"
+                              placeholder="0.00"
+                              value={extraForm.price}
+                              onChange={(event) => handleExtraFormChange("price", event.target.value)}
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="categories-extra-order">Display Order</label>
+                            <input
+                              id="categories-extra-order"
+                              type="number"
+                              min="0"
+                              max="65535"
+                              step="1"
+                              value={extraForm.sortOrder}
+                              onChange={(event) => handleExtraFormChange("sortOrder", event.target.value)}
+                            />
+                          </div>
+                        </div>
+
+                        <label className="categories-extra-bulk-toggle">
+                          <input
+                            type="checkbox"
+                            checked={assignExtraToOtherItems}
+                            onChange={(event) => {
+                              setAssignExtraToOtherItems(event.target.checked);
+                              setSelectedExtraTargetIds([]);
+                            }}
+                          />
+                          <span><CopyPlus size={15} /> Also assign this extra to other menu items</span>
+                        </label>
+
+                        {assignExtraToOtherItems && (
+                          <div className="categories-extra-targets">
+                            <div className="categories-extra-targets-heading">
+                              <strong>Select other menu items</strong>
+                              <span>{selectedExtraTargetIds.length} selected</span>
+                            </div>
+                            {otherMenuItems.length > 0 ? (
+                              <div className="categories-extra-target-list">
+                                {otherMenuItems.map((item) => {
+                                  const checked = selectedExtraTargetIds.includes(item.id);
+                                  return (
+                                    <label className="categories-extra-target" key={item.id}>
+                                      <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        onChange={(event) => {
+                                          setSelectedExtraTargetIds((current) =>
+                                            event.target.checked
+                                              ? [...current, item.id]
+                                              : current.filter((id) => id !== item.id)
+                                          );
+                                        }}
+                                      />
+                                      <span>
+                                        <strong>{item.name}</strong>
+                                        <small>{getCategoryName(item.categoryId)}</small>
+                                      </span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <p className="categories-extra-no-targets">No other menu items are available.</p>
+                            )}
+                            <p className="categories-extra-bulk-hint">
+                              The same initial price will be used for all selected items. You can edit each item's price separately afterward.
+                            </p>
+                          </div>
+                        )}
+
+                        {extraFormError && (
+                          <p className="categories-form-error" role="status">{extraFormError}</p>
+                        )}
+
+                        <button
+                          type="button"
+                          className="categories-extra-add-button"
+                          onClick={handleAddMenuItemExtra}
+                          disabled={extraSaving || extrasLoading}
+                        >
+                          <Plus size={15} />
+                          {extraSaving
+                            ? "Saving..."
+                            : assignExtraToOtherItems && selectedExtraTargetIds.length > 0
+                            ? `Assign to ${selectedExtraTargetIds.length + 1} Items`
+                            : "Add Extra"}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </section>
+
+                {foodError && <p className="categories-form-error" role="alert">{foodError}</p>}
 
                 <div className="categories-modal-actions">
-                  <button
-                    type="button"
-                    className="categories-modal-cancel"
-                    onClick={closeFoodModal}
-                    disabled={foodSaving}
-                  >
+                  <button type="button" className="categories-modal-cancel" onClick={closeFoodModal} disabled={foodSaving}>
                     Cancel
                   </button>
-
-                  <button
-                    type="submit"
-                    className="categories-modal-primary"
-                    disabled={foodSaving}
-                  >
-                    {foodSaving
-                      ? "Saving..."
-                      : foodModal === "add"
-                      ? "Add Food"
-                      : "Save Changes"}
+                  <button type="submit" className="categories-modal-primary" disabled={foodSaving}>
+                    {foodSaving ? "Saving..." : foodModal === "add" ? "Add Food" : "Save Changes"}
                   </button>
                 </div>
               </form>
