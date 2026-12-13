@@ -1,4 +1,3 @@
-
 .menu-page {
     width: 100%;
     min-height: 100vh;
@@ -81,13 +80,31 @@
 .menu-page .menu-filters {
     display: flex;
     align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
     gap: 9px;
-    margin-bottom: 45px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto 45px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 1px 8px;
+    box-sizing: border-box;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    scroll-behavior: smooth;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+}
+
+.menu-page .menu-filters::-webkit-scrollbar {
+    display: none;
 }
 
 .menu-page .menu-filters .menu-filter {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    scroll-snap-align: start;
     padding: 10px 18px;
     border: 1px solid #e5e5e5;
     border-radius: 30px;
@@ -130,6 +147,32 @@
     font-size: 12px;
 }
 
+.menu-page .menu-category-section + .menu-category-section {
+    margin-top: 45px;
+}
+
+.menu-page .menu-category-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #ededed;
+}
+
+.menu-page .menu-category-heading h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    color: #222;
+}
+
+.menu-page .menu-category-heading span {
+    color: #999;
+    font-size: 12px;
+}
+
 .menu-page .menu-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -144,6 +187,13 @@
     gap: 17px;
     padding-bottom: 22px;
     border-bottom: 1px solid #ededed;
+    cursor: pointer;
+}
+
+.menu-page .menu-grid .menu-item:focus-visible {
+    outline: 2px solid #ffc107;
+    outline-offset: 4px;
+    border-radius: 6px;
 }
 
 .menu-page .menu-grid .menu-item .menu-item-image {
@@ -196,6 +246,255 @@
     line-height: 1.6;
 }
 
+.menu-page .menu-item .menu-item-drink-sizes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.menu-page .menu-item .menu-item-drink-size {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 5px;
+    border: 1px solid #ededed;
+    border-radius: 6px;
+    background: #fafafa;
+    text-align: center;
+}
+
+.menu-page .menu-item .menu-item-drink-size span {
+    color: #888;
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.menu-page .menu-item .menu-item-drink-size strong {
+    color: #222;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.menu-page .menu-empty {
+    padding: 55px 20px;
+    text-align: center;
+}
+
+.menu-page .menu-empty h3 {
+    margin: 0;
+    color: #222;
+    font-size: 18px;
+}
+
+.menu-page .menu-empty p {
+    margin: 10px 0 17px;
+    color: #888;
+    font-size: 13px;
+}
+
+.menu-page .menu-empty button {
+    padding: 9px 17px;
+    border: 1px solid #ffc107;
+    border-radius: 30px;
+    background: #ffc107;
+    color: #222;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.menu-page .menu-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(3px);
+    box-sizing: border-box;
+}
+
+.menu-page .menu-modal {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    max-height: min(85vh, 700px);
+    overflow-y: auto;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+    animation: menu-modal-appear 0.2s ease-out;
+}
+
+@keyframes menu-modal-appear {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.menu-page .menu-modal .menu-modal-close {
+    position: absolute;
+    top: 13px;
+    right: 13px;
+    z-index: 2;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.95);
+    color: #333;
+    font-size: 25px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.menu-page .menu-modal .menu-modal-close:hover {
+    background: #ffc107;
+}
+
+.menu-page .menu-modal .menu-modal-image {
+    width: 100%;
+    height: 220px;
+    overflow: hidden;
+    background: #f3f3f3;
+}
+
+.menu-page .menu-modal .menu-modal-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.menu-page .menu-modal .menu-modal-content {
+    padding: 28px;
+}
+
+.menu-page .menu-modal .menu-modal-category {
+    display: inline-block;
+    margin-bottom: 9px;
+    padding: 6px 11px;
+    border-radius: 20px;
+    background: #fff7df;
+    color: #997500;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.menu-page .menu-modal .menu-modal-content h2 {
+    margin: 0;
+    color: #222;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.menu-page .menu-modal .menu-modal-description {
+    margin: 12px 0 22px;
+    color: #777;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.menu-page .menu-modal .menu-modal-price {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+    border-top: 1px solid #ededed;
+    border-bottom: 1px solid #ededed;
+}
+
+.menu-page .menu-modal .menu-modal-price span {
+    color: #888;
+    font-size: 13px;
+}
+
+.menu-page .menu-modal .menu-modal-price strong {
+    color: #222;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.menu-page .menu-modal .menu-modal-serving-section {
+    padding-top: 5px;
+}
+
+.menu-page .menu-modal .menu-modal-serving-section h3 {
+    margin: 0 0 13px;
+    color: #333;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.menu-page .menu-modal .menu-modal-servings {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.menu-page .menu-modal .menu-modal-serving {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 14px 8px;
+    border: 1px solid #ededed;
+    border-radius: 8px;
+    background: #fafafa;
+}
+
+.menu-page .menu-modal .menu-modal-serving span {
+    color: #888;
+    font-size: 12px;
+}
+
+.menu-page .menu-modal .menu-modal-serving strong {
+    color: #222;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.menu-page .menu-modal .menu-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 25px;
+    padding-top: 15px;
+    border-top: 1px solid #ededed;
+}
+
+.menu-page .menu-modal .menu-modal-footer span:first-child {
+    color: #b58a00;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.menu-page .menu-modal .menu-modal-footer span:last-child {
+    color: #aaa;
+    font-size: 11px;
+}
+
 @media (max-width: 900px) {
     .menu-page .menu-grid {
         column-gap: 25px;
@@ -225,8 +524,10 @@
     }
 
     .menu-page .menu-filters {
+        width: 100%;
         justify-content: flex-start;
         margin-bottom: 35px;
+        padding-bottom: 8px;
     }
 
     .menu-page .menu-filters .menu-filter {
@@ -241,6 +542,46 @@
     .menu-page .menu-grid .menu-item .menu-item-image {
         width: 105px;
         height: 95px;
+    }
+
+    .menu-page .menu-category-section + .menu-category-section {
+        margin-top: 35px;
+    }
+
+    .menu-page .menu-category-heading {
+        margin-bottom: 17px;
+    }
+
+    .menu-page .menu-modal-overlay {
+        padding: 15px;
+    }
+
+    .menu-page .menu-modal .menu-modal-image {
+        height: 180px;
+    }
+
+    .menu-page .menu-modal .menu-modal-content {
+        padding: 22px;
+    }
+
+    .menu-page .menu-modal .menu-modal-content h2 {
+        font-size: 22px;
+    }
+
+    .menu-page .menu-modal .menu-modal-description {
+        font-size: 13px;
+    }
+
+    .menu-page .menu-modal .menu-modal-serving {
+        padding: 12px 5px;
+    }
+
+    .menu-page .menu-modal .menu-modal-serving span {
+        font-size: 11px;
+    }
+
+    .menu-page .menu-modal .menu-modal-serving strong {
+        font-size: 15px;
     }
 }
 
@@ -265,5 +606,25 @@
 
     .menu-page .menu-grid .menu-item .menu-item-info p {
         font-size: 11px;
+    }
+
+    .menu-page .menu-item .menu-item-drink-sizes {
+        gap: 4px;
+    }
+
+    .menu-page .menu-item .menu-item-drink-size {
+        padding: 7px 2px;
+    }
+
+    .menu-page .menu-item .menu-item-drink-size span {
+        font-size: 9px;
+    }
+
+    .menu-page .menu-item .menu-item-drink-size strong {
+        font-size: 10px;
+    }
+
+    .menu-page .menu-category-heading h2 {
+        font-size: 17px;
     }
 }

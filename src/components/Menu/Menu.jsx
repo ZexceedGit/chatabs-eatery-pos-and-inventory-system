@@ -2,7 +2,7 @@ import "./Menu.css";
 
 const Menu = () => {
     return (
-        <div className="explore">
+        <div className="explore" id="menu">
             <div className="explore-header">
                 <div>
                     <h1>

@@ -2,7 +2,7 @@ import './Footer.css'
 const Footer = () => {
     return ( 
         <>
-         <footer>
+         <footer id="contact">
             <div className="footer-panel">
                 <div className="footer-cta">
                     <h1>Ready to eat something new?</h1>

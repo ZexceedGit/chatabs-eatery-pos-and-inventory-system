@@ -2,7 +2,7 @@ import './Location.css'
 const Location = () => {
     return ( 
         <>
-         <div className="location">
+         <div className="location" id="about">
              <div className="location-header">
                 <div>
                     <p>Contact & Find Our Chatabs Eatery</p>

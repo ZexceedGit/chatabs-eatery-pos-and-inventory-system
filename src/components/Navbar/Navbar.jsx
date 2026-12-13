@@ -1,40 +1,137 @@
+import "./Navbar.css";
+import { useEffect, useState } from "react";
 
-import './Navbar.css'
-import { useState } from 'react'
+const navigationLinks = [
+    { label: "Home", href: "/" },
+    { label: "Features", href: "/#features", target: "features" },
+    { label: "Menu", href: "/#menu", target: "menu" },
+    { label: "Our Story", href: "/#story", target: "story" },
+    { label: "About us", href: "/#about", target: "about" },
+    { label: "Contact", href: "/#contact", target: "contact" },
+];
+
+const sectionSelectors = {
+    features: ["#features", ".features-section", ".features"],
+    menu: ["#menu", ".menu-section", ".menu"],
+    story: ["#story", ".story-section", ".story"],
+    about: ["#about", ".about-section", ".about"],
+    contact: ["#contact", ".contact-section", ".contact"],
+};
+
+const scrollToSection = (target) => {
+    if (!target) return;
+
+    const selectors = sectionSelectors[target] || [`#${target}`];
+
+    for (const selector of selectors) {
+        const element = document.querySelector(selector);
+
+        if (element) {
+            element.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+            });
+
+            return;
+        }
+    }
+};
 
 const Navbar = () => {
     const [menuOpen, setMenuOpen] = useState(false);
 
-    const closeMenu = () => setMenuOpen(false);
+    const closeMenu = () => {
+        setMenuOpen(false);
+    };
+
+    useEffect(() => {
+        const handleHashNavigation = () => {
+            const target = window.location.hash.replace("#", "");
+
+            if (!target) return;
+
+            requestAnimationFrame(() => {
+                scrollToSection(target);
+            });
+        };
+
+        handleHashNavigation();
+
+        window.addEventListener("hashchange", handleHashNavigation);
+
+        return () => {
+            window.removeEventListener("hashchange", handleHashNavigation);
+        };
+    }, []);
+
+    const handleNavigation = (event, target) => {
+        closeMenu();
+
+        if (!target) return;
+
+        if (window.location.pathname === "/") {
+            event.preventDefault();
+
+            window.history.pushState({}, "", `/#${target}`);
+            scrollToSection(target);
+        }
+    };
 
     return (
         <nav>
-            <div className={`nav-left ${menuOpen ? 'active' : ''}`}>
-                <a href="#" onClick={closeMenu}>Home</a>
-                <a href="#" onClick={closeMenu}>Features</a>
-                <a href="#" onClick={closeMenu}>Menu</a>
+            <div className={`nav-left ${menuOpen ? "active" : ""}`}>
+                {navigationLinks.slice(0, 3).map((link) => (
+                    <a
+                        key={link.label}
+                        href={link.href}
+                        onClick={(event) =>
+                            handleNavigation(event, link.target)
+                        }
+                    >
+                        {link.label}
+                    </a>
+                ))}
             </div>
 
-            <div className="name-logo">
+            <a
+                href="/"
+                className="name-logo"
+                onClick={closeMenu}
+                aria-label="Chatabs home"
+                style={{
+                    color: "inherit",
+                    textDecoration: "none",
+                    cursor: "pointer",
+                }}
+            >
                 Chatabs
-            </div>
+            </a>
 
-            <div className={`nav-right ${menuOpen ? 'active' : ''}`}>
-                <a href="#" onClick={closeMenu}>Our Story</a>
-                <a href="#" onClick={closeMenu}>About us</a>
-                <a href="#" onClick={closeMenu}>Contact</a>
+            <div className={`nav-right ${menuOpen ? "active" : ""}`}>
+                {navigationLinks.slice(3).map((link) => (
+                    <a
+                        key={link.label}
+                        href={link.href}
+                        onClick={(event) =>
+                            handleNavigation(event, link.target)
+                        }
+                    >
+                        {link.label}
+                    </a>
+                ))}
             </div>
 
             <button
+                type="button"
                 className="menu-toggle"
-                onClick={() => setMenuOpen(!menuOpen)}
-                aria-label="Toggle navigation menu"
+                onClick={() => setMenuOpen((current) => !current)}
+                aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
                 aria-expanded={menuOpen}
             >
-                {menuOpen ? '✕' : '☰'}
+                {menuOpen ? "✕" : "☰"}
             </button>
         </nav>
     );
-}
+};
 
 export default Navbar;
