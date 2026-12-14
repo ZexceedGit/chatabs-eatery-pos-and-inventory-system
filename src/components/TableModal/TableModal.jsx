@@ -1,22 +1,18 @@
-import { useEffect, useState } from "react";
-import { Armchair, Check, Users, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, X } from "lucide-react";
 import "./TableModal.css";
 
 const getTableIdentifier = (table, index = 0) => {
-    if (table && typeof table === "object") {
-        return String(
-            table.id ??
-            table.tableId ??
-            table.table_id ??
-            table.tableNumber ??
-            table.table_number ??
-            table.number ??
-            table.name ??
-            `table-${index}`
-        );
-    }
-
-    return String(table ?? "");
+    return String(
+        table.id ??
+        table.tableId ??
+        table.table_id ??
+        table.tableNumber ??
+        table.table_number ??
+        table.number ??
+        table.name ??
+        `table-${index}`
+    );
 };
 
 const getSelectionIdentifier = (value) => {
@@ -29,18 +25,22 @@ const getSelectionIdentifier = (value) => {
 
 const getTableName = (table) => {
     const value =
+        table.name ??
         table.tableNumber ??
         table.table_number ??
         table.number ??
-        table.table_name ??
-        table.name;
+        table.table_name;
 
-    if (value != null && String(value).trim()) {
-        const name = String(value).trim();
-        return /^table\s/i.test(name) ? name : `Table ${name}`;
+    if (value == null || !String(value).trim()) {
+        return `Table ${table.id ?? ""}`;
     }
 
-    return `Table ${table.id ?? ""}`;
+    const name = String(value).trim();
+
+    if (/^table\s/i.test(name)) return name;
+    if (/^\d+$/.test(name)) return `Table ${name}`;
+
+    return name;
 };
 
 const parseBoolean = (value) => {
@@ -50,25 +50,14 @@ const parseBoolean = (value) => {
     if (typeof value === "string") {
         const normalized = value.trim().toLowerCase();
 
-        if (
-            ["true", "1", "yes", "available", "open", "vacant"].includes(
-                normalized
-            )
-        ) {
+        if (["true", "1", "yes", "available", "open", "vacant"].includes(normalized)) {
             return true;
         }
 
         if (
-            [
-                "false",
-                "0",
-                "no",
-                "occupied",
-                "reserved",
-                "unavailable",
-                "busy",
-                "inactive"
-            ].includes(normalized)
+            ["false", "0", "no", "occupied", "reserved", "unavailable", "busy", "inactive"].includes(
+                normalized
+            )
         ) {
             return false;
         }
@@ -77,23 +66,17 @@ const parseBoolean = (value) => {
     return null;
 };
 
-const isTableAvailable = (table) => {
-    const availability =
-        table.isAvailable ??
-        table.is_available ??
-        table.available;
+const getTableStatus = (table) => {
+    return String(
+        table.status ??
+        table.tableStatus ??
+        table.table_status ??
+        ""
+    ).trim().toLowerCase();
+};
 
-    const parsedAvailability = parseBoolean(availability);
-
-    if (parsedAvailability !== null) {
-        return parsedAvailability;
-    }
-
-    const occupied = parseBoolean(
-        table.isOccupied ?? table.is_occupied
-    );
-
-    if (occupied === true) return false;
+const isTableSelectable = (table) => {
+    if (!table) return false;
 
     const reserved = parseBoolean(
         table.isReserved ?? table.is_reserved
@@ -101,52 +84,61 @@ const isTableAvailable = (table) => {
 
     if (reserved === true) return false;
 
-    const status = String(
-        table.status ??
-        table.tableStatus ??
-        table.table_status ??
-        ""
-    ).trim().toLowerCase();
+    const active = parseBoolean(
+        table.isActive ?? table.is_active
+    );
+
+    if (active === false) return false;
+
+    const status = getTableStatus(table);
+
+    return ![
+        "reserved",
+        "inactive",
+        "unavailable",
+        "disabled",
+        "maintenance",
+        "out_of_service",
+        "out of service"
+    ].includes(status);
+};
+
+const isTableOccupied = (table) => {
+    if (!table) return false;
+
+    const status = getTableStatus(table);
 
     if (
-        ["occupied", "reserved", "unavailable", "busy", "inactive", "in_use", "in use"].includes(
-            status
-        )
+        ["occupied", "busy", "in_use", "in use"].includes(status)
     ) {
-        return false;
+        return true;
     }
 
-    return true;
+    const occupied = parseBoolean(
+        table.isOccupied ?? table.is_occupied
+    );
+
+    if (occupied === true) return true;
+
+    const availability = parseBoolean(
+        table.isAvailable ??
+        table.is_available ??
+        table.available
+    );
+
+    return availability === false;
 };
 
-const getUnavailableLabel = (table) => {
-    const status = String(
-        table.status ??
-        table.tableStatus ??
-        table.table_status ??
-        ""
-    ).trim().toLowerCase();
-
-    if (status.includes("reserv")) return "Reserved";
-    if (status.includes("occup") || status.includes("busy") || status.includes("use")) {
-        return "Occupied";
+const getTableStateLabel = (table) => {
+    if (getTableStatus(table) === "reserved") {
+        return "Reserved";
     }
 
-    return "Unavailable";
-};
+    if (!isTableSelectable(table)) {
+        return "Unavailable";
+    }
 
-const getTableCapacity = (table) => {
-    const capacity =
-        table.capacity ??
-        table.seats ??
-        table.maxGuests ??
-        table.max_guests;
-
-    const parsedCapacity = Number(capacity);
-
-    return Number.isFinite(parsedCapacity) && parsedCapacity > 0
-        ? parsedCapacity
-        : null;
+    return isTableOccupied(table) ? "Occupied" : "Available";
 };
 
 const TableModal = ({
@@ -157,8 +149,13 @@ const TableModal = ({
     onConfirm
 }) => {
     const [activeTableId, setActiveTableId] = useState("");
+    const closeHandlerRef = useRef(onClose);
 
     const tableList = Array.isArray(tables) ? tables : [];
+
+    useEffect(() => {
+        closeHandlerRef.current = onClose;
+    }, [onClose]);
 
     useEffect(() => {
         if (isOpen) {
@@ -173,7 +170,7 @@ const TableModal = ({
 
         const handleKeyDown = (event) => {
             if (event.key === "Escape") {
-                onClose?.();
+                closeHandlerRef.current?.();
             }
         };
 
@@ -184,23 +181,15 @@ const TableModal = ({
             document.body.style.overflow = previousOverflow;
             document.removeEventListener("keydown", handleKeyDown);
         };
-    }, [isOpen, onClose]);
+    }, [isOpen]);
 
     if (!isOpen) return null;
 
-    const availableCount = tableList.filter(isTableAvailable).length;
-    const occupiedCount = tableList.length - availableCount;
-
-    const selectedTableIndex = tableList.findIndex(
+    const selectedTable = tableList.find(
         (table, index) =>
             getTableIdentifier(table, index) === activeTableId &&
-            isTableAvailable(table)
+            isTableSelectable(table)
     );
-
-    const selectedTable =
-        selectedTableIndex >= 0
-            ? tableList[selectedTableIndex]
-            : null;
 
     const handleConfirm = () => {
         if (!selectedTable) return;
@@ -221,21 +210,10 @@ const TableModal = ({
                 aria-labelledby="chatabs-table-modal-title"
                 onClick={(event) => event.stopPropagation()}
             >
-                <div className="chatabs-table-modal-header">
-                    <div className="chatabs-table-modal-heading">
-                        <div className="chatabs-table-modal-icon">
-                            <Armchair size={21} strokeWidth={1.8} />
-                        </div>
-
-                        <div>
-                            <h2 id="chatabs-table-modal-title">
-                                Select a Table
-                            </h2>
-                            <p>
-                                Choose an available table for this order.
-                            </p>
-                        </div>
-                    </div>
+                <header className="chatabs-table-modal-header">
+                    <h2 id="chatabs-table-modal-title">
+                        Choose a Table
+                    </h2>
 
                     <button
                         type="button"
@@ -243,32 +221,19 @@ const TableModal = ({
                         onClick={onClose}
                         aria-label="Close table selection"
                     >
-                        <X size={19} />
+                        <X size={18} />
                     </button>
-                </div>
-
-                <div className="chatabs-table-modal-summary">
-                    <div className="chatabs-table-summary-item">
-                        <span className="chatabs-table-status-dot available" />
-                        <span>Available</span>
-                        <strong>{availableCount}</strong>
-                    </div>
-
-                    <div className="chatabs-table-summary-item">
-                        <span className="chatabs-table-status-dot occupied" />
-                        <span>Unavailable</span>
-                        <strong>{occupiedCount}</strong>
-                    </div>
-                </div>
+                </header>
 
                 <div className="chatabs-table-modal-body">
                     {tableList.length > 0 ? (
                         <div className="chatabs-table-grid">
                             {tableList.map((table, index) => {
                                 const tableId = getTableIdentifier(table, index);
-                                const available = isTableAvailable(table);
+                                const selectable = isTableSelectable(table);
+                                const occupied = isTableOccupied(table);
                                 const selected = activeTableId === tableId;
-                                const capacity = getTableCapacity(table);
+                                const statusLabel = getTableStateLabel(table);
 
                                 return (
                                     <button
@@ -276,94 +241,62 @@ const TableModal = ({
                                         key={tableId}
                                         className={[
                                             "chatabs-table-option",
-                                            available ? "available" : "unavailable",
-                                            selected ? "selected" : ""
+                                            occupied ? "occupied" : "available",
+                                            selected ? "selected" : "",
+                                            !selectable ? "disabled" : ""
                                         ].filter(Boolean).join(" ")}
-                                        disabled={!available}
+                                        disabled={!selectable}
                                         onClick={() => setActiveTableId(tableId)}
                                         aria-pressed={selected}
                                     >
-                                        <div className="chatabs-table-option-top">
+                                        <span className="chatabs-table-option-name">
+                                            {getTableName(table)}
+                                        </span>
+
+                                        <span className="chatabs-table-option-status">
                                             <span
                                                 className={`chatabs-table-status-dot ${
-                                                    available ? "available" : "occupied"
+                                                    occupied ? "occupied" : "available"
                                                 }`}
                                             />
 
-                                            <span className="chatabs-table-option-status">
-                                                {available
-                                                    ? "Available"
-                                                    : getUnavailableLabel(table)}
+                                            {statusLabel}
+                                        </span>
+
+                                        {selected && (
+                                            <span className="chatabs-table-option-check">
+                                                <Check size={12} strokeWidth={2.5} />
                                             </span>
-
-                                            {selected && (
-                                                <span className="chatabs-table-option-check">
-                                                    <Check size={13} strokeWidth={2.5} />
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        <div className="chatabs-table-option-main">
-                                            <div className="chatabs-table-option-icon">
-                                                <Armchair size={23} strokeWidth={1.7} />
-                                            </div>
-
-                                            <div className="chatabs-table-option-name">
-                                                <strong>{getTableName(table)}</strong>
-
-                                                {capacity && (
-                                                    <span>
-                                                        <Users size={12} />
-                                                        {capacity} seats
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
+                                        )}
                                     </button>
                                 );
                             })}
                         </div>
                     ) : (
                         <div className="chatabs-table-empty">
-                            <Armchair size={32} strokeWidth={1.5} />
-                            <strong>No tables found</strong>
-                            <span>There are currently no tables to display.</span>
+                            No tables found.
                         </div>
                     )}
                 </div>
 
-                <div className="chatabs-table-modal-footer">
-                    <div className="chatabs-table-selection-info">
-                        {selectedTable ? (
-                            <>
-                                <span>Selected table</span>
-                                <strong>{getTableName(selectedTable)}</strong>
-                            </>
-                        ) : (
-                            <span>No table selected</span>
-                        )}
-                    </div>
+                <footer className="chatabs-table-modal-footer">
+                    <button
+                        type="button"
+                        className="chatabs-table-cancel-button"
+                        onClick={onClose}
+                    >
+                        Cancel
+                    </button>
 
-                    <div className="chatabs-table-modal-actions">
-                        <button
-                            type="button"
-                            className="chatabs-table-cancel-button"
-                            onClick={onClose}
-                        >
-                            Cancel
-                        </button>
-
-                        <button
-                            type="button"
-                            className="chatabs-table-confirm-button"
-                            disabled={!selectedTable}
-                            onClick={handleConfirm}
-                        >
-                            Select Table
-                            <Check size={16} />
-                        </button>
-                    </div>
-                </div>
+                    <button
+                        type="button"
+                        className="chatabs-table-confirm-button"
+                        disabled={!selectedTable}
+                        onClick={handleConfirm}
+                    >
+                        Use Table
+                    </button>
+                </footer>
             </section>
         </div>
     );
