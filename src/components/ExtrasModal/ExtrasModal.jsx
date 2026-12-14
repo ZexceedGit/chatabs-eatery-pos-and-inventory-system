@@ -1,334 +1,328 @@
-
 import { useEffect, useState } from "react";
 import {
-  X,
-  Minus,
-  Plus,
-  Table2,
-  UserRound,
-  MessageSquareText,
-  Image as ImageIcon,
+    X,
+    Minus,
+    Plus,
+    Image as ImageIcon,
 } from "lucide-react";
 import "./ExtrasModal.css";
 
 const formatPrice = (price) =>
-  `₱${Number(price || 0).toFixed(2)}`;
+    `₱${Number(price || 0).toFixed(2)}`;
 
 const defaultItem = {
-  id: 1,
-  name: "Sisig Rice Meal",
-  price: 99,
-  image:
-    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=85",
-  extras: [],
+    id: 1,
+    name: "Sisig Rice Meal",
+    category: "Silog",
+    price: 99,
+    image:
+        "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85",
+    extras: [],
 };
 
 const ExtrasModal = ({
-  isOpen,
-  item = defaultItem,
-  table = "Table 03",
-  customer = "Ana M.",
-  onClose,
-  onAddToOrder,
+    isOpen,
+    item = defaultItem,
+    onClose,
+    onAddToOrder,
 }) => {
-  const [internalOpen, setInternalOpen] = useState(true);
-  const [quantity, setQuantity] = useState(1);
-  const [selectedExtras, setSelectedExtras] = useState([]);
-  const [notes, setNotes] = useState("");
-  const [imageError, setImageError] = useState(false);
+    const [internalOpen, setInternalOpen] = useState(true);
+    const [quantity, setQuantity] = useState(1);
+    const [selectedExtras, setSelectedExtras] = useState([]);
+    const [imageError, setImageError] = useState(false);
 
-  const visible = isOpen ?? internalOpen;
+    const visible = isOpen ?? internalOpen;
 
-  const availableExtras = Array.isArray(item?.extras)
-    ? item.extras.filter(
-        (extra) =>
-          extra &&
-          extra.id !== undefined &&
-          extra.id !== null &&
-          extra.isActive !== false &&
-          extra.isActive !== 0
-      )
-    : [];
+    const availableExtras = Array.isArray(item?.extras)
+        ? item.extras.filter(
+            (extra) =>
+                extra &&
+                extra.id !== undefined &&
+                extra.id !== null &&
+                extra.isActive !== false &&
+                extra.isActive !== 0
+        )
+        : [];
 
-  useEffect(() => {
-    if (visible) {
-      setQuantity(1);
-      setSelectedExtras([]);
-      setNotes("");
-      setImageError(false);
-    }
-  }, [visible, item?.id, item?.name]);
+    const unitPrice = Number(item?.price || 0);
 
-  if (!visible || !item) return null;
+    const extrasTotal = selectedExtras.reduce(
+        (total, extra) => total + Number(extra.price || 0),
+        0
+    );
 
-  const unitPrice = Number(item.price || 0);
+    const total = (unitPrice + extrasTotal) * quantity;
 
-  const extrasTotal = selectedExtras.reduce(
-    (total, extra) => total + Number(extra.price || 0),
-    0
-  );
+    const imageSource =
+        item?.image ||
+        item?.imageUrl ||
+        item?.imagePath ||
+        item?.thumbnail;
 
-  const total = (unitPrice + extrasTotal) * quantity;
+    const categoryName =
+        typeof item?.category === "string"
+            ? item.category
+            : item?.category?.name ||
+                item?.categoryName ||
+                item?.category_name ||
+                "Menu Item";
 
-  const handleClose = () => {
-    if (onClose) {
-      onClose();
-    } else {
-      setInternalOpen(false);
-    }
-  };
+    useEffect(() => {
+        if (visible) {
+            setQuantity(1);
+            setSelectedExtras([]);
+            setImageError(false);
+        }
+    }, [visible, item?.id, item?.name]);
 
-  const toggleExtra = (extra) => {
-    setSelectedExtras((current) => {
-      const extraId = String(extra.id);
+    useEffect(() => {
+        if (!visible) return;
 
-      const exists = current.some(
-        (selected) => String(selected.id) === extraId
-      );
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
+                handleClose();
+            }
+        };
 
-      if (exists) {
-        return current.filter(
-          (selected) => String(selected.id) !== extraId
-        );
-      }
+        window.addEventListener("keydown", handleKeyDown);
 
-      return [
-        ...current,
-        {
-          id: extraId,
-          name: extra.name,
-          price: Number(extra.price || 0),
-        },
-      ];
-    });
-  };
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [visible]);
 
-  const handleAddToOrder = () => {
-    const customizedItem = {
-      ...item,
-      quantity,
-      extras: selectedExtras.map((extra) => ({
-        id: extra.id,
-        name: extra.name,
-        price: Number(extra.price || 0),
-      })),
-      extraIds: selectedExtras.map((extra) => String(extra.id)),
-      notes: notes.trim(),
-      subtotal: total,
+    if (!visible || !item) return null;
+
+    const handleClose = () => {
+        if (onClose) {
+            onClose();
+        } else {
+            setInternalOpen(false);
+        }
     };
 
-    onAddToOrder?.(customizedItem);
-    handleClose();
-  };
+    const toggleExtra = (extra) => {
+        setSelectedExtras((current) => {
+            const extraId = String(extra.id);
 
-  const imageSource = item.image || item.imageUrl || item.imagePath || item.thumbnail;
+            const exists = current.some(
+                (selected) => String(selected.id) === extraId
+            );
 
-  return (
-    <div className="extras-modal-overlay" onClick={handleClose}>
-      <section
-        className="extras-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="extras-modal-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="extras-modal-header">
-          <div>
-            <span className="extras-modal-eyebrow">
-              ORDER CUSTOMIZATION
-            </span>
-            <h2 id="extras-modal-title">Customize Item</h2>
-            <p>Personalize this item before adding it to the order.</p>
-          </div>
+            if (exists) {
+                return current.filter(
+                    (selected) => String(selected.id) !== extraId
+                );
+            }
 
-          <button
-            type="button"
-            className="extras-modal-close"
+            return [
+                ...current,
+                {
+                    id: extraId,
+                    name: extra.name,
+                    price: Number(extra.price || 0),
+                },
+            ];
+        });
+    };
+
+    const handleAddToOrder = () => {
+        const customizedItem = {
+            ...item,
+            quantity,
+            extras: selectedExtras.map((extra) => ({
+                id: extra.id,
+                name: extra.name,
+                price: Number(extra.price || 0),
+            })),
+            extraIds: selectedExtras.map((extra) =>
+                String(extra.id)
+            ),
+            notes: "",
+            subtotal: total,
+        };
+
+        onAddToOrder?.(customizedItem);
+        handleClose();
+    };
+
+    return (
+        <div
+            className="extras-modal-overlay"
             onClick={handleClose}
-            aria-label="Close modal"
-          >
-            <X size={19} />
-          </button>
-        </div>
-
-        <div className="extras-modal-context">
-          <div>
-            <Table2 size={15} />
-            <span>{table}</span>
-          </div>
-
-          <span className="extras-modal-context-divider" />
-
-          <div>
-            <UserRound size={15} />
-            <span>{customer}</span>
-          </div>
-        </div>
-
-        <div className="extras-modal-divider" />
-
-        <div className="extras-modal-body">
-          <div className="extras-modal-section-label">
-            SELECTED ITEM
-          </div>
-
-          <div className="extras-modal-product">
-            <div className="extras-modal-product-image">
-              {imageSource && !imageError ? (
-                <img
-                  src={imageSource}
-                  alt={item.name}
-                  onError={() => setImageError(true)}
-                />
-              ) : (
-                <div className="extras-modal-image-fallback">
-                  <ImageIcon size={26} />
-                  <span>No image</span>
-                </div>
-              )}
-            </div>
-
-            <div className="extras-modal-product-info">
-              <h3>{item.name}</h3>
-              <span className="extras-modal-product-price">
-                {formatPrice(unitPrice)}
-                <small> / item</small>
-              </span>
-            </div>
-
-            <div className="extras-modal-quantity">
-              <button
-                type="button"
-                onClick={() =>
-                  setQuantity((current) => Math.max(1, current - 1))
-                }
-                disabled={quantity <= 1}
-                aria-label="Decrease quantity"
-              >
-                <Minus size={14} />
-              </button>
-
-              <span>{quantity}</span>
-
-              <button
-                type="button"
-                onClick={() => setQuantity((current) => current + 1)}
-                aria-label="Increase quantity"
-              >
-                <Plus size={14} />
-              </button>
-            </div>
-          </div>
-
-          {availableExtras.length > 0 && (
-            <div className="extras-modal-section">
-              <div className="extras-modal-section-heading">
-                <div>
-                  <h3>Add Extras</h3>
-                  <p>Make this order just the way they like it.</p>
-                </div>
-
-                <span>OPTIONAL</span>
-              </div>
-
-              <div className="extras-modal-options">
-                {availableExtras.map((extra) => {
-                  const extraId = String(extra.id);
-
-                  const isSelected = selectedExtras.some(
-                    (selected) => String(selected.id) === extraId
-                  );
-
-                  return (
-                    <label
-                      className={`extras-modal-option ${
-                        isSelected ? "selected" : ""
-                      }`}
-                      key={extraId}
-                    >
-                      <div className="extras-modal-option-info">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleExtra(extra)}
+        >
+            <section
+                className="extras-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="extras-modal-title"
+                onClick={(event) => event.stopPropagation()}
+            >
+                <div className="extras-modal-visual">
+                    {imageSource && !imageError ? (
+                        <img
+                            className="extras-modal-visual-image"
+                            src={imageSource}
+                            alt={item.name}
+                            onError={() => setImageError(true)}
                         />
+                    ) : (
+                        <div className="extras-modal-visual-fallback">
+                            <ImageIcon size={38} />
+                            <span>No image available</span>
+                        </div>
+                    )}
 
-                        <span>{extra.name}</span>
-                      </div>
+                    <div className="extras-modal-visual-gradient" />
 
-                      <span className="extras-modal-option-price">
-                        {Number(extra.price) > 0
-                          ? `+ ${formatPrice(extra.price)}`
-                          : "Free"}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+                    <div className="extras-modal-product-details">
+                        <span className="extras-modal-product-category">
+                            {categoryName}
+                        </span>
 
-          <div className="extras-modal-section extras-modal-notes">
-            <div className="extras-modal-section-heading">
-              <div>
-                <h3>Notes for Kitchen</h3>
-                <p>Include any special preparation instructions.</p>
-              </div>
-              <MessageSquareText size={18} />
-            </div>
+                        <h2>{item.name}</h2>
 
-            <div className="extras-modal-notes-input">
-              <textarea
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                placeholder="Example: Make it extra crispy, sauce on the side..."
-                rows={3}
-                maxLength={200}
-              />
-            </div>
+                        <strong>
+                            {formatPrice(unitPrice)}
+                            <small> / item</small>
+                        </strong>
+                    </div>
+                </div>
 
-            <span className="extras-modal-character-count">
-              {notes.length}/200
-            </span>
-          </div>
+                <div className="extras-modal-panel">
+                    <header className="extras-modal-header">
+                        <div>
+                            <span className="extras-modal-eyebrow">
+                                CUSTOMIZE YOUR ORDER
+                            </span>
+
+                            <h2 id="extras-modal-title">
+                                Choose Your Extras
+                            </h2>
+
+                            <p>
+                                Select any additions you'd like.
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            className="extras-modal-close"
+                            onClick={handleClose}
+                            aria-label="Close modal"
+                        >
+                            <X size={19} />
+                        </button>
+                    </header>
+
+                    <div className="extras-modal-options">
+                        {availableExtras.length > 0 ? (
+                            availableExtras.map((extra) => {
+                                const extraId = String(extra.id);
+
+                                const isSelected = selectedExtras.some(
+                                    (selected) =>
+                                        String(selected.id) === extraId
+                                );
+
+                                return (
+                                    <label
+                                        className={`extras-modal-option ${
+                                            isSelected ? "selected" : ""
+                                        }`}
+                                        key={extraId}
+                                    >
+                                        <div className="extras-modal-option-info">
+                                            <input
+                                                type="checkbox"
+                                                checked={isSelected}
+                                                onChange={() =>
+                                                    toggleExtra(extra)
+                                                }
+                                            />
+
+                                            <span>{extra.name}</span>
+                                        </div>
+
+                                        <span className="extras-modal-option-price">
+                                            {Number(extra.price) > 0
+                                                ? `+ ${formatPrice(extra.price)}`
+                                                : "Free"}
+                                        </span>
+                                    </label>
+                                );
+                            })
+                        ) : (
+                            <div className="extras-modal-empty">
+                                No extras available for this item.
+                            </div>
+                        )}
+                    </div>
+
+                    <footer className="extras-modal-footer">
+                        <div className="extras-modal-summary">
+                            <div className="extras-modal-quantity">
+                                <span>Quantity</span>
+
+                                <div className="extras-modal-quantity-control">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setQuantity((current) =>
+                                                Math.max(1, current - 1)
+                                            )
+                                        }
+                                        disabled={quantity <= 1}
+                                        aria-label="Decrease quantity"
+                                    >
+                                        <Minus size={14} />
+                                    </button>
+
+                                    <strong>{quantity}</strong>
+
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setQuantity((current) =>
+                                                current + 1
+                                            )
+                                        }
+                                        aria-label="Increase quantity"
+                                    >
+                                        <Plus size={14} />
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="extras-modal-total">
+                                <span>Total</span>
+                                <strong>{formatPrice(total)}</strong>
+                            </div>
+                        </div>
+
+                        <div className="extras-modal-actions">
+                            <button
+                                type="button"
+                                className="extras-modal-cancel"
+                                onClick={handleClose}
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                type="button"
+                                className="extras-modal-add"
+                                onClick={handleAddToOrder}
+                            >
+                                Add to Order
+                                <Plus size={16} />
+                            </button>
+                        </div>
+                    </footer>
+                </div>
+            </section>
         </div>
-
-        <div className="extras-modal-footer">
-          <div className="extras-modal-total">
-            <div>
-              <span>Order total</span>
-              <small>
-                {quantity} {quantity === 1 ? "item" : "items"}
-                {selectedExtras.length > 0 &&
-                  ` · ${selectedExtras.length} extras`}
-              </small>
-            </div>
-
-            <strong>{formatPrice(total)}</strong>
-          </div>
-
-          <div className="extras-modal-actions">
-            <button
-              type="button"
-              className="extras-modal-cancel"
-              onClick={handleClose}
-            >
-              Cancel
-            </button>
-
-            <button
-              type="button"
-              className="extras-modal-add"
-              onClick={handleAddToOrder}
-            >
-              Add to Order
-              <Plus size={16} />
-            </button>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
+    );
 };
 
 export default ExtrasModal;
