@@ -12,7 +12,6 @@ import {
     BookOpen,
     Newspaper,
     RefreshCw,
-    Clock3,
     ChevronRight
 } from "lucide-react";
 
@@ -33,6 +32,14 @@ const getImageUrl = (imagePath) => {
     }
 
     return `${API_BASE_URL}${imagePath.startsWith("/") ? "" : "/"}${imagePath}`;
+};
+
+const getDateValue = (value) => {
+    if (!value) return 0;
+
+    const date = new Date(String(value).replace(" ", "T"));
+
+    return Number.isNaN(date.getTime()) ? 0 : date.getTime();
 };
 
 const formatDate = (value) => {
@@ -97,16 +104,16 @@ const ArticlesExpanded = () => {
                 );
             }
 
-            setArticles(
-                Array.isArray(payload.articles)
-                    ? payload.articles
-                    : []
-            );
+            const loadedArticles = Array.isArray(payload.articles)
+                ? payload.articles
+                : [];
+
+            setArticles(loadedArticles);
 
             setSelectedArticle((currentArticle) => {
                 if (!currentArticle) return null;
 
-                const updatedArticle = payload.articles?.find(
+                const updatedArticle = loadedArticles.find(
                     (article) =>
                         String(article.id) === String(currentArticle.id)
                 );
@@ -158,19 +165,25 @@ const ArticlesExpanded = () => {
     const filteredArticles = useMemo(() => {
         const search = searchTerm.trim().toLowerCase();
 
-        return articles.filter((article) => {
-            const matchesCategory =
-                selectedCategory === "All" ||
-                article.category === selectedCategory;
+        return articles
+            .filter((article) => {
+                const matchesCategory =
+                    selectedCategory === "All" ||
+                    article.category === selectedCategory;
 
-            const matchesSearch =
-                article.title?.toLowerCase().includes(search) ||
-                article.excerpt?.toLowerCase().includes(search) ||
-                article.category?.toLowerCase().includes(search) ||
-                article.content?.toLowerCase().includes(search);
+                const matchesSearch =
+                    article.title?.toLowerCase().includes(search) ||
+                    article.excerpt?.toLowerCase().includes(search) ||
+                    article.category?.toLowerCase().includes(search) ||
+                    article.content?.toLowerCase().includes(search);
 
-            return matchesCategory && matchesSearch;
-        });
+                return matchesCategory && matchesSearch;
+            })
+            .sort(
+                (a, b) =>
+                    getDateValue(b.publishedAt) -
+                    getDateValue(a.publishedAt)
+            );
     }, [articles, searchTerm, selectedCategory]);
 
     const relatedArticles = useMemo(() => {
@@ -187,6 +200,7 @@ const ArticlesExpanded = () => {
     const openArticle = (article) => {
         setSelectedArticle(article);
         setImageErrors({});
+
         window.scrollTo({
             top: 0,
             behavior: "smooth"
@@ -195,6 +209,7 @@ const ArticlesExpanded = () => {
 
     const closeArticle = () => {
         setSelectedArticle(null);
+
         window.scrollTo({
             top: 0,
             behavior: "smooth"
@@ -236,221 +251,305 @@ const ArticlesExpanded = () => {
         );
     };
 
-    const renderArticleList = () => (
-        <>
-            <header className="articles-expanded-header">
-                <span className="articles-expanded-eyebrow">
-                    THE CHATABS JOURNAL
-                </span>
+    const renderArticleList = () => {
+        const featuredArticle = filteredArticles[0];
+        const previousArticles = filteredArticles.slice(1);
 
-                <h1>
-                    Have You <span>Heard?</span>
-                </h1>
-
-                <p>
-                    Discover stories, updates, food highlights, and
-                    memorable moments from the Chatabs community.
-                </p>
-
-                <div className="articles-expanded-header-line"></div>
-            </header>
-
-            <section className="articles-expanded-content">
-                <div className="articles-expanded-toolbar">
-                    <div className="articles-expanded-heading">
-                        <div>
-                            <h2>Latest Articles</h2>
-                            <p>
-                                Stories and updates from our table.
-                            </p>
-                        </div>
-
-                        <span className="articles-expanded-total">
-                            {articles.length}{" "}
-                            {articles.length === 1
-                                ? "Article"
-                                : "Articles"}
+        return (
+            <>
+                <header className="articles-expanded-header">
+                    <div className="articles-expanded-header-title">
+                        <span className="articles-expanded-eyebrow">
+                            THE CHATABS JOURNAL
                         </span>
+
+                        <h1>
+                            Have You <span>Heard?</span>
+                        </h1>
                     </div>
 
-                    <div className="articles-expanded-search">
-                        <Search size={17} />
+                    <p className="articles-expanded-header-description">
+                        Discover stories, updates, food highlights, and
+                        memorable moments from the Chatabs community.
+                    </p>
+                </header>
 
-                        <input
-                            type="text"
-                            placeholder="Search articles..."
-                            value={searchTerm}
-                            onChange={(event) =>
-                                setSearchTerm(event.target.value)
-                            }
-                        />
-
-                        {searchTerm && (
-                            <button
-                                type="button"
-                                onClick={() => setSearchTerm("")}
-                                aria-label="Clear search"
-                            >
-                                <X size={15} />
-                            </button>
-                        )}
-                    </div>
-                </div>
-
-                <div className="articles-expanded-categories">
-                    {categories.map((category) => (
-                        <button
-                            type="button"
-                            key={category}
-                            className={
-                                selectedCategory === category
-                                    ? "active"
-                                    : ""
-                            }
-                            onClick={() => setSelectedCategory(category)}
-                        >
-                            {category}
-                        </button>
-                    ))}
-                </div>
-
-                {loading ? (
-                    <div className="articles-expanded-state">
-                        <RefreshCw
-                            size={25}
-                            className="articles-expanded-spinning"
-                        />
-                        <p>Loading articles...</p>
-                    </div>
-                ) : error ? (
-                    <div className="articles-expanded-state error">
-                        <Newspaper size={32} />
-                        <h3>Unable to load articles</h3>
-                        <p>{error}</p>
-
-                        <button
-                            type="button"
-                            onClick={() => loadArticles(true)}
-                            disabled={refreshing}
-                        >
-                            Try Again
-                        </button>
-                    </div>
-                ) : filteredArticles.length === 0 ? (
-                    <div className="articles-expanded-state">
-                        <div className="articles-expanded-empty-icon">
-                            <BookOpen size={28} />
-                        </div>
-
-                        <h3>
-                            {articles.length === 0
-                                ? "No published articles yet"
-                                : "No articles found"}
-                        </h3>
-
-                        <p>
-                            {articles.length === 0
-                                ? "Check back soon for stories and updates from Chatabs."
-                                : "Try another search term or choose a different category."}
-                        </p>
-
-                        {(searchTerm || selectedCategory !== "All") && (
-                            <button
-                                type="button"
-                                className="articles-expanded-clear-button"
-                                onClick={clearSearch}
-                            >
-                                Clear Filters
-                            </button>
-                        )}
-                    </div>
-                ) : (
-                    <>
-                        <div className="articles-expanded-grid">
-                            {filteredArticles.map((article) => (
-                                <article
-                                    className="articles-expanded-card"
-                                    key={article.id}
-                                >
-                                    <button
-                                        type="button"
-                                        className="articles-expanded-card-image"
-                                        onClick={() => openArticle(article)}
-                                        aria-label={`Read ${article.title}`}
-                                    >
-                                        {renderArticleImage(
-                                            article,
-                                            "",
-                                            "articles-expanded-image-placeholder"
-                                        )}
-
-                                        <span className="articles-expanded-image-label">
-                                            READ STORY
-                                        </span>
-                                    </button>
-
-                                    <div className="articles-expanded-card-body">
-                                        <div className="articles-expanded-card-meta">
-                                            <span>
-                                                {article.category ||
-                                                    "Chatabs Stories"}
-                                            </span>
-
-                                            <small>
-                                                <CalendarDays size={12} />
-                                                {formatDate(
-                                                    article.publishedAt
-                                                )}
-                                            </small>
-                                        </div>
-
-                                        <h3>{article.title}</h3>
-
-                                        <p>
-                                            {article.excerpt ||
-                                                "Discover more about Chatabs in this article."}
-                                        </p>
-
-                                        <button
-                                            type="button"
-                                            className="articles-expanded-read-button"
-                                            onClick={() => openArticle(article)}
-                                        >
-                                            Read Article
-                                            <ArrowRight size={16} />
-                                        </button>
-                                    </div>
-                                </article>
-                            ))}
-                        </div>
-
-                        <div className="articles-expanded-footer">
-                            <span>
-                                Showing {filteredArticles.length} of{" "}
-                                {articles.length} articles
+                <section className="articles-expanded-content">
+                    <div className="articles-expanded-toolbar">
+                        <div className="articles-expanded-heading">
+                            <span className="articles-expanded-section-label">
+                                EXPLORE THE JOURNAL
                             </span>
+
+                            <h2>Stories from Chatabs</h2>
+                        </div>
+
+                        <div className="articles-expanded-search">
+                            <Search size={17} />
+
+                            <input
+                                type="text"
+                                placeholder="Search articles..."
+                                value={searchTerm}
+                                onChange={(event) =>
+                                    setSearchTerm(event.target.value)
+                                }
+                            />
+
+                            {searchTerm && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchTerm("")}
+                                    aria-label="Clear search"
+                                >
+                                    <X size={15} />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    <div
+                        className="articles-expanded-categories"
+                        role="group"
+                        aria-label="Filter articles by category"
+                    >
+                        {categories.map((category) => (
+                            <button
+                                type="button"
+                                key={category}
+                                className={
+                                    selectedCategory === category
+                                        ? "active"
+                                        : ""
+                                }
+                                onClick={() => setSelectedCategory(category)}
+                                aria-pressed={selectedCategory === category}
+                            >
+                                {category}
+                            </button>
+                        ))}
+                    </div>
+
+                    {loading ? (
+                        <div className="articles-expanded-state">
+                            <RefreshCw
+                                size={25}
+                                className="articles-expanded-spinning"
+                            />
+                            <p>Loading articles...</p>
+                        </div>
+                    ) : error ? (
+                        <div className="articles-expanded-state error">
+                            <Newspaper size={32} />
+
+                            <h3>Unable to load articles</h3>
+
+                            <p>{error}</p>
 
                             <button
                                 type="button"
                                 onClick={() => loadArticles(true)}
                                 disabled={refreshing}
                             >
-                                <RefreshCw
-                                    size={14}
-                                    className={
-                                        refreshing
-                                            ? "articles-expanded-spinning"
-                                            : ""
-                                    }
-                                />
-                                Refresh
+                                Try Again
                             </button>
                         </div>
-                    </>
-                )}
-            </section>
-        </>
-    );
+                    ) : filteredArticles.length === 0 ? (
+                        <div className="articles-expanded-state">
+                            <div className="articles-expanded-empty-icon">
+                                <BookOpen size={28} />
+                            </div>
+
+                            <h3>
+                                {articles.length === 0
+                                    ? "No published articles yet"
+                                    : "No articles found"}
+                            </h3>
+
+                            <p>
+                                {articles.length === 0
+                                    ? "Check back soon for stories and updates from Chatabs."
+                                    : "Try another search term or choose a different category."}
+                            </p>
+
+                            {(searchTerm || selectedCategory !== "All") && (
+                                <button
+                                    type="button"
+                                    className="articles-expanded-clear-button"
+                                    onClick={clearSearch}
+                                >
+                                    Clear Filters
+                                </button>
+                            )}
+                        </div>
+                    ) : (
+                        <>
+                            <article className="articles-expanded-featured">
+                                <button
+                                    type="button"
+                                    className="articles-expanded-featured-image"
+                                    onClick={() => openArticle(featuredArticle)}
+                                    aria-label={`Read ${featuredArticle.title}`}
+                                >
+                                    {renderArticleImage(
+                                        featuredArticle,
+                                        "",
+                                        "articles-expanded-featured-placeholder"
+                                    )}
+
+                                    <span className="articles-expanded-featured-label">
+                                        LATEST STORY
+                                    </span>
+                                </button>
+
+                                <div className="articles-expanded-featured-content">
+                                    <div className="articles-expanded-featured-meta">
+                                        <span>
+                                            {featuredArticle.category ||
+                                                "Chatabs Stories"}
+                                        </span>
+
+                                        <small>
+                                            <CalendarDays size={13} />
+                                            {formatDate(
+                                                featuredArticle.publishedAt
+                                            )}
+                                        </small>
+                                    </div>
+
+                                    <h2>{featuredArticle.title}</h2>
+
+                                    <p>
+                                        {featuredArticle.excerpt ||
+                                            "Discover more about Chatabs in this article."}
+                                    </p>
+
+                                    <button
+                                        type="button"
+                                        className="articles-expanded-featured-button"
+                                        onClick={() =>
+                                            openArticle(featuredArticle)
+                                        }
+                                    >
+                                        Read Full Story
+                                        <ArrowRight size={17} />
+                                    </button>
+                                </div>
+                            </article>
+
+                            {previousArticles.length > 0 && (
+                                <section className="articles-expanded-previous">
+                                    <div className="articles-expanded-previous-heading">
+                                        <div>
+                                            <span className="articles-expanded-section-label">
+                                                FROM THE JOURNAL
+                                            </span>
+
+                                            <h2>More Stories</h2>
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => loadArticles(true)}
+                                            disabled={refreshing}
+                                        >
+                                            <RefreshCw
+                                                size={14}
+                                                className={
+                                                    refreshing
+                                                        ? "articles-expanded-spinning"
+                                                        : ""
+                                                }
+                                            />
+                                            Refresh
+                                        </button>
+                                    </div>
+
+                                    <div className="articles-expanded-list">
+                                        {previousArticles.map((article) => (
+                                            <article
+                                                className="articles-expanded-card"
+                                                key={article.id}
+                                            >
+                                                <button
+                                                    type="button"
+                                                    className="articles-expanded-card-image"
+                                                    onClick={() =>
+                                                        openArticle(article)
+                                                    }
+                                                    aria-label={`Read ${article.title}`}
+                                                >
+                                                    {renderArticleImage(
+                                                        article,
+                                                        "",
+                                                        "articles-expanded-image-placeholder"
+                                                    )}
+                                                </button>
+
+                                                <div className="articles-expanded-card-body">
+                                                    <div className="articles-expanded-card-meta">
+                                                        <span>
+                                                            {article.category ||
+                                                                "Chatabs Stories"}
+                                                        </span>
+
+                                                        <small>
+                                                            <CalendarDays size={12} />
+                                                            {formatDate(
+                                                                article.publishedAt
+                                                            )}
+                                                        </small>
+                                                    </div>
+
+                                                    <h3>{article.title}</h3>
+
+                                                    <p>
+                                                        {article.excerpt ||
+                                                            "Discover more about Chatabs in this article."}
+                                                    </p>
+
+                                                    <button
+                                                        type="button"
+                                                        className="articles-expanded-read-button"
+                                                        onClick={() =>
+                                                            openArticle(article)
+                                                        }
+                                                    >
+                                                        Read Story
+                                                        <ArrowRight size={15} />
+                                                    </button>
+                                                </div>
+                                            </article>
+                                        ))}
+                                    </div>
+                                </section>
+                            )}
+
+                            {previousArticles.length === 0 && (
+                                <div className="articles-expanded-single-refresh">
+                                    <button
+                                        type="button"
+                                        onClick={() => loadArticles(true)}
+                                        disabled={refreshing}
+                                    >
+                                        <RefreshCw
+                                            size={14}
+                                            className={
+                                                refreshing
+                                                    ? "articles-expanded-spinning"
+                                                    : ""
+                                            }
+                                        />
+                                        Refresh
+                                    </button>
+                                </div>
+                            )}
+                        </>
+                    )}
+                </section>
+            </>
+        );
+    };
 
     const renderArticleReader = () => {
         const paragraphs = getArticleParagraphs(
@@ -543,17 +642,20 @@ const ArticlesExpanded = () => {
                             </div>
 
                             <div className="articles-reader-end">
-                                <span></span>
                                 <strong>END OF ARTICLE</strong>
-                                <span></span>
                             </div>
 
                             <div className="articles-reader-thanks">
-                                <strong>Thank you for reading.</strong>
-                                <p>
-                                    We appreciate you taking the time to
-                                    explore the latest stories from Chatabs.
-                                </p>
+                                <span className="articles-reader-thanks-line"></span>
+
+                                <div>
+                                    <strong>Thank you for reading.</strong>
+
+                                    <p>
+                                        We appreciate you taking the time to
+                                        explore the latest stories from Chatabs.
+                                    </p>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -565,10 +667,6 @@ const ArticlesExpanded = () => {
                             <div>
                                 <span>KEEP READING</span>
                                 <h2>More from Chatabs</h2>
-                                <p>
-                                    Explore other stories and updates from
-                                    our journal.
-                                </p>
                             </div>
 
                             <button
@@ -590,6 +688,7 @@ const ArticlesExpanded = () => {
                                         type="button"
                                         className="articles-reader-related-image"
                                         onClick={() => openArticle(article)}
+                                        aria-label={`Read ${article.title}`}
                                     >
                                         {renderArticleImage(
                                             article,

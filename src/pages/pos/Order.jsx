@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "../../pages-css/Order.css";
 import POSBar from "../../components/POSBar/POSBar";
@@ -17,10 +16,7 @@ import {
     ArrowRight,
     ChevronDown,
     CheckCircle2,
-    X,
-    Receipt,
-    RefreshCw,
-    AlertCircle
+    X
 } from "lucide-react";
 
 const API_BASE_URL =
@@ -102,51 +98,6 @@ const parseDateParts = (value) => {
     };
 };
 
-const normalizeCheckoutOrder = (order) => {
-    const dateParts = parseDateParts(order.createdAt);
-
-    return {
-        id: String(order.id),
-        orderNumber: order.orderNumber,
-        orderType: order.orderType,
-        table: order.source || order.tableNumber || (
-            order.orderType === "delivery"
-                ? "Delivery"
-                : order.orderType === "takeout"
-                    ? "Takeout"
-                    : "Dine-in"
-        ),
-        customer: order.customer || "Walk-in Customer",
-        status: order.status,
-        paymentStatus: order.paymentStatus,
-        subtotal: Number(order.subtotal) || 0,
-        discount: Number(order.discount) || 0,
-        total: Number(order.total) || 0,
-        paidAmount: Number(order.paidAmount) || 0,
-        balanceDue: Number(order.balanceDue) || 0,
-        date: dateParts.date,
-        time: dateParts.time,
-        createdAt: order.createdAt,
-        items: (order.items || []).map((item) => ({
-            id: String(item.id),
-            menuItemId: String(item.menuItemId || item.id),
-            name: item.name,
-            price: Number(item.price) || 0,
-            quantity: Number(item.quantity) || 1,
-            extras: Array.isArray(item.extras)
-                ? item.extras.map((extra) => ({
-                    id: extra.id !== undefined && extra.id !== null
-                        ? String(extra.id)
-                        : undefined,
-                    name: extra.name,
-                    price: Number(extra.price) || 0
-                }))
-                : [],
-            notes: item.notes || ""
-        }))
-    };
-};
-
 const Order = () => {
     const cartLineCounter = useRef(1);
 
@@ -175,11 +126,6 @@ const Order = () => {
     const [successfulOrder, setSuccessfulOrder] = useState(null);
     const [successfulPayment, setSuccessfulPayment] = useState(null);
     const [showSuccessfulPayment, setShowSuccessfulPayment] = useState(false);
-
-    const [openOrders, setOpenOrders] = useState([]);
-    const [showOpenOrders, setShowOpenOrders] = useState(false);
-    const [loadingOpenOrders, setLoadingOpenOrders] = useState(false);
-    const [openOrdersError, setOpenOrdersError] = useState("");
 
     const loadMenu = useCallback(async () => {
         setLoading(true);
@@ -571,6 +517,7 @@ const Order = () => {
                     name: item.name,
                     price: item.price,
                     quantity: item.quantity,
+                    imagePath: item.imagePath || null,
                     extras: item.extras,
                     notes: item.notes
                 }))
@@ -601,48 +548,6 @@ const Order = () => {
 
     const handleProceedToPayment = () => {
         createOrder(true);
-    };
-
-    const loadOpenOrders = async () => {
-        setLoadingOpenOrders(true);
-        setOpenOrdersError("");
-        setOpenOrders([]);
-        setShowOpenOrders(true);
-
-        try {
-            const response = await fetch(
-                `${API_BASE_URL}/api/payments/open-orders`,
-                {
-                    credentials: "include"
-                }
-            );
-
-            const payload = await response.json().catch(() => ({}));
-
-            if (!response.ok || payload.success === false) {
-                throw new Error(
-                    payload.message || "Unable to load outstanding orders."
-                );
-            }
-
-            const normalizedOrders = getResponseList(payload, "orders")
-                .map(normalizeCheckoutOrder)
-                .filter((order) => order.balanceDue > 0);
-
-            setOpenOrders(normalizedOrders);
-        } catch (err) {
-            setOpenOrdersError(
-                err.message || "Unable to load outstanding orders."
-            );
-        } finally {
-            setLoadingOpenOrders(false);
-        }
-    };
-
-    const selectExistingOrder = (order) => {
-        setPaymentOrder(order);
-        setShowOpenOrders(false);
-        setShowPaymentModal(true);
     };
 
     const handleGuestPayment = async ({
@@ -765,64 +670,16 @@ const Order = () => {
                     <div
                         className="pos-order-success-banner"
                         role="status"
-                        style={{
-                            width: "100%",
-                            minHeight: "52px",
-                            marginBottom: "20px",
-                            padding: "12px 15px",
-                            border: "1px solid #cde7d5",
-                            borderRadius: "9px",
-                            background: "#f0faf3",
-                            color: "#287344",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "12px",
-                            boxSizing: "border-box"
-                        }}
                     >
-                        <div
-                            style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "10px",
-                                minWidth: 0
-                            }}
-                        >
-                            <CheckCircle2
-                                size={20}
-                                style={{ flexShrink: 0 }}
-                            />
-
-                            <span
-                                style={{
-                                    fontSize: "13px",
-                                    fontWeight: 500,
-                                    lineHeight: 1.5
-                                }}
-                            >
-                                {successMessage}
-                            </span>
+                        <div className="pos-order-success-content">
+                            <CheckCircle2 size={20} />
+                            <span>{successMessage}</span>
                         </div>
 
                         <button
                             type="button"
                             onClick={() => setSuccessMessage("")}
                             aria-label="Dismiss success message"
-                            style={{
-                                width: "28px",
-                                height: "28px",
-                                padding: 0,
-                                border: "none",
-                                borderRadius: "5px",
-                                background: "transparent",
-                                color: "#287344",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                cursor: "pointer",
-                                flexShrink: 0
-                            }}
                         >
                             <X size={17} />
                         </button>
@@ -1068,17 +925,6 @@ const Order = () => {
                                             isSubmitting ||
                                             selectableTables.length === 0
                                         }
-                                        style={{
-                                            width: "100%",
-                                            height: "100%",
-                                            border: "none",
-                                            outline: "none",
-                                            background: "transparent",
-                                            color: "#333333",
-                                            fontFamily: "inherit",
-                                            fontSize: "12px",
-                                            cursor: "pointer"
-                                        }}
                                     >
                                         <option value="">
                                             {selectableTables.length === 0
@@ -1101,7 +947,7 @@ const Order = () => {
                             </div>
                         )}
 
-                        <div className="pos-cart-divider"></div>
+                        <div className="pos-cart-divider" />
 
                         <div className="pos-cart-list-header">
                             <div>
@@ -1156,15 +1002,7 @@ const Order = () => {
                                             </div>
 
                                             {item.extras.length > 0 && (
-                                                <div
-                                                    style={{
-                                                        display: "flex",
-                                                        flexDirection: "column",
-                                                        gap: "3px",
-                                                        color: "#999999",
-                                                        fontSize: "10px"
-                                                    }}
-                                                >
+                                                <div className="pos-cart-item-extras">
                                                     {item.extras.map((extra) => (
                                                         <span key={extra.id}>
                                                             {extra.name}
@@ -1177,13 +1015,7 @@ const Order = () => {
                                             )}
 
                                             {item.notes && (
-                                                <span
-                                                    style={{
-                                                        color: "#997b37",
-                                                        fontSize: "10px",
-                                                        lineHeight: 1.4
-                                                    }}
-                                                >
+                                                <span className="pos-cart-item-note">
                                                     Note: {item.notes}
                                                 </span>
                                             )}
@@ -1244,18 +1076,6 @@ const Order = () => {
                         </div>
 
                         <div className="pos-cart-summary">
-                            <div className="pos-cart-total-row">
-                                <span>Subtotal</span>
-                                <span>{formatPrice(cashCartSubtotal)}</span>
-                            </div>
-
-                            <div className="pos-cart-total-row">
-                                <span>Additional Charges</span>
-                                <span>{formatPrice(0)}</span>
-                            </div>
-
-                            <div className="pos-cart-divider"></div>
-
                             <div className="pos-cart-grand-total">
                                 <span>Total</span>
                                 <strong>{formatPrice(cashCartSubtotal)}</strong>
@@ -1311,33 +1131,6 @@ const Order = () => {
                                 </button>
                             </div>
 
-                            <button
-                                type="button"
-                                onClick={loadOpenOrders}
-                                disabled={loadingOpenOrders}
-                                style={{
-                                    width: "100%",
-                                    minHeight: "39px",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    gap: "8px",
-                                    marginTop: "10px",
-                                    padding: "9px 12px",
-                                    background: "#ffffff",
-                                    border: "1px solid #e3e3e3",
-                                    borderRadius: "8px",
-                                    color: "#555555",
-                                    fontFamily: "inherit",
-                                    fontSize: "11px",
-                                    fontWeight: 600,
-                                    cursor: "pointer"
-                                }}
-                            >
-                                <Receipt size={15} />
-                                Collect Payment for Existing Order
-                            </button>
-
                             <p className="pos-order-integration-note">
                                 Proceed to Payment saves the order and opens checkout.
                                 Send to Kitchen saves it without collecting payment.
@@ -1389,275 +1182,6 @@ const Order = () => {
                     );
                 }}
             />
-
-            {showOpenOrders && (
-                <div
-                    onClick={(event) => {
-                        if (event.target === event.currentTarget) {
-                            setShowOpenOrders(false);
-                        }
-                    }}
-                    style={{
-                        position: "fixed",
-                        inset: 0,
-                        zIndex: 110,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        padding: "20px",
-                        background: "rgba(20,20,20,0.48)"
-                    }}
-                >
-                    <section
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby="pos-open-orders-title"
-                        style={{
-                            width: "100%",
-                            maxWidth: "520px",
-                            maxHeight: "min(650px, 90vh)",
-                            display: "flex",
-                            flexDirection: "column",
-                            overflow: "hidden",
-                            background: "#ffffff",
-                            border: "1px solid #e8e8e8",
-                            borderRadius: "13px",
-                            boxShadow: "0 16px 50px rgba(0,0,0,0.16)"
-                        }}
-                    >
-                        <header
-                            style={{
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                gap: "15px",
-                                padding: "20px 22px",
-                                borderBottom: "1px solid #eeeeee"
-                            }}
-                        >
-                            <div>
-                                <h2
-                                    id="pos-open-orders-title"
-                                    style={{
-                                        margin: 0,
-                                        color: "#222222",
-                                        fontSize: "18px",
-                                        fontWeight: 600
-                                    }}
-                                >
-                                    Outstanding Orders
-                                </h2>
-                                <p
-                                    style={{
-                                        margin: "5px 0 0",
-                                        color: "#888888",
-                                        fontSize: "11px"
-                                    }}
-                                >
-                                    Select an order to collect payment.
-                                </p>
-                            </div>
-
-                            <button
-                                type="button"
-                                onClick={() => setShowOpenOrders(false)}
-                                aria-label="Close outstanding orders"
-                                style={{
-                                    width: "32px",
-                                    height: "32px",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    padding: 0,
-                                    border: "1px solid #eeeeee",
-                                    borderRadius: "8px",
-                                    background: "#f7f7f7",
-                                    color: "#666666",
-                                    cursor: "pointer"
-                                }}
-                            >
-                                <X size={17} />
-                            </button>
-                        </header>
-
-                        <div
-                            style={{
-                                padding: "16px 20px 20px",
-                                overflowY: "auto"
-                            }}
-                        >
-                            {loadingOpenOrders ? (
-                                <div
-                                    style={{
-                                        minHeight: "130px",
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        gap: "9px",
-                                        color: "#888888",
-                                        fontSize: "12px"
-                                    }}
-                                >
-                                    <RefreshCw size={17} />
-                                    Loading outstanding orders...
-                                </div>
-                            ) : openOrdersError ? (
-                                <div
-                                    style={{
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: "9px",
-                                        padding: "13px",
-                                        background: "#fff5f3",
-                                        border: "1px solid #f0d8d3",
-                                        borderRadius: "8px",
-                                        color: "#a4483b",
-                                        fontSize: "12px"
-                                    }}
-                                >
-                                    <AlertCircle size={16} />
-                                    {openOrdersError}
-                                </div>
-                            ) : openOrders.length === 0 ? (
-                                <div
-                                    style={{
-                                        minHeight: "150px",
-                                        display: "flex",
-                                        flexDirection: "column",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        gap: "9px",
-                                        color: "#999999",
-                                        textAlign: "center"
-                                    }}
-                                >
-                                    <Receipt size={25} />
-                                    <strong
-                                        style={{
-                                            color: "#444444",
-                                            fontSize: "13px"
-                                        }}
-                                    >
-                                        No outstanding orders
-                                    </strong>
-                                    <span style={{ fontSize: "11px" }}>
-                                        All active orders are fully paid.
-                                    </span>
-                                </div>
-                            ) : (
-                                <div
-                                    style={{
-                                        display: "flex",
-                                        flexDirection: "column",
-                                        gap: "9px"
-                                    }}
-                                >
-                                    {openOrders.map((order) => (
-                                        <button
-                                            type="button"
-                                            key={order.id}
-                                            onClick={() =>
-                                                selectExistingOrder(order)
-                                            }
-                                            style={{
-                                                width: "100%",
-                                                display: "flex",
-                                                alignItems: "center",
-                                                gap: "12px",
-                                                padding: "13px",
-                                                background: "#ffffff",
-                                                border: "1px solid #e6e6e6",
-                                                borderRadius: "9px",
-                                                textAlign: "left",
-                                                cursor: "pointer"
-                                            }}
-                                        >
-                                            <span
-                                                style={{
-                                                    width: "36px",
-                                                    height: "36px",
-                                                    flexShrink: 0,
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    justifyContent: "center",
-                                                    background: "#f7f7f7",
-                                                    borderRadius: "8px",
-                                                    color: "#666666"
-                                                }}
-                                            >
-                                                <ShoppingBag size={17} />
-                                            </span>
-
-                                            <span
-                                                style={{
-                                                    minWidth: 0,
-                                                    flex: 1,
-                                                    display: "flex",
-                                                    flexDirection: "column",
-                                                    gap: "4px"
-                                                }}
-                                            >
-                                                <strong
-                                                    style={{
-                                                        color: "#333333",
-                                                        fontSize: "12px"
-                                                    }}
-                                                >
-                                                    {order.orderNumber}
-                                                </strong>
-                                                <small
-                                                    style={{
-                                                        color: "#999999",
-                                                        fontSize: "10px"
-                                                    }}
-                                                >
-                                                    {order.table} ·{" "}
-                                                    {order.paymentStatus ===
-                                                    "partially_paid"
-                                                        ? "Partially paid"
-                                                        : "Unpaid"}
-                                                </small>
-                                            </span>
-
-                                            <span
-                                                style={{
-                                                    flexShrink: 0,
-                                                    display: "flex",
-                                                    flexDirection: "column",
-                                                    alignItems: "flex-end",
-                                                    gap: "4px"
-                                                }}
-                                            >
-                                                <strong
-                                                    style={{
-                                                        color: "#292929",
-                                                        fontSize: "12px"
-                                                    }}
-                                                >
-                                                    {formatPrice(order.balanceDue)}
-                                                </strong>
-                                                <small
-                                                    style={{
-                                                        color: "#999999",
-                                                        fontSize: "10px"
-                                                    }}
-                                                >
-                                                    Balance due
-                                                </small>
-                                            </span>
-
-                                            <ArrowRight
-                                                size={15}
-                                                color="#999999"
-                                            />
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    </section>
-                </div>
-            )}
         </div>
     );
 };
