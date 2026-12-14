@@ -1,26 +1,56 @@
-
 import { useEffect, useMemo, useState } from "react";
 import {
   X,
   Plus,
   Minus,
-  ReceiptText,
+  ShoppingBag,
   Table2,
   UserRound,
   Banknote,
   Wallet,
   CheckCircle2,
   CreditCard,
-  AlertCircle,
   RefreshCw,
+  Users,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import "./PaymentModal.css";
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  `${window.location.protocol}//${window.location.hostname}:3000`;
 
 const formatPrice = (price) =>
   `₱${Number(price || 0).toLocaleString("en-PH", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
+
+const getImageUrl = (imagePath) => {
+  if (!imagePath) return null;
+
+  const path = String(imagePath);
+
+  if (
+    path.startsWith("http://") ||
+    path.startsWith("https://") ||
+    path.startsWith("data:")
+  ) {
+    return path;
+  }
+
+  return `${API_BASE_URL}${path.startsWith("/") ? "" : "/"}${path}`;
+};
+
+const getItemImage = (item) =>
+  getImageUrl(
+    item.imagePath ??
+      item.image_path ??
+      item.imageUrl ??
+      item.image_url ??
+      item.image
+  );
 
 const getItemKey = (item, index) =>
   String(item.id ?? item._id ?? `item-${index}`);
@@ -100,6 +130,7 @@ const PaymentModal = ({
     createInitialGuests(order || { items: [] })
   );
   const [activeGuestId, setActiveGuestId] = useState(1);
+  const [showSplitPayment, setShowSplitPayment] = useState(false);
   const [paymentSubmitting, setPaymentSubmitting] = useState(false);
   const [paymentError, setPaymentError] = useState("");
 
@@ -113,6 +144,7 @@ const PaymentModal = ({
     if (visible && order) {
       setGuests(createInitialGuests(order));
       setActiveGuestId(1);
+      setShowSplitPayment(false);
       setPaymentError("");
       setPaymentSubmitting(false);
     }
@@ -123,19 +155,17 @@ const PaymentModal = ({
     order?.paymentStatus,
   ]);
 
-  const activeGuest = guests.find(
-    (guest) => guest.id === activeGuestId
-  ) || guests[0];
+  const activeGuest =
+    guests.find((guest) => guest.id === activeGuestId) || guests[0];
 
   const subtotal = useMemo(
     () => getOrderSubtotal(order || { items: [] }),
     [order]
   );
 
-  const discount = Number(order?.discount || 0);
   const orderTotal = Math.max(
     0,
-    Number(order?.total ?? subtotal - discount)
+    Number(order?.total ?? subtotal)
   );
 
   const calculatedActiveAmountDue = items.reduce(
@@ -384,6 +414,9 @@ const PaymentModal = ({
     guests.length < 8 &&
     order.paymentStatus !== "partially_paid";
 
+  const canUseSplitPayment =
+    order.paymentStatus !== "partially_paid";
+
   return (
     <div
       className="pos-payment-overlay"
@@ -399,12 +432,7 @@ const PaymentModal = ({
         onClick={(event) => event.stopPropagation()}
       >
         <header className="pos-payment-header">
-          <div>
-            <span className="pos-payment-eyebrow">
-              CHATABS POS
-            </span>
-            <h2 id="pos-payment-title">Payment</h2>
-          </div>
+          <h2 id="pos-payment-title">Payment</h2>
 
           <button
             type="button"
@@ -429,77 +457,53 @@ const PaymentModal = ({
             <UserRound size={15} />
             <span>{displayCustomer}</span>
           </div>
-
-          <span className="pos-payment-order-id">
-            {order.orderNumber || order.id || "New Order"}
-          </span>
         </div>
 
         <div className="pos-payment-main-divider" />
 
         <div className="pos-payment-columns">
-          <section className="pos-payment-receipt-column">
+          <section className="pos-payment-summary-column">
             <div className="pos-payment-column-heading">
               <div>
                 <h3>Order Summary</h3>
-                <p>Review the items before accepting payment.</p>
+                <p>Items in this order</p>
               </div>
 
-              <ReceiptText size={19} />
+              <ShoppingBag size={19} />
             </div>
 
-            <div className="pos-payment-receipt">
-              <div className="pos-payment-receipt-brand">
-                <div className="pos-payment-receipt-logo">
-                  <ReceiptText size={22} />
-                </div>
-                <h3>CHATABS</h3>
-                <span>ORDER RECEIPT</span>
-              </div>
+            <div className="pos-payment-summary-items">
+              {items.map((item, index) => {
+                const itemExtras = item.extras || [];
+                const imageUrl = getItemImage(item);
+                const quantity = getItemQuantity(item);
+                const lineTotal = getItemLineTotal(item);
 
-              <div className="pos-payment-receipt-meta">
-                <div>
-                  <span>ORDER NUMBER</span>
-                  <strong>{order.orderNumber || order.id || "New Order"}</strong>
-                </div>
+                return (
+                  <article
+                    className="pos-payment-summary-item"
+                    key={getItemKey(item, index)}
+                  >
+                    <div className="pos-payment-summary-image">
+                      {imageUrl ? (
+                        <img src={imageUrl} alt={item.name} />
+                      ) : (
+                        <ShoppingBag size={22} />
+                      )}
+                    </div>
 
-                <div>
-                  <span>ORDER TYPE</span>
-                  <strong>{displayTable}</strong>
-                </div>
-              </div>
-
-              <div className="pos-payment-receipt-divider" />
-
-              <div className="pos-payment-receipt-items-heading">
-                <span>ITEM DESCRIPTION</span>
-                <span>AMOUNT</span>
-              </div>
-
-              <div className="pos-payment-receipt-items">
-                {items.map((item, index) => {
-                  const itemExtras = item.extras || [];
-                  const lineTotal = getItemLineTotal(item);
-
-                  return (
-                    <div
-                      className="pos-payment-receipt-item"
-                      key={getItemKey(item, index)}
-                    >
-                      <div className="pos-payment-receipt-item-main">
-                        <div>
-                          <h4>{item.name}</h4>
-                          <span>
-                            {getItemQuantity(item)} ×{" "}
-                            {formatPrice(item.price)}
-                          </span>
-                        </div>
-
+                    <div className="pos-payment-summary-item-content">
+                      <div className="pos-payment-summary-item-heading">
+                        <h4>{item.name}</h4>
                         <strong>{formatPrice(lineTotal)}</strong>
                       </div>
 
+                      <span className="pos-payment-summary-item-price">
+                        {quantity} × {formatPrice(item.price)}
+                      </span>
+
                       {itemExtras.length > 0 && (
-                        <div className="pos-payment-receipt-extras">
+                        <div className="pos-payment-summary-extras">
                           {itemExtras.map((extra, extraIndex) => (
                             <div
                               key={`${extra.name}-${extraIndex}`}
@@ -507,10 +511,7 @@ const PaymentModal = ({
                               <span>{extra.name}</span>
                               <span>
                                 {Number(extra.price) > 0
-                                  ? `+ ${formatPrice(
-                                      extra.price *
-                                        getItemQuantity(item)
-                                    )}`
+                                  ? `+ ${formatPrice(extra.price)}`
                                   : "Free"}
                               </span>
                             </div>
@@ -519,215 +520,241 @@ const PaymentModal = ({
                       )}
 
                       {item.notes && (
-                        <p className="pos-payment-receipt-note">
+                        <span className="pos-payment-summary-note">
                           Note: {item.notes}
-                        </p>
+                        </span>
                       )}
                     </div>
-                  );
-                })}
+                  </article>
+                );
+              })}
+
+              {items.length === 0 && (
+                <div className="pos-payment-summary-empty">
+                  <ShoppingBag size={24} />
+                  <span>No items found in this order.</span>
+                </div>
+              )}
+            </div>
+
+            <div className="pos-payment-summary-totals">
+              <div className="pos-payment-summary-grand-total">
+                <span>Total</span>
+                <strong>{formatPrice(orderTotal)}</strong>
               </div>
 
-              <div className="pos-payment-receipt-divider" />
-
-              <div className="pos-payment-receipt-totals">
-                <div>
-                  <span>Subtotal</span>
-                  <strong>{formatPrice(subtotal)}</strong>
-                </div>
-
-                {discount > 0 && (
+              {Number(order.paidAmount || 0) > 0 && (
+                <>
                   <div>
-                    <span>Discount</span>
-                    <strong>- {formatPrice(discount)}</strong>
+                    <span>Previously Paid</span>
+                    <strong>{formatPrice(order.paidAmount)}</strong>
                   </div>
-                )}
 
-                <div className="pos-payment-receipt-grand-total">
-                  <span>Total</span>
-                  <strong>{formatPrice(orderTotal)}</strong>
-                </div>
-
-                {Number(order.paidAmount || 0) > 0 && (
-                  <>
-                    <div>
-                      <span>Previously Paid</span>
-                      <strong>{formatPrice(order.paidAmount)}</strong>
-                    </div>
-
-                    <div>
-                      <span>Remaining Balance</span>
-                      <strong>{formatPrice(order.balanceDue)}</strong>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              <div className="pos-payment-receipt-footer">
-                <span>Thank you for dining with us!</span>
-                <small>PLEASE KEEP THIS RECEIPT</small>
-              </div>
+                  <div className="pos-payment-summary-balance">
+                    <span>Remaining Balance</span>
+                    <strong>{formatPrice(order.balanceDue)}</strong>
+                  </div>
+                </>
+              )}
             </div>
           </section>
 
           <section className="pos-payment-form-column">
-            <div className="pos-payment-column-heading pos-payment-who-heading">
-              <div>
-                <h3>Who is Paying?</h3>
-                <p>
-                  Add a guest if each person pays for their own items.
-                </p>
-              </div>
-
+            {canUseSplitPayment && (
               <button
                 type="button"
-                className="pos-payment-add-guest"
-                onClick={addGuest}
-                disabled={!canAddGuest || paymentSubmitting}
+                className={`pos-payment-split-toggle ${
+                  showSplitPayment ? "active" : ""
+                }`}
+                onClick={() =>
+                  setShowSplitPayment((current) => !current)
+                }
+                aria-expanded={showSplitPayment}
+                disabled={paymentSubmitting}
               >
-                <Plus size={15} />
-                Add Guest
-              </button>
-            </div>
+                <span className="pos-payment-split-toggle-label">
+                  <Users size={16} />
+                  {showSplitPayment
+                    ? "Hide split payment"
+                    : guests.length > 1
+                      ? `Manage split payment · ${guests.length} guests`
+                      : "Split payment"}
+                </span>
 
-            {guests.length > 1 && (
-              <div className="pos-payment-guest-tabs">
-                {guests.map((guest, index) => (
+                {showSplitPayment ? (
+                  <ChevronUp size={17} />
+                ) : (
+                  <ChevronDown size={17} />
+                )}
+              </button>
+            )}
+
+            {showSplitPayment && canUseSplitPayment && (
+              <div className="pos-payment-split-panel">
+                <div className="pos-payment-split-heading">
+                  <div>
+                    <h3>Split payment</h3>
+                    <p>Assign items to each guest.</p>
+                  </div>
+
                   <button
                     type="button"
-                    key={guest.id}
-                    className={`pos-payment-guest-tab ${
-                      activeGuestId === guest.id ? "active" : ""
-                    } ${guest.paid ? "paid" : ""}`}
-                    onClick={() => {
-                      if (!paymentSubmitting) {
-                        setActiveGuestId(guest.id);
-                        setPaymentError("");
-                      }
-                    }}
-                    disabled={paymentSubmitting}
+                    className="pos-payment-add-guest"
+                    onClick={addGuest}
+                    disabled={!canAddGuest || paymentSubmitting}
                   >
-                    {`Guest ${index + 1}`}
-                    {guest.paid && <CheckCircle2 size={13} />}
+                    <Plus size={15} />
+                    Add Guest
                   </button>
-                ))}
+                </div>
+
+                {guests.length > 1 && (
+                  <div className="pos-payment-guest-tabs">
+                    {guests.map((guest, index) => (
+                      <button
+                        type="button"
+                        key={guest.id}
+                        className={`pos-payment-guest-tab ${
+                          activeGuestId === guest.id ? "active" : ""
+                        } ${guest.paid ? "paid" : ""}`}
+                        onClick={() => {
+                          if (!paymentSubmitting) {
+                            setActiveGuestId(guest.id);
+                            setPaymentError("");
+                          }
+                        }}
+                        disabled={paymentSubmitting}
+                      >
+                        {`Guest ${index + 1}`}
+                        {guest.paid && <CheckCircle2 size={13} />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="pos-payment-assignment-heading">
+                  <div>
+                    <h4>
+                      Items for{" "}
+                      {`Guest ${
+                        guests.findIndex(
+                          (guest) => guest.id === activeGuestId
+                        ) + 1
+                      }`}
+                    </h4>
+                    <span>
+                      Select the quantities this guest will pay for.
+                    </span>
+                  </div>
+
+                  {activeGuest.paid && (
+                    <span className="pos-payment-paid-label">
+                      <CheckCircle2 size={13} />
+                      Paid
+                    </span>
+                  )}
+                </div>
+
+                <div className="pos-payment-assignment-list">
+                  {items.map((item, index) => {
+                    const key = getItemKey(item, index);
+                    const itemQuantity = getItemQuantity(item);
+                    const assignedQuantity = Number(
+                      activeGuest.allocations[key] || 0
+                    );
+
+                    const assignedToOthers = guests
+                      .filter((guest) => guest.id !== activeGuestId)
+                      .reduce(
+                        (total, guest) =>
+                          total + Number(guest.allocations[key] || 0),
+                        0
+                      );
+
+                    const availableQuantity = Math.max(
+                      0,
+                      itemQuantity -
+                        assignedQuantity -
+                        assignedToOthers
+                    );
+
+                    return (
+                      <div
+                        className="pos-payment-assignment-item"
+                        key={key}
+                      >
+                        <div className="pos-payment-assignment-info">
+                          <strong>{item.name}</strong>
+                          <span>
+                            {formatPrice(getItemUnitTotal(item))} each
+                          </span>
+
+                          {assignedToOthers > 0 && (
+                            <small>
+                              {assignedToOthers} assigned to other guests
+                            </small>
+                          )}
+                        </div>
+
+                        <div className="pos-payment-item-stepper">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              changeAllocation(key, itemQuantity, -1)
+                            }
+                            disabled={
+                              activeGuest.paid ||
+                              paymentSubmitting ||
+                              assignedQuantity <= 0
+                            }
+                            aria-label={`Remove ${item.name}`}
+                          >
+                            <Minus size={13} />
+                          </button>
+
+                          <span>{assignedQuantity}</span>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              changeAllocation(key, itemQuantity, 1)
+                            }
+                            disabled={
+                              activeGuest.paid ||
+                              paymentSubmitting ||
+                              availableQuantity <= 0
+                            }
+                            aria-label={`Add ${item.name}`}
+                          >
+                            <Plus size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {guests.length > 1 && remainingItems > 0 && (
+                  <div className="pos-payment-unassigned">
+                    {remainingItems}{" "}
+                    {remainingItems === 1 ? "item" : "items"} still need
+                    to be assigned to a guest.
+                  </div>
+                )}
               </div>
             )}
 
-            <div className="pos-payment-guest-assignment">
-              <div className="pos-payment-assignment-heading">
-                <div>
-                  <h4>
-                    Items for{" "}
-                    {`Guest ${
-                      guests.findIndex(
-                        (guest) => guest.id === activeGuestId
-                      ) + 1
-                    }`}
-                  </h4>
-                  <span>
-                    {order.paymentStatus === "partially_paid"
-                      ? "Collect the remaining unpaid balance."
-                      : "Select the quantities this guest will pay for."}
-                  </span>
-                </div>
-
-                {activeGuest.paid && (
-                  <span className="pos-payment-paid-label">
-                    <CheckCircle2 size={13} />
-                    Paid
-                  </span>
-                )}
+            <div className="pos-payment-due">
+              <div>
+                <span>Amount Due</span>
+                <small>
+                  {activeGuest.method === "Cash"
+                    ? "Cash payment"
+                    : "GCash payment"}
+                </small>
               </div>
 
-              <div className="pos-payment-assignment-list">
-                {items.map((item, index) => {
-                  const key = getItemKey(item, index);
-                  const itemQuantity = getItemQuantity(item);
-                  const assignedQuantity = Number(
-                    activeGuest.allocations[key] || 0
-                  );
-
-                  const assignedToOthers = guests
-                    .filter((guest) => guest.id !== activeGuestId)
-                    .reduce(
-                      (total, guest) =>
-                        total + Number(guest.allocations[key] || 0),
-                      0
-                    );
-
-                  const availableQuantity = Math.max(
-                    0,
-                    itemQuantity -
-                      assignedQuantity -
-                      assignedToOthers
-                  );
-
-                  return (
-                    <div
-                      className="pos-payment-assignment-item"
-                      key={key}
-                    >
-                      <div className="pos-payment-assignment-info">
-                        <strong>{item.name}</strong>
-                        <span>
-                          {formatPrice(getItemUnitTotal(item))} each
-                        </span>
-
-                        {assignedToOthers > 0 && (
-                          <small>
-                            {assignedToOthers} assigned to other guests
-                          </small>
-                        )}
-                      </div>
-
-                      <div className="pos-payment-item-stepper">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            changeAllocation(key, itemQuantity, -1)
-                          }
-                          disabled={
-                            activeGuest.paid ||
-                            paymentSubmitting ||
-                            order.paymentStatus === "partially_paid" ||
-                            assignedQuantity <= 0
-                          }
-                          aria-label={`Remove ${item.name}`}
-                        >
-                          <Minus size={13} />
-                        </button>
-
-                        <span>{assignedQuantity}</span>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            changeAllocation(key, itemQuantity, 1)
-                          }
-                          disabled={
-                            activeGuest.paid ||
-                            paymentSubmitting ||
-                            order.paymentStatus === "partially_paid" ||
-                            availableQuantity <= 0
-                          }
-                          aria-label={`Add ${item.name}`}
-                        >
-                          <Plus size={13} />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {guests.length > 1 && remainingItems > 0 && (
-                <div className="pos-payment-unassigned">
-                  {remainingItems}{" "}
-                  {remainingItems === 1 ? "item" : "items"} still need
-                  to be assigned to a guest.
-                </div>
-              )}
+              <strong>{formatPrice(activeAmountDue)}</strong>
             </div>
 
             <div className="pos-payment-method-section">
@@ -742,8 +769,14 @@ const PaymentModal = ({
                   onClick={() => updateActiveGuest("method", "Cash")}
                   disabled={activeGuest.paid || paymentSubmitting}
                 >
-                  <Banknote size={17} />
-                  Cash
+                  <Banknote size={18} />
+                  <span>Cash</span>
+                  {activeGuest.method === "Cash" && (
+                    <CheckCircle2
+                      size={16}
+                      className="pos-payment-method-check"
+                    />
+                  )}
                 </button>
 
                 <button
@@ -754,23 +787,16 @@ const PaymentModal = ({
                   onClick={() => updateActiveGuest("method", "GCash")}
                   disabled={activeGuest.paid || paymentSubmitting}
                 >
-                  <Wallet size={17} />
-                  GCash
+                  <Wallet size={18} />
+                  <span>GCash</span>
+                  {activeGuest.method === "GCash" && (
+                    <CheckCircle2
+                      size={16}
+                      className="pos-payment-method-check"
+                    />
+                  )}
                 </button>
               </div>
-            </div>
-
-            <div className="pos-payment-due">
-              <div>
-                <span>Amount Due</span>
-                <small>
-                  {activeGuest.method === "Cash"
-                    ? "Cash payment"
-                    : "GCash payment"}
-                </small>
-              </div>
-
-              <strong>{formatPrice(activeAmountDue)}</strong>
             </div>
 
             {activeGuest.method === "Cash" ? (
@@ -833,7 +859,7 @@ const PaymentModal = ({
             ) : (
               <div className="pos-payment-gcash-section">
                 <label htmlFor="pos-payment-gcash">
-                  #GCash Reference Number <span>(Optional)</span>
+                  GCash Reference Number <span>(Optional)</span>
                 </label>
 
                 <div className="pos-payment-gcash-input">
@@ -856,13 +882,6 @@ const PaymentModal = ({
                 </p>
               </div>
             )}
-
-            <div className="pos-payment-guest-total">
-              <span>
-                {guests.length > 1 ? "Guest Total" : "Item Total"}
-              </span>
-              <strong>{formatPrice(activeAmountDue)}</strong>
-            </div>
 
             {paymentError && (
               <p className="pos-payment-validation">
