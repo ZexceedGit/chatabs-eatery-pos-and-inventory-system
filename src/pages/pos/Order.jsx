@@ -18,7 +18,8 @@ import {
     ArrowRight,
     ChevronDown,
     CheckCircle2,
-    X
+    X,
+    Pencil
 } from "lucide-react";
 
 const API_BASE_URL =
@@ -329,6 +330,25 @@ const parseDateParts = (value) => {
     };
 };
 
+const getCartExtraIds = (item) => {
+    const ids = Array.isArray(item.extraIds)
+        ? item.extraIds
+        : (item.extras || []).map((extra) => extra.id);
+
+    return ids.map(String).sort();
+};
+
+const hasSameCartConfiguration = (first, second) => {
+    const firstExtraIds = getCartExtraIds(first);
+    const secondExtraIds = getCartExtraIds(second);
+
+    return (
+        String(first.menuItemId) === String(second.menuItemId) &&
+        JSON.stringify(firstExtraIds) === JSON.stringify(secondExtraIds) &&
+        String(first.notes || "").trim() === String(second.notes || "").trim()
+    );
+};
+
 const Order = () => {
     const cartLineCounter = useRef(1);
 
@@ -349,6 +369,7 @@ const Order = () => {
     const [successMessage, setSuccessMessage] = useState("");
 
     const [selectedProduct, setSelectedProduct] = useState(null);
+    const [editingCartItem, setEditingCartItem] = useState(null);
     const [showExtrasModal, setShowExtrasModal] = useState(false);
     const [showTableModal, setShowTableModal] = useState(false);
     const [unavailableModal, setUnavailableModal] = useState(null);
@@ -579,7 +600,7 @@ const Order = () => {
             0
         );
 
-        return total + (item.price + extrasTotal) * item.quantity;
+        return total + (Number(item.price || 0) + extrasTotal) * item.quantity;
     }, 0);
 
     const formatDate = new Intl.DateTimeFormat("en-PH", {
@@ -620,6 +641,7 @@ const Order = () => {
             return;
         }
 
+        setEditingCartItem(null);
         setSelectedProduct({
             ...product,
             image: getImageUrl(product.imagePath)
@@ -628,6 +650,39 @@ const Order = () => {
         setShowExtrasModal(true);
         setError("");
         setSuccessMessage("");
+    };
+
+    const openEditCartItem = (cartItem) => {
+        if (isSubmitting) return;
+
+        const product = products.find(
+            (currentProduct) =>
+                currentProduct.id === String(cartItem.menuItemId)
+        );
+
+        const itemToEdit = product || {
+            id: String(cartItem.menuItemId),
+            name: cartItem.name,
+            categoryName: "Menu Item",
+            price: Number(cartItem.price) || 0,
+            imagePath: cartItem.imagePath || null,
+            extras: cartItem.extras || []
+        };
+
+        setEditingCartItem(cartItem);
+        setSelectedProduct({
+            ...itemToEdit,
+            image: getImageUrl(itemToEdit.imagePath || cartItem.imagePath)
+        });
+
+        setShowExtrasModal(true);
+        setError("");
+    };
+
+    const closeExtrasModal = () => {
+        setShowExtrasModal(false);
+        setSelectedProduct(null);
+        setEditingCartItem(null);
     };
 
     const openTableModal = () => {
@@ -664,34 +719,83 @@ const Order = () => {
         setError("");
     };
 
-    const addCustomizedItem = (customizedItem) => {
-        const lineId =
-            `cart-${Date.now()}-${cartLineCounter.current++}`;
-
+    const addCustomizedItem = (customizedItem, editingLineId = null) => {
         const selectedExtras = (customizedItem.extras || []).map((extra) => ({
             id: String(extra.id),
             name: extra.name,
             price: Number(extra.price) || 0
         }));
 
-        const extraIds = Array.isArray(customizedItem.extraIds)
-            ? customizedItem.extraIds.map(String)
+        const suppliedExtraIds = Array.isArray(customizedItem.extraIds)
+            ? customizedItem.extraIds
             : selectedExtras.map((extra) => extra.id);
 
-        setCart((currentCart) => [
-            ...currentCart,
-            {
-                id: lineId,
-                menuItemId: String(customizedItem.id),
-                name: customizedItem.name,
-                price: Number(customizedItem.price) || 0,
-                imagePath: customizedItem.image || null,
-                quantity: Number(customizedItem.quantity) || 1,
-                extras: selectedExtras,
-                extraIds,
-                notes: customizedItem.notes || ""
+        const extraIds = [...new Set(suppliedExtraIds.map(String))];
+
+        const newLine = {
+            id: editingLineId ||
+                `cart-${Date.now()}-${cartLineCounter.current++}`,
+            menuItemId: String(customizedItem.id ?? customizedItem.menuItemId),
+            name: customizedItem.name,
+            price: Number(customizedItem.price) || 0,
+            imagePath: customizedItem.imagePath || customizedItem.image || null,
+            quantity: Math.max(1, Number(customizedItem.quantity) || 1),
+            extras: selectedExtras,
+            extraIds,
+            notes: String(customizedItem.notes || "").trim()
+        };
+
+        setCart((currentCart) => {
+            if (editingLineId) {
+                const hasOriginalLine = currentCart.some(
+                    (item) => item.id === editingLineId
+                );
+
+                const otherLines = currentCart.filter(
+                    (item) => item.id !== editingLineId
+                );
+
+                const matchingLine = otherLines.find((item) =>
+                    hasSameCartConfiguration(item, newLine)
+                );
+
+                if (matchingLine) {
+                    return otherLines.map((item) =>
+                        item.id === matchingLine.id
+                            ? {
+                                ...item,
+                                quantity: item.quantity + newLine.quantity
+                            }
+                            : item
+                    );
+                }
+
+                if (hasOriginalLine) {
+                    return currentCart.map((item) =>
+                        item.id === editingLineId ? newLine : item
+                    );
+                }
+
+                return [...currentCart, newLine];
             }
-        ]);
+
+            const matchingLine = currentCart.find((item) =>
+                hasSameCartConfiguration(item, newLine)
+            );
+
+            if (matchingLine) {
+                return currentCart.map((item) =>
+                    item.id === matchingLine.id
+                        ? {
+                            ...item,
+                            quantity: item.quantity + newLine.quantity
+                        }
+                        : item
+                );
+            }
+
+            return [...currentCart, newLine];
+        });
 
         setSuccessMessage("");
         setError("");
@@ -843,8 +947,11 @@ const Order = () => {
 
             setCart([]);
             setSelectedTableId("");
+
             setSuccessMessage(
-                `Order ${orderForPayment.orderNumber} was saved successfully and sent to the kitchen queue.`
+                openPaymentAfterSave
+                    ? `Order ${orderForPayment.orderNumber} was saved successfully and sent to the kitchen queue. Payment is still pending.`
+                    : `Order ${orderForPayment.orderNumber} was saved successfully and sent to the kitchen queue.`
             );
 
             if (openPaymentAfterSave) {
@@ -1326,14 +1433,15 @@ const Order = () => {
 
                         <div className="pos-cart-items">
                             {cart.map((item) => {
-                                const extrasTotal = item.extras.reduce(
+                                const extrasTotal = (item.extras || []).reduce(
                                     (sum, extra) =>
                                         sum + Number(extra.price || 0),
                                     0
                                 );
 
                                 const lineTotal =
-                                    (item.price + extrasTotal) * item.quantity;
+                                    (Number(item.price || 0) + extrasTotal) *
+                                    item.quantity;
 
                                 return (
                                     <div className="pos-cart-item" key={item.id}>
@@ -1357,7 +1465,7 @@ const Order = () => {
                                                 </strong>
                                             </div>
 
-                                            {item.extras.length > 0 && (
+                                            {(item.extras || []).length > 0 && (
                                                 <div className="pos-cart-item-extras">
                                                     {item.extras.map((extra) => (
                                                         <span key={extra.id}>
@@ -1402,6 +1510,32 @@ const Order = () => {
                                                         <Plus size={13} />
                                                     </button>
                                                 </div>
+
+                                                <button
+                                                    type="button"
+                                                    className="pos-cart-edit"
+                                                    onClick={() =>
+                                                        openEditCartItem(item)
+                                                    }
+                                                    disabled={isSubmitting}
+                                                    aria-label={`Edit ${item.name}`}
+                                                    title="Edit item"
+                                                    style={{
+                                                        width: "30px",
+                                                        height: "30px",
+                                                        padding: 0,
+                                                        display: "inline-flex",
+                                                        alignItems: "center",
+                                                        justifyContent: "center",
+                                                        border: "1px solid #e5e5e5",
+                                                        borderRadius: "6px",
+                                                        background: "#ffffff",
+                                                        color: "#666666",
+                                                        cursor: "pointer"
+                                                    }}
+                                                >
+                                                    <Pencil size={14} />
+                                                </button>
 
                                                 <button
                                                     type="button"
@@ -1507,16 +1641,14 @@ const Order = () => {
             <ExtrasModal
                 isOpen={showExtrasModal}
                 item={selectedProduct}
+                editItem={editingCartItem}
                 table={
                     orderType === "dine_in"
                         ? selectedTable?.name || "No table selected"
                         : "Takeout"
                 }
                 customer="Walk-in Customer"
-                onClose={() => {
-                    setShowExtrasModal(false);
-                    setSelectedProduct(null);
-                }}
+                onClose={closeExtrasModal}
                 onAddToOrder={addCustomizedItem}
             />
 
