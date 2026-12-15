@@ -1,25 +1,25 @@
-
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import '../../pages-css/Tables.css';
 import POSBar from '../../components/POSBar/POSBar';
-
-import {
-    Table2,
-    ShoppingBag,
-    Bike,
-    Clock3,
-    MapPin,
-    UtensilsCrossed,
-    RefreshCw,
-    ChevronDown,
-    ChevronUp
-} from 'lucide-react';
+import { RefreshCw, Clock3, Check } from 'lucide-react';
 
 const API_BASE_URL =
     import.meta.env.VITE_API_URL ||
     `${window.location.protocol}//${window.location.hostname}:3000`;
 
-const INITIAL_VISIBLE_ORDERS = 2;
+const SERVED_ORDER_STORAGE_KEY = 'chatabs-to-serve-dismissed-orders';
+
+const getStoredServedOrderIds = () => {
+    try {
+        const stored = JSON.parse(
+            window.localStorage.getItem(SERVED_ORDER_STORAGE_KEY) || '[]'
+        );
+
+        return Array.isArray(stored) ? stored.map(String) : [];
+    } catch {
+        return [];
+    }
+};
 
 const formatPrice = (price) => {
     return new Intl.NumberFormat('en-PH', {
@@ -37,12 +37,17 @@ const formatQuantity = (quantity) => {
 };
 
 const formatDateTime = (value) => {
-    if (!value) return 'Time unavailable';
+    if (!value) return 'Unavailable';
 
-    const date = new Date(value);
+    const normalizedValue =
+        typeof value === 'string' && !value.includes('T')
+            ? value.replace(' ', 'T')
+            : value;
+
+    const date = new Date(normalizedValue);
 
     if (Number.isNaN(date.getTime())) {
-        return 'Time unavailable';
+        return 'Unavailable';
     }
 
     return new Intl.DateTimeFormat('en-PH', {
@@ -53,43 +58,163 @@ const formatDateTime = (value) => {
     }).format(date);
 };
 
-const getStatusLabel = (status) => {
+const getOrderStatus = (order) => {
+    return String(order.status || order.orderStatus || order.order_status || '')
+        .toLowerCase();
+};
+
+const isReadyOrder = (order) => getOrderStatus(order) === 'ready';
+
+const getPaymentStatus = (order) => {
+    return String(
+        order.paymentStatus ||
+        order.payment_status ||
+        'unpaid'
+    ).toLowerCase();
+};
+
+const getPaymentLabel = (order) => {
+    const status = getPaymentStatus(order);
+
     const labels = {
-        available: 'Available',
-        occupied: 'Occupied',
-        reserved: 'Reserved',
-        new: 'New',
-        preparing: 'Preparing',
-        ready: 'Ready',
+        paid: 'Paid',
         unpaid: 'Unpaid',
         partially_paid: 'Partially paid',
-        paid: 'Paid',
         refunded: 'Refunded'
     };
 
-    return labels[status] || status;
+    return labels[status] || status.replaceAll('_', ' ');
+};
+
+const getOrderNumber = (order) => {
+    const value =
+        order.orderNumber ||
+        order.order_number ||
+        order.id;
+
+    return value ? `#${value}` : 'Order';
+};
+
+const getOrderTimestamp = (order) => {
+    return (
+        order.readyAt ||
+        order.ready_at ||
+        order.createdAt ||
+        order.created_at ||
+        null
+    );
+};
+
+const getOrderItems = (order) => {
+    return Array.isArray(order.items) ? order.items : [];
+};
+
+const areAllItemsServed = (order) => {
+    const items = getOrderItems(order);
+
+    return (
+        items.length > 0 &&
+        items.every((item) => {
+            const status = String(
+                item.kitchenStatus || item.kitchen_status || ''
+            ).toLowerCase();
+
+            return status === 'served';
+        })
+    );
+};
+
+const getTableLabel = (table) => {
+    const value =
+        table.name ||
+        table.tableName ||
+        table.table_name ||
+        table.number ||
+        '';
+
+    const match = String(value).match(/\d+/);
+
+    if (match) {
+        return `TABLE ${match[0].padStart(2, '0')}`;
+    }
+
+    if (value) {
+        return String(value).toUpperCase();
+    }
+
+    return `TABLE ${String(table.id || '').padStart(2, '0')}`;
+};
+
+const getServiceLabel = (order) => {
+    const type = String(
+        order.type ||
+        order.orderType ||
+        order.order_type ||
+        ''
+    ).toLowerCase();
+
+    return type === 'delivery' ? 'DELIVERY' : 'TAKEOUT';
+};
+
+const getOrderTotal = (order) => {
+    return (
+        order.total ??
+        order.totalAmount ??
+        order.total_amount ??
+        0
+    );
+};
+
+const getReadyOrders = (tables, offsiteOrders) => {
+    const dineInOrders = tables.flatMap((table) => {
+        const tableOrders = Array.isArray(table.orders)
+            ? table.orders
+            : [];
+
+        return tableOrders
+            .filter(isReadyOrder)
+            .map((order) => ({
+                ...order,
+                serviceType: 'dine_in',
+                destination: getTableLabel(table)
+            }));
+    });
+
+    const pickupOrders = offsiteOrders
+        .filter(isReadyOrder)
+        .map((order) => ({
+            ...order,
+            serviceType: getServiceLabel(order).toLowerCase(),
+            destination: getServiceLabel(order)
+        }));
+
+    return [...dineInOrders, ...pickupOrders].sort((a, b) => {
+        const firstDate = new Date(getOrderTimestamp(a) || 0).getTime();
+        const secondDate = new Date(getOrderTimestamp(b) || 0).getTime();
+
+        return (
+            (Number.isNaN(firstDate) ? 0 : firstDate) -
+            (Number.isNaN(secondDate) ? 0 : secondDate)
+        );
+    });
 };
 
 const Tables = () => {
     const [tables, setTables] = useState([]);
     const [offsiteOrders, setOffsiteOrders] = useState([]);
-    const [expandedTables, setExpandedTables] = useState({});
-
-    const [summary, setSummary] = useState({
-        totalTables: 0,
-        availableTables: 0,
-        occupiedTables: 0,
-        reservedTables: 0,
-        activeDineInOrders: 0,
-        activeOffsiteOrders: 0
-    });
-
+    const [servedOrderIds, setServedOrderIds] = useState(
+        () => getStoredServedOrderIds()
+    );
+    const [servingOrderIds, setServingOrderIds] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState('');
+    const [actionError, setActionError] = useState('');
 
-    const loadTables = useCallback(async () => {
-        setLoading(true);
-        setError('');
+    const loadOrders = useCallback(async (silent = false) => {
+        if (!silent) {
+            setRefreshing(true);
+        }
 
         try {
             const response = await fetch(`${API_BASE_URL}/api/tables`, {
@@ -100,446 +225,362 @@ const Tables = () => {
 
             if (!response.ok || payload.success === false) {
                 throw new Error(
-                    payload.message || 'Unable to load restaurant tables.'
+                    payload.message || 'Unable to load ready orders.'
                 );
             }
 
-            const loadedTables = Array.isArray(payload.tables)
-                ? payload.tables
-                : [];
+            setTables(
+                Array.isArray(payload.tables) ? payload.tables : []
+            );
 
-            setTables(loadedTables);
             setOffsiteOrders(
                 Array.isArray(payload.offsiteOrders)
                     ? payload.offsiteOrders
                     : []
             );
 
-            setSummary({
-                totalTables: Number(payload.summary?.totalTables) || 0,
-                availableTables: Number(payload.summary?.availableTables) || 0,
-                occupiedTables: Number(payload.summary?.occupiedTables) || 0,
-                reservedTables: Number(payload.summary?.reservedTables) || 0,
-                activeDineInOrders:
-                    Number(payload.summary?.activeDineInOrders) || 0,
-                activeOffsiteOrders:
-                    Number(payload.summary?.activeOffsiteOrders) || 0
-            });
+            setError('');
         } catch (err) {
-            setError(
-                err.message || 'Unable to connect to the tables service.'
-            );
+            setError(err.message || 'Unable to connect to the orders service.');
         } finally {
             setLoading(false);
+
+            if (!silent) {
+                setRefreshing(false);
+            }
         }
     }, []);
 
     useEffect(() => {
-        loadTables();
-    }, [loadTables]);
+        loadOrders();
 
-    const toggleTableOrders = (tableId) => {
-        setExpandedTables((current) => ({
+        const interval = setInterval(() => {
+            loadOrders(true);
+        }, 5000);
+
+        return () => clearInterval(interval);
+    }, [loadOrders]);
+
+    const handleMarkServed = useCallback(async (order) => {
+        const orderId = String(order.id || '');
+
+        if (!orderId) {
+            setActionError('Unable to identify this order.');
+            return;
+        }
+
+        setActionError('');
+
+        setServingOrderIds((current) => [
             ...current,
-            [tableId]: !current[tableId]
-        }));
-    };
+            orderId
+        ]);
+
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/orders/${encodeURIComponent(orderId)}/kitchen-status`,
+                {
+                    method: 'PATCH',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        action: 'served'
+                    })
+                }
+            );
+
+            const payload = await response.json().catch(() => ({}));
+
+            if (!response.ok || payload.success === false) {
+                throw new Error(
+                    payload.message || 'Unable to mark this order as served.'
+                );
+            }
+
+            const nextServedIds = Array.from(
+                new Set([
+                    ...servedOrderIds,
+                    ...getStoredServedOrderIds(),
+                    orderId
+                ])
+            );
+
+            try {
+                window.localStorage.setItem(
+                    SERVED_ORDER_STORAGE_KEY,
+                    JSON.stringify(nextServedIds)
+                );
+            } catch {
+                // The order remains hidden for the current page session.
+            }
+
+            setServedOrderIds(nextServedIds);
+        } catch (err) {
+            setActionError(
+                err.message || 'Unable to mark this order as served.'
+            );
+        } finally {
+            setServingOrderIds((current) =>
+                current.filter((id) => id !== orderId)
+            );
+        }
+    }, [servedOrderIds]);
+
+    const readyOrders = useMemo(() => {
+        const hiddenIds = new Set([
+            ...servedOrderIds,
+            ...getStoredServedOrderIds()
+        ]);
+
+        return getReadyOrders(tables, offsiteOrders).filter((order) => {
+            const orderId = String(order.id || '');
+
+            return (
+                !hiddenIds.has(orderId) &&
+                !areAllItemsServed(order)
+            );
+        });
+    }, [tables, offsiteOrders, servedOrderIds]);
 
     return (
         <div className="pos-tables-layout">
             <POSBar />
 
             <main className="pos-tables-page">
-                <header className="pos-tables-header">
-                    <div>
-                        <h1>Tables</h1>
-                        <p>Monitor dine-in tables and off-premise orders.</p>
+                <header className="pos-serve-header">
+                    <div className="pos-serve-heading">
+                        <span className="pos-serve-eyebrow">
+                            FRONT OF HOUSE
+                        </span>
+
+                        <h1>To Serve</h1>
+
+                        <p>
+                            Completed kitchen orders waiting to be served.
+                        </p>
                     </div>
 
-                    <div className="pos-tables-header-actions">
-                        <div className="pos-tables-summary">
-                            <span className="pos-tables-summary-dot"></span>
-                            <span>{summary.totalTables} Total Tables</span>
+                    <div className="pos-serve-header-actions">
+                        <div className="pos-serve-order-count">
+                            <strong>{readyOrders.length}</strong>
+
+                            <span>
+                                {readyOrders.length === 1
+                                    ? 'order waiting'
+                                    : 'orders waiting'}
+                            </span>
                         </div>
 
                         <button
                             type="button"
-                            className="pos-tables-refresh"
-                            onClick={loadTables}
-                            disabled={loading}
-                            aria-label="Refresh tables and orders"
+                            className="pos-serve-refresh"
+                            onClick={() => loadOrders()}
+                            disabled={refreshing}
+                            aria-label="Refresh ready orders"
                         >
                             <RefreshCw
                                 size={15}
-                                className={loading ? 'spinning' : ''}
+                                className={refreshing ? 'is-spinning' : ''}
                             />
-                            Refresh
+
+                            <span>Refresh</span>
                         </button>
                     </div>
                 </header>
 
                 {error && (
-                    <div className="pos-tables-error">
+                    <div className="pos-serve-error" role="alert">
                         <span>{error}</span>
 
                         <button
                             type="button"
-                            onClick={loadTables}
-                            disabled={loading}
+                            onClick={() => loadOrders()}
+                            disabled={refreshing}
                         >
-                            Retry
+                            Try again
+                        </button>
+                    </div>
+                )}
+
+                {actionError && (
+                    <div className="pos-serve-error" role="alert">
+                        <span>{actionError}</span>
+
+                        <button
+                            type="button"
+                            onClick={() => setActionError('')}
+                        >
+                            Dismiss
                         </button>
                     </div>
                 )}
 
                 {loading ? (
-                    <div className="pos-tables-loading">
-                        Loading tables and active orders...
+                    <div className="pos-serve-loading">
+                        Loading ready orders...
                     </div>
+                ) : readyOrders.length > 0 ? (
+                    <section className="pos-serve-queue">
+                        <div className="pos-serve-list-header">
+                            <span>DESTINATION</span>
+                            <span>ORDER ITEMS</span>
+                            <span>READY / PAYMENT</span>
+                            <span>TOTAL</span>
+                            <span>ACTION</span>
+                        </div>
+
+                        <div className="pos-serve-list">
+                            {readyOrders.map((order, index) => {
+                                const items = getOrderItems(order);
+                                const timestamp = getOrderTimestamp(order);
+                                const paymentStatus = getPaymentStatus(order);
+                                const orderId = String(order.id || '');
+                                const isServing = servingOrderIds.includes(orderId);
+
+                                return (
+                                    <article
+                                        className="pos-serve-order"
+                                        key={
+                                            order.id ||
+                                            `${order.orderNumber}-${index}`
+                                        }
+                                    >
+                                        <div className="pos-serve-destination">
+                                            <span className="pos-serve-service-type">
+                                                {order.serviceType === 'dine_in'
+                                                    ? 'DINE-IN'
+                                                    : 'OFF-SITE'}
+                                            </span>
+
+                                            <strong className="pos-serve-destination-name">
+                                                {order.destination}
+                                            </strong>
+
+                                            <span className="pos-serve-order-number">
+                                                {getOrderNumber(order)}
+                                            </span>
+                                        </div>
+
+                                        <div className="pos-serve-items">
+                                            {items.length > 0 ? (
+                                                <div className="pos-serve-items-list">
+                                                    {items.map((item, itemIndex) => {
+                                                        const itemName =
+                                                            item.name ||
+                                                            item.itemName ||
+                                                            item.menuItemName ||
+                                                            item.menu_item_name ||
+                                                            item.menuItem?.name ||
+                                                            'Menu item';
+
+                                                        const quantity =
+                                                            item.quantity ??
+                                                            item.qty ??
+                                                            1;
+
+                                                        return (
+                                                            <div
+                                                                className="pos-serve-item"
+                                                                key={
+                                                                    item.id ||
+                                                                    `${order.id}-${itemIndex}`
+                                                                }
+                                                            >
+                                                                <span className="pos-serve-item-quantity">
+                                                                    {formatQuantity(quantity)}×
+                                                                </span>
+
+                                                                <span className="pos-serve-item-name">
+                                                                    {itemName}
+                                                                </span>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            ) : (
+                                                <span className="pos-serve-no-items">
+                                                    No order items available.
+                                                </span>
+                                            )}
+
+                                            {order.notes && (
+                                                <div className="pos-serve-order-note">
+                                                    <span>NOTE</span>
+                                                    <p>{order.notes}</p>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="pos-serve-meta">
+                                            <div className="pos-serve-ready-time">
+                                                <span className="pos-serve-meta-label">
+                                                    READY AT
+                                                </span>
+
+                                                <span className="pos-serve-time-value">
+                                                    <Clock3 size={13} />
+                                                    {formatDateTime(timestamp)}
+                                                </span>
+                                            </div>
+
+                                            <span
+                                                className={`pos-serve-payment ${paymentStatus}`}
+                                            >
+                                                {getPaymentLabel(order)}
+                                            </span>
+                                        </div>
+
+                                        <div className="pos-serve-total">
+                                            <span className="pos-serve-meta-label">
+                                                ORDER TOTAL
+                                            </span>
+
+                                            <strong>
+                                                {formatPrice(getOrderTotal(order))}
+                                            </strong>
+                                        </div>
+
+                                        <div className="pos-serve-action">
+                                            <button
+                                                type="button"
+                                                className="pos-serve-mark-button"
+                                                onClick={() => handleMarkServed(order)}
+                                                disabled={isServing}
+                                                aria-label={`Mark ${getOrderNumber(order)} as served`}
+                                            >
+                                                {isServing ? (
+                                                    <span className="pos-serve-button-spinner" />
+                                                ) : (
+                                                    <Check size={14} />
+                                                )}
+
+                                                <span>
+                                                    {isServing
+                                                        ? 'Saving...'
+                                                        : 'Served'}
+                                                </span>
+                                            </button>
+                                        </div>
+                                    </article>
+                                );
+                            })}
+                        </div>
+                    </section>
                 ) : (
-                    <div className="pos-tables-content">
-                        <section className="pos-tables-section">
-                            <div className="pos-tables-section-header">
-                                <div>
-                                    <h2>Dine-In Tables</h2>
-                                    <p>Monitor table occupancy and active orders.</p>
-                                </div>
+                    <section className="pos-serve-empty">
+                        <div className="pos-serve-empty-mark">
+                            <span />
+                        </div>
 
-                                <span className="pos-tables-section-count">
-                                    {summary.totalTables} Tables
-                                </span>
-                            </div>
+                        <h2>All caught up</h2>
 
-                            <div className="pos-tables-overview">
-                                <div>
-                                    <span className="pos-overview-dot available"></span>
-                                    <span>Available</span>
-                                    <strong>{summary.availableTables}</strong>
-                                </div>
-
-                                <div>
-                                    <span className="pos-overview-dot occupied"></span>
-                                    <span>Occupied</span>
-                                    <strong>{summary.occupiedTables}</strong>
-                                </div>
-
-                                <div>
-                                    <span className="pos-overview-dot reserved"></span>
-                                    <span>Reserved</span>
-                                    <strong>{summary.reservedTables}</strong>
-                                </div>
-                            </div>
-
-                            {tables.length > 0 ? (
-                                <div className="pos-tables-grid">
-                                    {tables.map((table) => {
-                                        const isExpanded =
-                                            Boolean(expandedTables[table.id]);
-
-                                        const visibleOrders = isExpanded
-                                            ? table.orders
-                                            : table.orders.slice(
-                                                0,
-                                                INITIAL_VISIBLE_ORDERS
-                                            );
-
-                                        const hasMoreOrders =
-                                            table.orders.length >
-                                            INITIAL_VISIBLE_ORDERS;
-
-                                        return (
-                                            <article
-                                                className={`pos-table-card ${table.status}`}
-                                                key={table.id}
-                                            >
-                                                <div className="pos-table-card-header">
-                                                    <div className="pos-table-info">
-                                                        <div className="pos-table-icon">
-                                                            <Table2
-                                                                size={23}
-                                                                strokeWidth={1.7}
-                                                            />
-                                                        </div>
-
-                                                        <div>
-                                                            <h3>{table.name}</h3>
-                                                            <p>{table.seats}</p>
-                                                        </div>
-                                                    </div>
-
-                                                    <span
-                                                        className={`pos-table-status ${table.status}`}
-                                                    >
-                                                        {getStatusLabel(table.status)}
-                                                    </span>
-                                                </div>
-
-                                                <div className="pos-table-card-body">
-                                                    {table.orders.length === 0 ? (
-                                                        <div className="pos-table-empty">
-                                                            <span>
-                                                                {table.status === 'reserved'
-                                                                    ? 'Reserved table'
-                                                                    : 'No active orders'}
-                                                            </span>
-                                                        </div>
-                                                    ) : (
-                                                        <div className="pos-table-orders">
-                                                            {visibleOrders.map((order) => (
-                                                                <div
-                                                                    className="pos-table-order"
-                                                                    key={order.id}
-                                                                >
-                                                                    <div className="pos-table-order-header">
-                                                                        <div>
-                                                                            <h4>
-                                                                                Order {order.orderNumber}
-                                                                            </h4>
-
-                                                                            <span className="pos-table-order-time">
-                                                                                <Clock3 size={12} />
-                                                                                {formatDateTime(order.createdAt)}
-                                                                            </span>
-                                                                        </div>
-
-                                                                        <span
-                                                                            className={`pos-order-state ${order.status}`}
-                                                                        >
-                                                                            {getStatusLabel(order.status)}
-                                                                        </span>
-                                                                    </div>
-
-                                                                    <div className="pos-table-order-items">
-                                                                        {order.items.map((item) => (
-                                                                            <div
-                                                                                className="pos-table-order-item"
-                                                                                key={item.id}
-                                                                            >
-                                                                                <span>
-                                                                                    {formatQuantity(item.quantity)} × {item.name}
-                                                                                </span>
-
-                                                                                <span>
-                                                                                    {formatPrice(item.lineTotal)}
-                                                                                </span>
-                                                                            </div>
-                                                                        ))}
-
-                                                                        {order.items.length === 0 && (
-                                                                            <span className="pos-table-no-items">
-                                                                                No active order items.
-                                                                            </span>
-                                                                        )}
-                                                                    </div>
-
-                                                                    {order.notes && (
-                                                                        <p className="pos-table-order-notes">
-                                                                            {order.notes}
-                                                                        </p>
-                                                                    )}
-
-                                                                    <div className="pos-table-order-footer">
-                                                                        <span
-                                                                            className={`pos-payment-state ${order.paymentStatus}`}
-                                                                        >
-                                                                            {getStatusLabel(order.paymentStatus)}
-                                                                        </span>
-
-                                                                        <strong>
-                                                                            Total {formatPrice(order.total)}
-                                                                        </strong>
-                                                                    </div>
-                                                                </div>
-                                                            ))}
-
-                                                            {hasMoreOrders && (
-                                                                <button
-                                                                    type="button"
-                                                                    className="pos-table-see-all"
-                                                                    onClick={() =>
-                                                                        toggleTableOrders(table.id)
-                                                                    }
-                                                                    aria-expanded={isExpanded}
-                                                                    style={{
-                                                                        width: '100%',
-                                                                        minHeight: '36px',
-                                                                        marginTop: '2px',
-                                                                        padding: '0 12px',
-                                                                        border: '1px solid #e5e5e5',
-                                                                        borderRadius: '7px',
-                                                                        background: '#ffffff',
-                                                                        color: '#666666',
-                                                                        display: 'flex',
-                                                                        alignItems: 'center',
-                                                                        justifyContent: 'center',
-                                                                        gap: '7px',
-                                                                        fontFamily: 'inherit',
-                                                                        fontSize: '11px',
-                                                                        fontWeight: 600,
-                                                                        cursor: 'pointer'
-                                                                    }}
-                                                                >
-                                                                    {isExpanded ? (
-                                                                        <>
-                                                                            Show less
-                                                                            <ChevronUp size={14} />
-                                                                        </>
-                                                                    ) : (
-                                                                        <>
-                                                                            See all {table.orders.length} orders
-                                                                            <ChevronDown size={14} />
-                                                                        </>
-                                                                    )}
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </article>
-                                        );
-                                    })}
-                                </div>
-                            ) : (
-                                <div className="pos-tables-empty-state">
-                                    <Table2 size={30} />
-                                    <strong>No restaurant tables configured</strong>
-                                    <span>
-                                        Add your restaurant tables to the database to
-                                        display them here.
-                                    </span>
-                                </div>
-                            )}
-                        </section>
-
-                        <section className="pos-offsite-section">
-                            <div className="pos-offsite-header">
-                                <div>
-                                    <h2>Takeout & Delivery</h2>
-                                    <p>Active orders placed for pickup and delivery.</p>
-                                </div>
-
-                                <span className="pos-offsite-count">
-                                    {offsiteOrders.length} Orders
-                                </span>
-                            </div>
-
-                            {offsiteOrders.length > 0 ? (
-                                <div className="pos-offsite-grid">
-                                    {offsiteOrders.map((order) => {
-                                        const isDelivery = order.type === 'delivery';
-
-                                        return (
-                                            <article
-                                                className="pos-offsite-card"
-                                                key={order.id}
-                                            >
-                                                <div className="pos-offsite-card-header">
-                                                    <div className="pos-offsite-customer">
-                                                        <div className="pos-offsite-avatar">
-                                                            {isDelivery ? (
-                                                                <Bike size={21} />
-                                                            ) : (
-                                                                <ShoppingBag size={21} />
-                                                            )}
-                                                        </div>
-
-                                                        <div>
-                                                            <h3>
-                                                                {isDelivery
-                                                                    ? 'Delivery Order'
-                                                                    : 'Takeout Order'}
-                                                            </h3>
-                                                            <p>{order.orderNumber}</p>
-                                                        </div>
-                                                    </div>
-
-                                                    <span
-                                                        className={`pos-offsite-type ${
-                                                            isDelivery ? 'delivery' : 'takeout'
-                                                        }`}
-                                                    >
-                                                        {isDelivery ? (
-                                                            <Bike size={13} />
-                                                        ) : (
-                                                            <ShoppingBag size={13} />
-                                                        )}
-
-                                                        {isDelivery ? 'Delivery' : 'Takeout'}
-                                                    </span>
-                                                </div>
-
-                                                <div className="pos-offsite-details">
-                                                    <div className="pos-offsite-detail">
-                                                        {isDelivery ? (
-                                                            <MapPin size={14} />
-                                                        ) : (
-                                                            <ShoppingBag size={14} />
-                                                        )}
-
-                                                        <span>
-                                                            {order.notes ||
-                                                                (isDelivery
-                                                                    ? 'No delivery notes'
-                                                                    : 'Pickup at counter')}
-                                                        </span>
-                                                    </div>
-
-                                                    <div className="pos-offsite-detail">
-                                                        <Clock3 size={14} />
-                                                        <span>
-                                                            {formatDateTime(order.createdAt)}
-                                                        </span>
-                                                    </div>
-                                                </div>
-
-                                                <div className="pos-offsite-divider"></div>
-
-                                                <div className="pos-offsite-items">
-                                                    {order.items.map((item) => (
-                                                        <div
-                                                            className="pos-offsite-item"
-                                                            key={item.id}
-                                                        >
-                                                            <span>
-                                                                {formatQuantity(item.quantity)} × {item.name}
-                                                            </span>
-
-                                                            <span>
-                                                                {formatPrice(item.lineTotal)}
-                                                            </span>
-                                                        </div>
-                                                    ))}
-
-                                                    {order.items.length === 0 && (
-                                                        <span className="pos-table-no-items">
-                                                            No active order items.
-                                                        </span>
-                                                    )}
-                                                </div>
-
-                                                <div className="pos-offsite-footer">
-                                                    <span
-                                                        className={`pos-payment-state ${order.paymentStatus}`}
-                                                    >
-                                                        {getStatusLabel(order.paymentStatus)}
-                                                    </span>
-
-                                                    <strong>
-                                                        Total {formatPrice(order.total)}
-                                                    </strong>
-                                                </div>
-                                            </article>
-                                        );
-                                    })}
-                                </div>
-                            ) : (
-                                <div className="pos-offsite-empty">
-                                    <UtensilsCrossed size={25} />
-                                    <span>No active takeout or delivery orders.</span>
-                                </div>
-                            )}
-                        </section>
-                    </div>
+                        <p>
+                            There are no completed orders waiting to be served.
+                            New ready orders will appear here automatically.
+                        </p>
+                    </section>
                 )}
             </main>
         </div>

@@ -4,12 +4,7 @@ import Login from "./pages/auth/Login";
 import CashierPin from "./pages/auth/CashierPin";
 
 import Landing from "./pages/public/Landing";
-import MenuPage from "./pages/public/Menu";
-import GalleryExpanded from "./pages/public/GalleryExpanded";
 import ReviewForm from "./pages/public/ReviewForm";
-import StoryExpanded from "./pages/public/StoryExpanded";
-import ArticlesExpanded from "./pages/public/ArticlesExpanded";
-import FeatureArticle from "./pages/public/FeatureArticle";
 
 import Dashboard from "./pages/inventory/Dashboard";
 import Stocks from "./pages/inventory/Stocks";
@@ -18,6 +13,7 @@ import MarketList from "./pages/inventory/MarketList";
 import Content from "./pages/inventory/Content";
 import CustomerReviewsManagement from "./pages/inventory/CustomerReviewsManagement";
 import ActivityLog from "./pages/inventory/ActivityLog";
+import AccountSettings from "./pages/inventory/AccountSettings";
 
 import Order from "./pages/pos/Order";
 import Tables from "./pages/pos/Table";
@@ -34,14 +30,7 @@ const normalizePath = (path) => {
 
 const publicPages = {
     "/": Landing,
-    "/menu": MenuPage,
-    "/gallery": GalleryExpanded,
-    "/review": ReviewForm,
-    "/story": StoryExpanded,
-    "/articles": ArticlesExpanded,
-    "/features/friendly-ambiance": FeatureArticle,
-    "/features/celebrations": FeatureArticle,
-    "/features/food": FeatureArticle
+    "/review": ReviewForm
 };
 
 const inventoryPages = {
@@ -51,7 +40,8 @@ const inventoryPages = {
     "/inventory/market-list": MarketList,
     "/inventory/content": Content,
     "/inventory/reviews": CustomerReviewsManagement,
-    "/inventory/activity-log": ActivityLog
+    "/inventory/activity-log": ActivityLog,
+    "/inventory/account-settings": AccountSettings
 };
 
 const cashierPages = {
@@ -71,9 +61,7 @@ const App = () => {
 
     useEffect(() => {
         const handlePopState = () => {
-            setCurrentPath(
-                normalizePath(window.location.pathname)
-            );
+            setCurrentPath(normalizePath(window.location.pathname));
         };
 
         window.addEventListener("popstate", handlePopState);
@@ -87,21 +75,11 @@ const App = () => {
         let isMounted = true;
 
         const checkSession = async () => {
-            const path = normalizePath(window.location.pathname);
-
-            if (publicPages[path]) {
-                setAuthStatus("public");
-                return;
-            }
-
             try {
-                const response = await fetch(
-                    `${API_BASE_URL}/api/auth/me`,
-                    {
-                        method: "GET",
-                        credentials: "include"
-                    }
-                );
+                const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
+                    method: "GET",
+                    credentials: "include"
+                });
 
                 if (!response.ok) {
                     if (isMounted) {
@@ -114,23 +92,21 @@ const App = () => {
 
                 const data = await response.json();
                 const authenticatedUser = data.user;
+                const path = normalizePath(window.location.pathname);
 
                 if (
                     !authenticatedUser ||
-                    !["owner", "admin", "cashier"].includes(
-                        authenticatedUser.role
-                    )
+                    !["owner", "admin", "cashier"].includes(authenticatedUser.role)
                 ) {
                     throw new Error("Invalid account role.");
                 }
 
                 let targetPath = path;
 
-                if (authenticatedUser.role === "cashier") {
-                    if (
-                        path === "/cashier" ||
-                        !cashierPages[path]
-                    ) {
+                if (publicPages[path]) {
+                    targetPath = path;
+                } else if (authenticatedUser.role === "cashier") {
+                    if (path === "/cashier" || !cashierPages[path]) {
                         targetPath = "/cashier/orders";
                     }
                 } else if (
@@ -142,11 +118,7 @@ const App = () => {
                 }
 
                 if (targetPath !== path) {
-                    window.history.replaceState(
-                        {},
-                        "",
-                        targetPath
-                    );
+                    window.history.replaceState({}, "", targetPath);
                 }
 
                 if (isMounted) {
@@ -155,10 +127,7 @@ const App = () => {
                     setAuthStatus("authenticated");
                 }
             } catch (error) {
-                console.error(
-                    "Session verification failed:",
-                    error
-                );
+                console.error("Session verification failed:", error);
 
                 if (isMounted) {
                     setUser(null);
@@ -182,12 +151,7 @@ const App = () => {
                 ? "/cashier/orders"
                 : "/inventory/dashboard";
 
-        window.history.replaceState(
-            {},
-            "",
-            targetPath
-        );
-
+        window.history.replaceState({}, "", targetPath);
         setCurrentPath(targetPath);
         setAuthStatus("authenticated");
     };
@@ -208,16 +172,12 @@ const App = () => {
             currentPath.startsWith("/cashier/")
         ) {
             return (
-                <CashierPin
-                    onLoginSuccess={handleLoginSuccess}
-                />
+                <CashierPin onLoginSuccess={handleLoginSuccess} />
             );
         }
 
         return (
-            <Login
-                onLoginSuccess={handleLoginSuccess}
-            />
+            <Login onLoginSuccess={handleLoginSuccess} />
         );
     }
 
@@ -229,22 +189,19 @@ const App = () => {
             return <PageComponent />;
         }
 
-        if (
-            user?.role === "owner" ||
-            user?.role === "admin"
-        ) {
+        if (user?.role === "owner" || user?.role === "admin") {
             const PageComponent =
                 inventoryPages[currentPath] || Dashboard;
+
+            if (currentPath === "/inventory/account-settings") {
+                return <PageComponent user={user} />;
+            }
 
             return <PageComponent />;
         }
     }
 
-    return (
-        <div>
-            Unable to determine your account access.
-        </div>
-    );
+    return <div>Unable to determine your account access.</div>;
 };
 
 export default App;

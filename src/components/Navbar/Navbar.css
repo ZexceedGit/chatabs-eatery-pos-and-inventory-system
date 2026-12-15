@@ -1,83 +1,89 @@
-nav {
-    display:grid;
+.public-navbar {
+    display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    padding:20px 60px;
-    max-width:95%;
-    margin:0 auto;
+    padding: 20px 60px;
+    max-width: 95%;
+    margin: 0 auto;
 }
-nav .nav-left, nav .nav-right {
-    display:flex;
+
+.public-navbar .nav-left,
+.public-navbar .nav-right {
+    display: flex;
     align-items: center;
-    gap:40px;
+    gap: 40px;
 }
-nav .nav-left {
+
+.public-navbar .nav-left {
     justify-content: flex-start;
 }
-nav .nav-right {
+
+.public-navbar .nav-right {
     justify-content: flex-end;
 }
-nav a {
-    font-size:17px;
-    font-weight:500;
-    white-space:nowrap;
+
+.public-navbar a {
+    font-size: 17px;
+    font-weight: 500;
+    white-space: nowrap;
 }
-nav .name-logo {
-    font-size:28px;
-    font-weight:500;
+
+.public-navbar .name-logo {
+    font-size: 28px;
+    font-weight: 500;
     font-family: var(--secondary-font);
     text-align: center;
 }
-nav .menu-toggle {
-    display:none;
-    border:none;
-    background:none;
-    font-size:26px;
-    cursor:pointer;
+
+.public-navbar .menu-toggle {
+    display: none;
+    border: none;
+    background: none;
+    font-size: 26px;
+    cursor: pointer;
 }
 
 @media (max-width: 990px) {
-    nav {
+    .public-navbar {
         padding: 20px 5%;
     }
 
-    nav .nav-left,
-    nav .nav-right {
+    .public-navbar .nav-left,
+    .public-navbar .nav-right {
         gap: 18px;
     }
 
-    nav a {
+    .public-navbar a {
         font-size: 14px;
     }
 
-    nav .name-logo {
+    .public-navbar .name-logo {
         font-size: 25px;
     }
 }
 
-/* MOBILE */
 @media (max-width: 700px) {
-    nav {
+    .public-navbar {
         grid-template-columns: 1fr auto;
         padding: 18px 6%;
     }
 
-    nav .name-logo {
+    .public-navbar .name-logo {
         grid-column: 1;
         grid-row: 1;
         text-align: left;
         font-size: 27px;
     }
 
-    nav .menu-toggle {
+    .public-navbar .menu-toggle {
         display: block;
         grid-column: 2;
         grid-row: 1;
         justify-self: end;
     }
 
-    nav .nav-left,
-    nav .nav-right {
+    .public-navbar .nav-left,
+    .public-navbar .nav-right {
         display: none;
         grid-column: 1 / -1;
         flex-direction: column;
@@ -86,17 +92,17 @@ nav .menu-toggle {
         width: 100%;
     }
 
-    nav .nav-left.active {
+    .public-navbar .nav-left.active {
         display: flex;
         padding-top: 20px;
     }
 
-    nav .nav-right.active {
+    .public-navbar .nav-right.active {
         display: flex;
     }
 
-    nav .nav-left a,
-    nav .nav-right a {
+    .public-navbar .nav-left a,
+    .public-navbar .nav-right a {
         width: 100%;
         box-sizing: border-box;
         padding: 14px 0;
@@ -105,17 +111,16 @@ nav .menu-toggle {
     }
 }
 
-/* SMALL MOBILE */
 @media (max-width: 380px) {
-    nav {
+    .public-navbar {
         padding: 16px 5%;
     }
 
-    nav .name-logo {
+    .public-navbar .name-logo {
         font-size: 24px;
     }
 
-    nav .menu-toggle {
+    .public-navbar .menu-toggle {
         font-size: 24px;
     }
 }

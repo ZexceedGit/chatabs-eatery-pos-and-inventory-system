@@ -3,7 +3,7 @@ import {
     X,
     Minus,
     Plus,
-    Image as ImageIcon,
+    Image as ImageIcon
 } from "lucide-react";
 import "./ExtrasModal.css";
 
@@ -17,14 +17,15 @@ const defaultItem = {
     price: 99,
     image:
         "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85",
-    extras: [],
+    extras: []
 };
 
 const ExtrasModal = ({
     isOpen,
     item = defaultItem,
+    editItem = null,
     onClose,
-    onAddToOrder,
+    onAddToOrder
 }) => {
     const [internalOpen, setInternalOpen] = useState(true);
     const [quantity, setQuantity] = useState(1);
@@ -32,17 +33,40 @@ const ExtrasModal = ({
     const [imageError, setImageError] = useState(false);
 
     const visible = isOpen ?? internalOpen;
+    const isEditing = Boolean(editItem);
 
-    const availableExtras = Array.isArray(item?.extras)
-        ? item.extras.filter(
-            (extra) =>
-                extra &&
-                extra.id !== undefined &&
-                extra.id !== null &&
-                extra.isActive !== false &&
-                extra.isActive !== 0
-        )
-        : [];
+    const existingExtraIds = new Set(
+        (editItem?.extras || []).map((extra) => String(extra.id))
+    );
+
+    const extraMap = new Map();
+
+    (Array.isArray(item?.extras) ? item.extras : []).forEach((extra) => {
+        if (extra?.id !== undefined && extra?.id !== null) {
+            extraMap.set(String(extra.id), extra);
+        }
+    });
+
+    (editItem?.extras || []).forEach((extra) => {
+        if (
+            extra?.id !== undefined &&
+            extra?.id !== null &&
+            !extraMap.has(String(extra.id))
+        ) {
+            extraMap.set(String(extra.id), extra);
+        }
+    });
+
+    const availableExtras = [...extraMap.values()].filter((extra) => {
+        const extraId = String(extra.id);
+        const isActive =
+            extra.isActive !== false &&
+            extra.isActive !== 0 &&
+            extra.is_active !== false &&
+            extra.is_active !== 0;
+
+        return isActive || existingExtraIds.has(extraId);
+    });
 
     const unitPrice = Number(item?.price || 0);
 
@@ -68,19 +92,48 @@ const ExtrasModal = ({
                 "Menu Item";
 
     useEffect(() => {
-        if (visible) {
-            setQuantity(1);
+        if (!visible) return;
+
+        setQuantity(
+            isEditing
+                ? Math.max(1, Number(editItem?.quantity) || 1)
+                : 1
+        );
+
+        if (isEditing) {
+            const initialExtras = (editItem?.extras || []).map((extra) => {
+                const currentExtra = availableExtras.find(
+                    (availableExtra) =>
+                        String(availableExtra.id) === String(extra.id)
+                );
+
+                return {
+                    id: String(extra.id),
+                    name: currentExtra?.name || extra.name,
+                    price: Number(
+                        currentExtra?.price ?? extra.price ?? 0
+                    )
+                };
+            });
+
+            setSelectedExtras(initialExtras);
+        } else {
             setSelectedExtras([]);
-            setImageError(false);
         }
-    }, [visible, item?.id, item?.name]);
+
+        setImageError(false);
+    }, [visible, item?.id, editItem?.id]);
 
     useEffect(() => {
         if (!visible) return;
 
         const handleKeyDown = (event) => {
             if (event.key === "Escape") {
-                handleClose();
+                if (onClose) {
+                    onClose();
+                } else {
+                    setInternalOpen(false);
+                }
             }
         };
 
@@ -89,7 +142,7 @@ const ExtrasModal = ({
         return () => {
             window.removeEventListener("keydown", handleKeyDown);
         };
-    }, [visible]);
+    }, [visible, onClose]);
 
     if (!visible || !item) return null;
 
@@ -120,8 +173,8 @@ const ExtrasModal = ({
                 {
                     id: extraId,
                     name: extra.name,
-                    price: Number(extra.price || 0),
-                },
+                    price: Number(extra.price || 0)
+                }
             ];
         });
     };
@@ -131,18 +184,18 @@ const ExtrasModal = ({
             ...item,
             quantity,
             extras: selectedExtras.map((extra) => ({
-                id: extra.id,
+                id: String(extra.id),
                 name: extra.name,
-                price: Number(extra.price || 0),
+                price: Number(extra.price || 0)
             })),
             extraIds: selectedExtras.map((extra) =>
                 String(extra.id)
             ),
-            notes: "",
-            subtotal: total,
+            notes: editItem?.notes || "",
+            subtotal: total
         };
 
-        onAddToOrder?.(customizedItem);
+        onAddToOrder?.(customizedItem, editItem?.id || null);
         handleClose();
     };
 
@@ -193,15 +246,21 @@ const ExtrasModal = ({
                     <header className="extras-modal-header">
                         <div>
                             <span className="extras-modal-eyebrow">
-                                CUSTOMIZE YOUR ORDER
+                                {isEditing
+                                    ? "EDIT ORDER ITEM"
+                                    : "CUSTOMIZE YOUR ORDER"}
                             </span>
 
                             <h2 id="extras-modal-title">
-                                Choose Your Extras
+                                {isEditing
+                                    ? "Edit Item Extras"
+                                    : "Choose Your Extras"}
                             </h2>
 
                             <p>
-                                Select any additions you'd like.
+                                {isEditing
+                                    ? "Update the selected extras or quantity."
+                                    : "Select any additions you'd like."}
                             </p>
                         </div>
 
@@ -314,7 +373,7 @@ const ExtrasModal = ({
                                 className="extras-modal-add"
                                 onClick={handleAddToOrder}
                             >
-                                Add to Order
+                                {isEditing ? "Save Changes" : "Add to Order"}
                                 <Plus size={16} />
                             </button>
                         </div>

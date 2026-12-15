@@ -26,6 +26,7 @@ const pageRoutes = {
   Articles: "/inventory/content",
   Reviews: "/inventory/reviews",
   "Activity Log": "/inventory/activity-log",
+  "Account Settings": "/inventory/account-settings",
 };
 
 const inventoryItems = [
@@ -129,6 +130,13 @@ const InventoryBar = ({
     }
   };
 
+  const handleAccountKeyDown = (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      handleNavigation("Account Settings");
+    }
+  };
+
   const handleLogout = async () => {
     setMenuOpen(false);
 
@@ -168,7 +176,11 @@ const InventoryBar = ({
       );
     });
 
-  const displayName = currentUser?.fullName || "Loading account";
+  const displayName =
+    currentUser?.fullName ||
+    currentUser?.username ||
+    "Loading account";
+
   const displayRole = getRoleLabel(currentUser?.role);
 
   return (
@@ -227,9 +239,21 @@ const InventoryBar = ({
         </nav>
 
         <div className="inventory-bar-bottom">
-          <div className="inventory-bar-user">
+          <div
+            className="inventory-bar-user"
+            role="button"
+            tabIndex={0}
+            aria-label={`Open account settings for ${displayName}`}
+            aria-current={
+              activePage === "Account Settings" ? "page" : undefined
+            }
+            title="Open account settings"
+            onClick={() => handleNavigation("Account Settings")}
+            onKeyDown={handleAccountKeyDown}
+            style={{ cursor: "pointer" }}
+          >
             <div className="inventory-bar-avatar">
-              {getInitials(currentUser?.fullName)}
+              {getInitials(currentUser?.fullName || currentUser?.username)}
             </div>
 
             <div className="inventory-bar-user-info">

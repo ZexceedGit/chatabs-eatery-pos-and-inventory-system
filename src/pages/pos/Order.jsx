@@ -4,6 +4,8 @@ import POSBar from "../../components/POSBar/POSBar";
 import ExtrasModal from "../../components/ExtrasModal/ExtrasModal";
 import PaymentModal from "../../components/PaymentModal/PaymentModal";
 import SuccessfulPaymentModal from "../../components/SuccessfulPaymentModal/SuccessfulPaymentModal";
+import TableModal from "../../components/TableModal/TableModal";
+import UnavailableModal from "../../components/UnavailableModal/UnavailableModal";
 
 import {
     Search,
@@ -16,7 +18,8 @@ import {
     ArrowRight,
     ChevronDown,
     CheckCircle2,
-    X
+    X,
+    Pencil
 } from "lucide-react";
 
 const API_BASE_URL =
@@ -61,11 +64,63 @@ const getImageUrl = (imagePath) => {
 };
 
 const normalizeTable = (table) => ({
-    id: String(table.id),
-    name: table.name || table.tableNumber,
-    status: table.status,
-    seats: table.seats
+    ...table,
+    id: String(table.id ?? table.tableId ?? table.table_id),
+    name:
+        table.name ??
+        table.tableNumber ??
+        table.table_number ??
+        table.number ??
+        `Table ${table.id}`,
+    status:
+        table.status ??
+        table.tableStatus ??
+        table.table_status ??
+        "available",
+    seats: table.seats ?? table.capacity ?? null
 });
+
+const parseBoolean = (value) => {
+    if (typeof value === "boolean") return value;
+    if (typeof value === "number") return value === 1;
+
+    if (typeof value === "string") {
+        const normalized = value.trim().toLowerCase();
+
+        if (["true", "1", "yes"].includes(normalized)) return true;
+        if (["false", "0", "no"].includes(normalized)) return false;
+    }
+
+    return null;
+};
+
+const isTableSelectable = (table) => {
+    if (!table) return false;
+
+    if (
+        parseBoolean(table.isReserved ?? table.is_reserved) === true ||
+        parseBoolean(table.isActive ?? table.is_active) === false
+    ) {
+        return false;
+    }
+
+    const status = String(
+        table.status ??
+        table.tableStatus ??
+        table.table_status ??
+        ""
+    ).trim().toLowerCase();
+
+    return ![
+        "reserved",
+        "inactive",
+        "unavailable",
+        "disabled",
+        "maintenance",
+        "out_of_service",
+        "out of service"
+    ].includes(status);
+};
 
 const normalizeExtra = (extra) => ({
     id: String(extra.id),
@@ -74,6 +129,183 @@ const normalizeExtra = (extra) => ({
     isActive: toBoolean(extra.isActive ?? extra.is_active ?? true),
     sortOrder: Number(extra.sortOrder ?? extra.sort_order ?? 0)
 });
+
+const getFirstValue = (object, keys) => {
+    for (const key of keys) {
+        const value = object?.[key];
+
+        if (value !== undefined && value !== null && value !== "") {
+            return value;
+        }
+    }
+
+    return null;
+};
+
+const normalizeUnavailableIngredient = (ingredient, index) => {
+    const nestedIngredient =
+        ingredient.ingredient ||
+        ingredient.inventoryItem ||
+        ingredient.inventory_item ||
+        {};
+
+    return {
+        id: String(
+            getFirstValue(ingredient, [
+                "id",
+                "inventoryItemId",
+                "inventory_item_id",
+                "ingredientId",
+                "ingredient_id"
+            ]) ?? index
+        ),
+        name:
+            getFirstValue(ingredient, [
+                "name",
+                "ingredientName",
+                "ingredient_name",
+                "inventoryItemName",
+                "inventory_item_name",
+                "itemName",
+                "item_name"
+            ]) ??
+            getFirstValue(nestedIngredient, ["name"]) ??
+            "Unknown ingredient",
+        currentStock: getFirstValue(ingredient, [
+            "currentStock",
+            "current_stock",
+            "availableStock",
+            "available_stock",
+            "availableQuantity",
+            "available_quantity",
+            "quantityAvailable",
+            "quantity_available"
+        ]),
+        requiredQuantity: getFirstValue(ingredient, [
+            "requiredQuantity",
+            "required_quantity",
+            "quantityRequired",
+            "quantity_required",
+            "amountRequired",
+            "amount_required",
+            "needed"
+        ]),
+        unit:
+            getFirstValue(ingredient, [
+                "unit",
+                "measurementUnit",
+                "measurement_unit"
+            ]) ??
+            getFirstValue(nestedIngredient, ["unit"]) ??
+            "",
+        reason: getFirstValue(ingredient, [
+            "reason",
+            "message",
+            "description"
+        ])
+    };
+};
+
+const getUnavailableIngredients = (source) => {
+    if (!source || typeof source !== "object") {
+        return [];
+    }
+
+    const explicitLists = [
+        source.unavailableIngredients,
+        source.unavailable_ingredients,
+        source.insufficientIngredients,
+        source.insufficient_ingredients,
+        source.missingIngredients,
+        source.missing_ingredients,
+        source.availability?.unavailableIngredients,
+        source.availability?.unavailable_ingredients,
+        source.availability?.insufficientIngredients,
+        source.availability?.insufficient_ingredients,
+        source.details?.unavailableIngredients,
+        source.details?.unavailable_ingredients,
+        source.details?.insufficientIngredients,
+        source.details?.insufficient_ingredients,
+        source.data?.unavailableIngredients,
+        source.data?.unavailable_ingredients,
+        source.data?.insufficientIngredients,
+        source.data?.insufficient_ingredients
+    ];
+
+    const explicitList = explicitLists.find(Array.isArray);
+
+    if (explicitList) {
+        return explicitList.map(normalizeUnavailableIngredient);
+    }
+
+    const ingredientLists = [
+        source.recipe,
+        source.ingredients,
+        source.recipeIngredients,
+        source.recipe_ingredients,
+        source.details?.ingredients,
+        source.data?.ingredients
+    ];
+
+    const ingredientList = ingredientLists.find(Array.isArray);
+
+    if (!ingredientList) {
+        return [];
+    }
+
+    return ingredientList
+        .map(normalizeUnavailableIngredient)
+        .filter((ingredient) => {
+            const currentStock = Number(ingredient.currentStock);
+            const requiredQuantity = Number(ingredient.requiredQuantity);
+
+            return (
+                ingredient.currentStock !== null &&
+                ingredient.requiredQuantity !== null &&
+                Number.isFinite(currentStock) &&
+                Number.isFinite(requiredQuantity) &&
+                currentStock < requiredQuantity
+            );
+        });
+};
+
+const getUnavailableReason = (source) => {
+    return getFirstValue(source, [
+        "unavailableReason",
+        "unavailable_reason",
+        "availabilityReason",
+        "availability_reason",
+        "reason"
+    ]);
+};
+
+const isInventoryUnavailableError = (payload, message) => {
+    const code = String(
+        payload?.code ??
+        payload?.errorCode ??
+        payload?.error_code ??
+        payload?.type ??
+        ""
+    ).toLowerCase();
+
+    const combinedMessage = [
+        message,
+        payload?.reason,
+        typeof payload?.error === "string" ? payload.error : ""
+    ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+    return (
+        code.includes("stock") ||
+        code.includes("ingredient") ||
+        code.includes("inventory") ||
+        /insufficient|not enough|out of stock|stock unavailable|ingredient unavailable|ingredient.*stock|inventory.*stock/.test(
+            combinedMessage
+        )
+    );
+};
 
 const parseDateParts = (value) => {
     const date = value ? new Date(String(value).replace(" ", "T")) : new Date();
@@ -98,6 +330,25 @@ const parseDateParts = (value) => {
     };
 };
 
+const getCartExtraIds = (item) => {
+    const ids = Array.isArray(item.extraIds)
+        ? item.extraIds
+        : (item.extras || []).map((extra) => extra.id);
+
+    return ids.map(String).sort();
+};
+
+const hasSameCartConfiguration = (first, second) => {
+    const firstExtraIds = getCartExtraIds(first);
+    const secondExtraIds = getCartExtraIds(second);
+
+    return (
+        String(first.menuItemId) === String(second.menuItemId) &&
+        JSON.stringify(firstExtraIds) === JSON.stringify(secondExtraIds) &&
+        String(first.notes || "").trim() === String(second.notes || "").trim()
+    );
+};
+
 const Order = () => {
     const cartLineCounter = useRef(1);
 
@@ -118,7 +369,10 @@ const Order = () => {
     const [successMessage, setSuccessMessage] = useState("");
 
     const [selectedProduct, setSelectedProduct] = useState(null);
+    const [editingCartItem, setEditingCartItem] = useState(null);
     const [showExtrasModal, setShowExtrasModal] = useState(false);
+    const [showTableModal, setShowTableModal] = useState(false);
+    const [unavailableModal, setUnavailableModal] = useState(null);
 
     const [paymentOrder, setPaymentOrder] = useState(null);
     const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -228,6 +482,13 @@ const Order = () => {
                     ? item.extras.map(normalizeExtra)
                     : [];
 
+                const unavailableIngredients =
+                    getUnavailableIngredients(item);
+
+                const isAvailable =
+                    toBoolean(availableValue) &&
+                    unavailableIngredients.length === 0;
+
                 return {
                     id: String(item.id),
                     name: item.name,
@@ -239,7 +500,9 @@ const Order = () => {
                     price: Number(item.price) || 0,
                     imagePath: item.imagePath ?? item.image_path ?? null,
                     tag: item.tag ?? null,
-                    isAvailable: toBoolean(availableValue),
+                    isAvailable,
+                    unavailableIngredients,
+                    unavailableReason: getUnavailableReason(item),
                     extras
                 };
             });
@@ -321,8 +584,9 @@ const Order = () => {
         hideUnavailable
     ]);
 
-    const selectableTables = tables.filter(
-        (table) => table.status !== "reserved"
+    const selectedTable = useMemo(
+        () => tables.find((table) => table.id === selectedTableId) || null,
+        [tables, selectedTableId]
     );
 
     const cartCount = cart.reduce(
@@ -336,7 +600,7 @@ const Order = () => {
             0
         );
 
-        return total + (item.price + extrasTotal) * item.quantity;
+        return total + (Number(item.price || 0) + extrasTotal) * item.quantity;
     }, 0);
 
     const formatDate = new Intl.DateTimeFormat("en-PH", {
@@ -346,9 +610,38 @@ const Order = () => {
         year: "numeric"
     }).format(new Date());
 
-    const openExtrasModal = (product) => {
-        if (!product.isAvailable || isSubmitting) return;
+    const openUnavailableModal = (product) => {
+        const ingredients = product.unavailableIngredients || [];
+        const reason = product.unavailableReason || "";
 
+        const ingredientIssue =
+            ingredients.length > 0 ||
+            /ingredient|inventory|stock|insufficient/i.test(reason);
+
+        setUnavailableModal({
+            variant: ingredientIssue ? "ingredient" : "item",
+            resourceName: product.name,
+            message: ingredientIssue
+                ? "This item cannot be prepared because one or more required ingredients are unavailable."
+                : "This menu item is currently unavailable and cannot be added to the order.",
+            reason,
+            unavailableIngredients: ingredients
+        });
+    };
+
+    const closeUnavailableModal = () => {
+        setUnavailableModal(null);
+    };
+
+    const openExtrasModal = (product) => {
+        if (isSubmitting) return;
+
+        if (!product.isAvailable) {
+            openUnavailableModal(product);
+            return;
+        }
+
+        setEditingCartItem(null);
         setSelectedProduct({
             ...product,
             image: getImageUrl(product.imagePath)
@@ -359,34 +652,150 @@ const Order = () => {
         setSuccessMessage("");
     };
 
-    const addCustomizedItem = (customizedItem) => {
-        const lineId =
-            `cart-${Date.now()}-${cartLineCounter.current++}`;
+    const openEditCartItem = (cartItem) => {
+        if (isSubmitting) return;
 
+        const product = products.find(
+            (currentProduct) =>
+                currentProduct.id === String(cartItem.menuItemId)
+        );
+
+        const itemToEdit = product || {
+            id: String(cartItem.menuItemId),
+            name: cartItem.name,
+            categoryName: "Menu Item",
+            price: Number(cartItem.price) || 0,
+            imagePath: cartItem.imagePath || null,
+            extras: cartItem.extras || []
+        };
+
+        setEditingCartItem(cartItem);
+        setSelectedProduct({
+            ...itemToEdit,
+            image: getImageUrl(itemToEdit.imagePath || cartItem.imagePath)
+        });
+
+        setShowExtrasModal(true);
+        setError("");
+    };
+
+    const closeExtrasModal = () => {
+        setShowExtrasModal(false);
+        setSelectedProduct(null);
+        setEditingCartItem(null);
+    };
+
+    const openTableModal = () => {
+        if (isSubmitting) return;
+
+        setShowTableModal(true);
+        setError("");
+    };
+
+    const handleTableConfirm = (table) => {
+        if (!table || !isTableSelectable(table)) {
+            setUnavailableModal({
+                variant: "table",
+                resourceName: table?.name || "Selected table",
+                message: "This table cannot currently be selected. Please choose another table.",
+                reason: "The table may be reserved or inactive.",
+                unavailableIngredients: []
+            });
+
+            refreshTables();
+            return;
+        }
+
+        setSelectedTableId(String(table.id));
+        setError("");
+        setSuccessMessage("");
+    };
+
+    const changeOrderType = (type) => {
+        if (isSubmitting) return;
+
+        setOrderType(type);
+        setShowTableModal(false);
+        setError("");
+    };
+
+    const addCustomizedItem = (customizedItem, editingLineId = null) => {
         const selectedExtras = (customizedItem.extras || []).map((extra) => ({
             id: String(extra.id),
             name: extra.name,
             price: Number(extra.price) || 0
         }));
 
-        const extraIds = Array.isArray(customizedItem.extraIds)
-            ? customizedItem.extraIds.map(String)
+        const suppliedExtraIds = Array.isArray(customizedItem.extraIds)
+            ? customizedItem.extraIds
             : selectedExtras.map((extra) => extra.id);
 
-        setCart((currentCart) => [
-            ...currentCart,
-            {
-                id: lineId,
-                menuItemId: String(customizedItem.id),
-                name: customizedItem.name,
-                price: Number(customizedItem.price) || 0,
-                imagePath: customizedItem.image || null,
-                quantity: Number(customizedItem.quantity) || 1,
-                extras: selectedExtras,
-                extraIds,
-                notes: customizedItem.notes || ""
+        const extraIds = [...new Set(suppliedExtraIds.map(String))];
+
+        const newLine = {
+            id: editingLineId ||
+                `cart-${Date.now()}-${cartLineCounter.current++}`,
+            menuItemId: String(customizedItem.id ?? customizedItem.menuItemId),
+            name: customizedItem.name,
+            price: Number(customizedItem.price) || 0,
+            imagePath: customizedItem.imagePath || customizedItem.image || null,
+            quantity: Math.max(1, Number(customizedItem.quantity) || 1),
+            extras: selectedExtras,
+            extraIds,
+            notes: String(customizedItem.notes || "").trim()
+        };
+
+        setCart((currentCart) => {
+            if (editingLineId) {
+                const hasOriginalLine = currentCart.some(
+                    (item) => item.id === editingLineId
+                );
+
+                const otherLines = currentCart.filter(
+                    (item) => item.id !== editingLineId
+                );
+
+                const matchingLine = otherLines.find((item) =>
+                    hasSameCartConfiguration(item, newLine)
+                );
+
+                if (matchingLine) {
+                    return otherLines.map((item) =>
+                        item.id === matchingLine.id
+                            ? {
+                                ...item,
+                                quantity: item.quantity + newLine.quantity
+                            }
+                            : item
+                    );
+                }
+
+                if (hasOriginalLine) {
+                    return currentCart.map((item) =>
+                        item.id === editingLineId ? newLine : item
+                    );
+                }
+
+                return [...currentCart, newLine];
             }
-        ]);
+
+            const matchingLine = currentCart.find((item) =>
+                hasSameCartConfiguration(item, newLine)
+            );
+
+            if (matchingLine) {
+                return currentCart.map((item) =>
+                    item.id === matchingLine.id
+                        ? {
+                            ...item,
+                            quantity: item.quantity + newLine.quantity
+                        }
+                        : item
+                );
+            }
+
+            return [...currentCart, newLine];
+        });
 
         setSuccessMessage("");
         setError("");
@@ -434,24 +843,34 @@ const Order = () => {
     const createOrder = async (openPaymentAfterSave = false) => {
         if (isSubmitting || cart.length === 0) return;
 
-        if (
-            orderType === "dine_in" &&
-            !selectableTables.some((table) => table.id === selectedTableId)
-        ) {
+        if (orderType === "dine_in" && !selectedTableId) {
             setError("Please select a table for this dine-in order.");
             setSuccessMessage("");
+            return;
+        }
+
+        if (
+            orderType === "dine_in" &&
+            (!selectedTable || !isTableSelectable(selectedTable))
+        ) {
+            setSelectedTableId("");
+            setUnavailableModal({
+                variant: "table",
+                resourceName: selectedTable?.name || "Selected table",
+                message: "This table can no longer be selected. Please choose another table.",
+                reason: "The table may have been reserved or deactivated.",
+                unavailableIngredients: []
+            });
+            refreshTables();
             return;
         }
 
         setIsSubmitting(true);
         setError("");
         setSuccessMessage("");
+        setUnavailableModal(null);
 
         try {
-            const selectedTable = tables.find(
-                (table) => table.id === selectedTableId
-            );
-
             const response = await fetch(`${API_BASE_URL}/api/orders`, {
                 method: "POST",
                 credentials: "include",
@@ -476,9 +895,12 @@ const Order = () => {
             const payload = await response.json().catch(() => ({}));
 
             if (!response.ok || payload.success === false) {
-                throw new Error(
+                const orderError = new Error(
                     payload.message || "Unable to save the order."
                 );
+
+                orderError.payload = payload;
+                throw orderError;
             }
 
             const savedOrder = payload.order;
@@ -525,8 +947,11 @@ const Order = () => {
 
             setCart([]);
             setSelectedTableId("");
+
             setSuccessMessage(
-                `Order ${orderForPayment.orderNumber} was saved successfully and sent to the kitchen queue.`
+                openPaymentAfterSave
+                    ? `Order ${orderForPayment.orderNumber} was saved successfully and sent to the kitchen queue. Payment is still pending.`
+                    : `Order ${orderForPayment.orderNumber} was saved successfully and sent to the kitchen queue.`
             );
 
             if (openPaymentAfterSave) {
@@ -536,7 +961,62 @@ const Order = () => {
 
             await refreshTables();
         } catch (err) {
-            setError(err.message || "Unable to save the order.");
+            const payload = err.payload || {};
+            const message = err.message || "Unable to save the order.";
+
+            const unavailableIngredients =
+                getUnavailableIngredients(payload);
+
+            if (
+                unavailableIngredients.length > 0 ||
+                isInventoryUnavailableError(payload, message)
+            ) {
+                const resourceName =
+                    getFirstValue(payload, [
+                        "menuItemName",
+                        "menu_item_name",
+                        "itemName",
+                        "item_name",
+                        "productName",
+                        "product_name"
+                    ]) || "Order ingredients";
+
+                setUnavailableModal({
+                    variant: "ingredient",
+                    resourceName,
+                    message: unavailableIngredients.length > 0
+                        ? "The order cannot be completed because there is not enough ingredient stock."
+                        : message,
+                    reason: getUnavailableReason(payload),
+                    unavailableIngredients
+                });
+
+                setError("");
+            } else if (/selected table is reserved|table.*reserved|reserved.*table/i.test(message)) {
+                setSelectedTableId("");
+
+                setUnavailableModal({
+                    variant: "table",
+                    resourceName: selectedTable?.name || "Selected table",
+                    message: "This table is reserved and cannot be assigned to this order.",
+                    reason: "Please select another table.",
+                    unavailableIngredients: []
+                });
+
+                await refreshTables();
+            } else if (/products are unavailable|menu item.*unavailable/i.test(message)) {
+                setUnavailableModal({
+                    variant: "item",
+                    resourceName: "Menu item",
+                    message,
+                    unavailableIngredients: []
+                });
+
+                setError("");
+                await loadMenu();
+            } else {
+                setError(message);
+            }
         } finally {
             setIsSubmitting(false);
         }
@@ -794,14 +1274,13 @@ const Order = () => {
                                             }`}
                                             key={product.id}
                                             role="button"
-                                            tabIndex={isSoldOut ? -1 : 0}
+                                            tabIndex={0}
                                             aria-disabled={isSoldOut}
                                             onClick={() => openExtrasModal(product)}
                                             onKeyDown={(event) => {
                                                 if (
-                                                    !isSoldOut &&
-                                                    (event.key === "Enter" ||
-                                                        event.key === " ")
+                                                    event.key === "Enter" ||
+                                                    event.key === " "
                                                 ) {
                                                     event.preventDefault();
                                                     openExtrasModal(product);
@@ -890,7 +1369,7 @@ const Order = () => {
                             <button
                                 type="button"
                                 className={orderType === "dine_in" ? "active" : ""}
-                                onClick={() => setOrderType("dine_in")}
+                                onClick={() => changeOrderType("dine_in")}
                                 disabled={isSubmitting}
                             >
                                 <UtensilsCrossed size={16} />
@@ -900,7 +1379,7 @@ const Order = () => {
                             <button
                                 type="button"
                                 className={orderType === "takeout" ? "active" : ""}
-                                onClick={() => setOrderType("takeout")}
+                                onClick={() => changeOrderType("takeout")}
                                 disabled={isSubmitting}
                             >
                                 <ShoppingBag size={16} />
@@ -910,40 +1389,24 @@ const Order = () => {
 
                         {orderType === "dine_in" && (
                             <div className="pos-table-selection">
-                                <label htmlFor="pos-order-table">
-                                    Table Number
-                                </label>
+                                <label>Table Number</label>
 
-                                <div className="pos-table-select">
-                                    <select
-                                        id="pos-order-table"
-                                        value={selectedTableId}
-                                        onChange={(event) =>
-                                            setSelectedTableId(event.target.value)
-                                        }
-                                        disabled={
-                                            isSubmitting ||
-                                            selectableTables.length === 0
-                                        }
-                                    >
-                                        <option value="">
-                                            {selectableTables.length === 0
-                                                ? "No tables available"
-                                                : "Select a table"}
-                                        </option>
-
-                                        {selectableTables.map((table) => (
-                                            <option
-                                                value={table.id}
-                                                key={table.id}
-                                            >
-                                                {table.name} · {table.status}
-                                            </option>
-                                        ))}
-                                    </select>
+                                <button
+                                    type="button"
+                                    className="pos-table-select"
+                                    onClick={openTableModal}
+                                    disabled={isSubmitting || tables.length === 0}
+                                    aria-label="Choose a restaurant table"
+                                >
+                                    <span>
+                                        {selectedTable?.name ||
+                                            (tables.length === 0
+                                                ? "No tables found"
+                                                : "Select a table")}
+                                    </span>
 
                                     <ChevronDown size={16} />
-                                </div>
+                                </button>
                             </div>
                         )}
 
@@ -970,14 +1433,15 @@ const Order = () => {
 
                         <div className="pos-cart-items">
                             {cart.map((item) => {
-                                const extrasTotal = item.extras.reduce(
+                                const extrasTotal = (item.extras || []).reduce(
                                     (sum, extra) =>
                                         sum + Number(extra.price || 0),
                                     0
                                 );
 
                                 const lineTotal =
-                                    (item.price + extrasTotal) * item.quantity;
+                                    (Number(item.price || 0) + extrasTotal) *
+                                    item.quantity;
 
                                 return (
                                     <div className="pos-cart-item" key={item.id}>
@@ -1001,7 +1465,7 @@ const Order = () => {
                                                 </strong>
                                             </div>
 
-                                            {item.extras.length > 0 && (
+                                            {(item.extras || []).length > 0 && (
                                                 <div className="pos-cart-item-extras">
                                                     {item.extras.map((extra) => (
                                                         <span key={extra.id}>
@@ -1046,6 +1510,32 @@ const Order = () => {
                                                         <Plus size={13} />
                                                     </button>
                                                 </div>
+
+                                                <button
+                                                    type="button"
+                                                    className="pos-cart-edit"
+                                                    onClick={() =>
+                                                        openEditCartItem(item)
+                                                    }
+                                                    disabled={isSubmitting}
+                                                    aria-label={`Edit ${item.name}`}
+                                                    title="Edit item"
+                                                    style={{
+                                                        width: "30px",
+                                                        height: "30px",
+                                                        padding: 0,
+                                                        display: "inline-flex",
+                                                        alignItems: "center",
+                                                        justifyContent: "center",
+                                                        border: "1px solid #e5e5e5",
+                                                        borderRadius: "6px",
+                                                        background: "#ffffff",
+                                                        color: "#666666",
+                                                        cursor: "pointer"
+                                                    }}
+                                                >
+                                                    <Pencil size={14} />
+                                                </button>
 
                                                 <button
                                                     type="button"
@@ -1140,21 +1630,39 @@ const Order = () => {
                 </section>
             </main>
 
+            <TableModal
+                isOpen={showTableModal}
+                tables={tables}
+                selectedTableId={selectedTableId}
+                onClose={() => setShowTableModal(false)}
+                onConfirm={handleTableConfirm}
+            />
+
             <ExtrasModal
                 isOpen={showExtrasModal}
                 item={selectedProduct}
+                editItem={editingCartItem}
                 table={
                     orderType === "dine_in"
-                        ? tables.find((table) => table.id === selectedTableId)?.name ||
-                            "No table selected"
+                        ? selectedTable?.name || "No table selected"
                         : "Takeout"
                 }
                 customer="Walk-in Customer"
-                onClose={() => {
-                    setShowExtrasModal(false);
-                    setSelectedProduct(null);
-                }}
+                onClose={closeExtrasModal}
                 onAddToOrder={addCustomizedItem}
+            />
+
+            <UnavailableModal
+                isOpen={Boolean(unavailableModal)}
+                onClose={closeUnavailableModal}
+                variant={unavailableModal?.variant || "general"}
+                title={unavailableModal?.title}
+                message={unavailableModal?.message}
+                resourceName={unavailableModal?.resourceName}
+                reason={unavailableModal?.reason}
+                unavailableIngredients={
+                    unavailableModal?.unavailableIngredients || []
+                }
             />
 
             <PaymentModal

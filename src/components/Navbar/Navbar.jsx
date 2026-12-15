@@ -78,7 +78,7 @@ const Navbar = () => {
     };
 
     return (
-        <nav>
+        <nav className="public-navbar">
             <div className={`nav-left ${menuOpen ? "active" : ""}`}>
                 {navigationLinks.slice(0, 3).map((link) => (
                     <a

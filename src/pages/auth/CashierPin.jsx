@@ -13,7 +13,6 @@ const CashierPin = ({ onLoginSuccess }) => {
     const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
-
     const [currentDate, setCurrentDate] = useState(new Date());
 
     useEffect(() => {
@@ -28,7 +27,6 @@ const CashierPin = ({ onLoginSuccess }) => {
         const fetchCashiers = async () => {
             try {
                 const response = await fetch(`${API_BASE_URL}/api/auth/cashiers`);
-
                 const data = await response.json();
 
                 if (!response.ok) {
@@ -212,10 +210,9 @@ const CashierPin = ({ onLoginSuccess }) => {
 
                     <div className="cashier-heading">
                         <span className="cashier-label">EMPLOYEE ACCESS</span>
-                        <h1>Clock in to start</h1>
+                        <h1>Cashier sign in</h1>
                         <p>
-                            Pick your name, then enter your 4-digit PIN
-                            to get started.
+                            Select your account and enter your four-digit PIN.
                         </p>
                     </div>
 
@@ -238,6 +235,7 @@ const CashierPin = ({ onLoginSuccess }) => {
                                 }`}
                                 onClick={() => handleSelectCashier(cashier.id)}
                                 aria-pressed={selectedCashierId === cashier.id}
+                                disabled={isSubmitting}
                             >
                                 <span>{getInitials(cashier.fullName)}</span>
                                 <p>{cashier.fullName}</p>
@@ -333,14 +331,9 @@ const CashierPin = ({ onLoginSuccess }) => {
                             isSubmitting
                         }
                     >
-                        {isSubmitting ? 'Verifying...' : 'Clock In'}
+                        {isSubmitting ? 'Verifying...' : 'Sign In'}
                         <span>→</span>
                     </button>
-
-                    <div className="manager-help">
-                        <p>Not on the list?</p>
-                        <span>Get a manager</span>
-                    </div>
 
                 </div>
 

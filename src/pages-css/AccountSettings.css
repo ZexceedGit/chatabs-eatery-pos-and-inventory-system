@@ -1,0 +1,435 @@
+.account-settings-layout {
+    min-height: 100vh;
+    background: #f7f7f6;
+}
+
+.account-settings-page {
+    flex: 1;
+    min-width: 0;
+    min-height: 100vh;
+    padding: 38px clamp(24px, 4vw, 58px);
+    box-sizing: border-box;
+    background: #f7f7f6;
+}
+
+.account-settings-container {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.account-settings-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 30px;
+}
+
+.account-settings-eyebrow {
+    display: block;
+    margin-bottom: 9px;
+    color: #a78418;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.account-settings-header h1 {
+    margin: 0;
+    color: #1d1d1d;
+    font-size: clamp(27px, 3vw, 34px);
+    font-weight: 750;
+    letter-spacing: -1px;
+}
+
+.account-settings-header > div:first-child > p {
+    margin: 8px 0 0;
+    color: #858585;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.account-settings-session {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 13px;
+    border: 1px solid #e8e8e5;
+    border-radius: 7px;
+    background: #fff;
+    color: #555;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.account-settings-session-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #64a77a;
+}
+
+.account-settings-profile-card,
+.account-settings-security-card {
+    padding: 25px;
+    border: 1px solid #e9e9e6;
+    border-radius: 11px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
+}
+
+.account-settings-profile-card {
+    margin-bottom: 20px;
+}
+
+.account-settings-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin-bottom: 23px;
+}
+
+.account-settings-heading-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border: 1px solid #eeeeeb;
+    border-radius: 9px;
+    background: #f8f8f6;
+    color: #333;
+}
+
+.account-settings-card-heading h2 {
+    margin: 0;
+    color: #242424;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.account-settings-card-heading p {
+    margin: 5px 0 0;
+    color: #919191;
+    font-size: 11px;
+}
+
+.account-settings-profile {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 19px;
+    border: 1px solid #eeeeeb;
+    border-radius: 9px;
+    background: #fafaf9;
+}
+
+.account-settings-profile-avatar {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #222;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.account-settings-profile-info {
+    min-width: 0;
+}
+
+.account-settings-profile-info h3 {
+    margin: 0 0 5px;
+    color: #242424;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.account-settings-profile-info > span {
+    color: #888;
+    font-size: 11px;
+}
+
+.account-settings-account-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    color: #568365;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.account-settings-details {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.account-settings-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 15px 16px;
+    border: 1px solid #eeeeeb;
+    border-radius: 8px;
+}
+
+.account-settings-detail > span {
+    color: #929292;
+    font-size: 11px;
+}
+
+.account-settings-detail > strong {
+    overflow: hidden;
+    color: #333;
+    font-size: 13px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.account-settings-security-card .account-settings-card-heading {
+    margin-bottom: 20px;
+}
+
+.account-settings-coming-soon {
+    margin-left: auto;
+    padding: 6px 9px;
+    border: 1px solid #ece8da;
+    border-radius: 5px;
+    background: #fbfaf5;
+    color: #927b35;
+    font-size: 10px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.account-settings-security-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 13px 15px;
+    border: 1px solid #eee9d9;
+    border-radius: 7px;
+    background: #fcfbf7;
+    color: #8d783e;
+}
+
+.account-settings-security-notice svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.account-settings-security-notice p {
+    margin: 0;
+    color: #786e54;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.account-settings-password-section {
+    margin-top: 25px;
+}
+
+.account-settings-password-title {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 20px;
+}
+
+.account-settings-password-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: #f4f4f2;
+    color: #555;
+}
+
+.account-settings-password-title h3 {
+    margin: 0;
+    color: #333;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.account-settings-password-title p {
+    margin: 5px 0 0;
+    color: #929292;
+    font-size: 11px;
+}
+
+.account-settings-password-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.account-settings-password-fields label {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    color: #565656;
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.account-settings-input-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid #e9e9e6;
+    border-radius: 7px;
+    background: #f8f8f7;
+    color: #aaa;
+}
+
+.account-settings-input-wrapper svg {
+    flex-shrink: 0;
+}
+
+.account-settings-input-wrapper input {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #777;
+    font-family: inherit;
+    font-size: 11px;
+}
+
+.account-settings-input-wrapper input::placeholder {
+    color: #aaa;
+}
+
+.account-settings-input-wrapper input:disabled {
+    cursor: not-allowed;
+    opacity: 0.8;
+}
+
+.account-settings-password-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #eeeeeb;
+}
+
+.account-settings-password-footer p {
+    margin: 0;
+    color: #999;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.account-settings-password-footer button {
+    flex-shrink: 0;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 7px;
+    background: #e7e7e4;
+    color: #999;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    cursor: not-allowed;
+}
+
+.account-settings-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 25px;
+    padding: 0 2px;
+    color: #aaa;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+@media (max-width: 1050px) {
+    .account-settings-details {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .account-settings-password-fields {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .account-settings-page {
+        padding: 25px 18px;
+    }
+
+    .account-settings-header {
+        flex-direction: column;
+        gap: 17px;
+        margin-bottom: 22px;
+    }
+
+    .account-settings-profile-card,
+    .account-settings-security-card {
+        padding: 18px;
+    }
+
+    .account-settings-profile {
+        flex-wrap: wrap;
+        padding: 15px;
+    }
+
+    .account-settings-account-status {
+        width: 100%;
+        margin: 3px 0 0 67px;
+    }
+
+    .account-settings-details {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .account-settings-password-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .account-settings-footer {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 420px) {
+    .account-settings-card-heading {
+        gap: 10px;
+    }
+
+    .account-settings-card-heading h2 {
+        font-size: 14px;
+    }
+
+    .account-settings-coming-soon {
+        font-size: 9px;
+    }
+
+    .account-settings-security-notice {
+        padding: 11px;
+    }
+}
