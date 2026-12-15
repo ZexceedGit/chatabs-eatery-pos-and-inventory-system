@@ -1,4 +1,4 @@
-
+import { useState } from "react";
 import "./POSBar.css";
 import Logo from "../../assets/images/logo.png";
 
@@ -7,53 +7,61 @@ import {
     Table2,
     ChefHat,
     History,
-    CircleHelp
+    CircleHelp,
+    LogOut,
+    LoaderCircle
 } from "lucide-react";
 
-const POSBar = () => {
-    const navigation = [
-        {
-            name: "Orders",
-            icon: ShoppingCart,
-            path: "/cashier/orders"
-        },
-        {
-            name: "Tables",
-            icon: Table2,
-            path: "/cashier/tables"
-        },
-        {
-            name: "Kitchen",
-            icon: ChefHat,
-            path: "/cashier/kitchen"
-        },
-        {
-            name: "History",
-            icon: History,
-            path: "/cashier/history"
-        },
-        {
-            name: "Help",
-            icon: CircleHelp,
-            path: null
-        }
-    ];
+const API_BASE_URL =
+    import.meta.env.VITE_API_URL ||
+    `${window.location.protocol}//${window.location.hostname}:3000`;
 
-    const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
+const primaryNavigation = [
+    {
+        name: "Orders",
+        icon: ShoppingCart,
+        path: "/cashier/orders"
+    },
+    {
+        name: "Tables",
+        icon: Table2,
+        path: "/cashier/tables"
+    },
+    {
+        name: "Kitchen",
+        icon: ChefHat,
+        path: "/cashier/kitchen"
+    }
+];
+
+const secondaryNavigation = [
+    {
+        name: "History",
+        icon: History,
+        path: "/cashier/history"
+    },
+    {
+        name: "Help",
+        icon: CircleHelp,
+        path: "/cashier/help"
+    }
+];
+
+const POSBar = () => {
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const [logoutError, setLogoutError] = useState("");
+
+    const currentPath =
+        window.location.pathname.replace(/\/+$/, "") || "/";
 
     const handleNavigation = (event, path) => {
         if (
-            !path ||
             event.button !== 0 ||
             event.metaKey ||
             event.ctrlKey ||
             event.shiftKey ||
             event.altKey
         ) {
-            if (!path) {
-                event.preventDefault();
-            }
-
             return;
         }
 
@@ -67,47 +75,126 @@ const POSBar = () => {
         window.dispatchEvent(new PopStateEvent("popstate"));
     };
 
+    const handleLogout = async () => {
+        if (isLoggingOut) return;
+
+        setIsLoggingOut(true);
+        setLogoutError("");
+
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/auth/logout`,
+                {
+                    method: "POST",
+                    credentials: "include"
+                }
+            );
+
+            const payload = await response.json().catch(() => ({}));
+
+            if (!response.ok || payload.success === false) {
+                throw new Error(
+                    payload.message || "Unable to log out. Please try again."
+                );
+            }
+
+            window.location.assign("/cashier");
+        } catch (error) {
+            setLogoutError(
+                error.message || "Logout failed. Please try again."
+            );
+
+            setIsLoggingOut(false);
+        }
+    };
+
+    const renderNavigation = (items) => {
+        return items.map((item) => {
+            const Icon = item.icon;
+            const isActive = currentPath === item.path;
+
+            return (
+                <a
+                    href={item.path}
+                    className={`pos-bar-link ${
+                        isActive ? "active" : ""
+                    }`}
+                    key={item.name}
+                    aria-current={isActive ? "page" : undefined}
+                    title={item.name}
+                    onClick={(event) =>
+                        handleNavigation(event, item.path)
+                    }
+                >
+                    <Icon
+                        className="pos-bar-icon"
+                        strokeWidth={2}
+                    />
+
+                    <span className="pos-bar-label">
+                        {item.name}
+                    </span>
+                </a>
+            );
+        });
+    };
+
     return (
         <aside className="pos-bar">
             <div className="pos-bar-logo">
                 <img src={Logo} alt="Chatabs" />
             </div>
 
-            <nav className="pos-bar-nav">
-                {navigation.map((item) => {
-                    const Icon = item.icon;
-                    const isActive = currentPath === item.path;
-
-                    return (
-                        <a
-                            href={item.path || "#"}
-                            className={`pos-bar-link ${
-                                isActive ? "active" : ""
-                            } ${!item.path ? "disabled" : ""}`}
-                            key={item.name}
-                            aria-current={isActive ? "page" : undefined}
-                            aria-disabled={!item.path}
-                            title={
-                                item.path
-                                    ? item.name
-                                    : "Help page is not connected yet"
-                            }
-                            onClick={(event) =>
-                                handleNavigation(event, item.path)
-                            }
-                        >
-                            <Icon
-                                className="pos-bar-icon"
-                                strokeWidth={2}
-                            />
-
-                            <span className="pos-bar-label">
-                                {item.name}
-                            </span>
-                        </a>
-                    );
-                })}
+            <nav
+                className="pos-bar-nav pos-bar-nav-primary"
+                aria-label="Main POS navigation"
+            >
+                {renderNavigation(primaryNavigation)}
             </nav>
+
+            <div className="pos-bar-divider" />
+
+            <nav
+                className="pos-bar-nav pos-bar-nav-secondary"
+                aria-label="Records and support"
+            >
+                {renderNavigation(secondaryNavigation)}
+            </nav>
+
+            <div className="pos-bar-bottom">
+                <div className="pos-bar-divider" />
+
+                <button
+                    type="button"
+                    className="pos-bar-logout"
+                    onClick={handleLogout}
+                    disabled={isLoggingOut}
+                    title="Log out of cashier account"
+                >
+                    {isLoggingOut ? (
+                        <LoaderCircle
+                            className="pos-bar-logout-icon spinning"
+                        />
+                    ) : (
+                        <LogOut
+                            className="pos-bar-logout-icon"
+                        />
+                    )}
+
+                    <span>
+                        {isLoggingOut ? "Logging out" : "Log Out"}
+                    </span>
+                </button>
+
+                {logoutError && (
+                    <span
+                        className="pos-bar-logout-error"
+                        role="alert"
+                    >
+                        {logoutError}
+                    </span>
+                )}
+            </div>
         </aside>
     );
 };
