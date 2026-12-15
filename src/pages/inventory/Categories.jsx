@@ -175,8 +175,8 @@ const Categories = () => {
   const [pageMode, setPageMode] = useState("categories");
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
 
-  const [categoryViewMode, setCategoryViewMode] = useState("grid");
-  const [foodViewMode, setFoodViewMode] = useState("grid");
+  const [categoryViewMode, setCategoryViewMode] = useState("list");
+  const [foodViewMode, setFoodViewMode] = useState("list");
 
   const [categorySearch, setCategorySearch] = useState("");
   const [foodSearch, setFoodSearch] = useState("");
