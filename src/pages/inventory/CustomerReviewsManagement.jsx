@@ -1,505 +1,766 @@
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Check,
-  Eye,
-  EyeOff,
-  MessageSquare,
-  Search,
-  Star,
-  Trash2,
-  X,
-  RefreshCw,
-  AlertCircle,
+    Archive,
+    Check,
+    MessageSquare,
+    RefreshCw,
+    Search,
+    Star,
+    Trash2,
+    X,
+    AlertCircle
 } from "lucide-react";
 import InventoryBar from "../../components/InventoryBar/InventoryBar";
 import "../../pages-css/CustomerReviewsManagement.css";
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_URL ||
-  `${window.location.protocol}//${window.location.hostname}:3000`;
+    import.meta.env.VITE_API_URL ||
+    `${window.location.protocol}//${window.location.hostname}:3000`;
 
-const filterOptions = ["All Reviews", "Pending", "Published", "Hidden"];
+const filterOptions = [
+    "All Reviews",
+    "Pending",
+    "Published",
+    "Archived"
+];
 
 const normalizeImprovements = (value) => {
-  if (Array.isArray(value)) return value;
-  if (typeof value !== "string" || !value.trim()) return [];
+    if (Array.isArray(value)) {
+        return value.filter(Boolean).map(String);
+    }
 
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+    if (typeof value !== "string" || !value.trim()) {
+        return [];
+    }
+
+    try {
+        const parsed = JSON.parse(value);
+
+        if (Array.isArray(parsed)) {
+            return parsed.filter(Boolean).map(String);
+        }
+
+        return [];
+    } catch {
+        return value
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean);
+    }
 };
 
-const normalizeReview = (review) => ({
-  id: String(review.id),
-  customer: review.customer ?? review.customerName ?? review.customer_name ?? "Anonymous",
-  rating: Number(review.rating) || 0,
-  message: review.message || "",
-  improvements: normalizeImprovements(review.improvements),
-  diningMethod: review.diningMethod ?? review.dining_method ?? null,
-  submittedAt: String(review.submittedAt ?? review.submitted_at ?? "").slice(0, 10),
-  status: String(review.status || "pending").charAt(0).toUpperCase() + String(review.status || "pending").slice(1),
-});
+const normalizeStatus = (status) => {
+    const normalized = String(status || "pending").toLowerCase();
 
-const formatDiningMethod = (value) => ({
-  dine_in: "Dine in",
-  takeout: "Take out",
-  delivery: "Delivery",
-}[value] || "—");
+    if (normalized === "published") return "Published";
+    if (normalized === "hidden" || normalized === "archived") {
+        return "Archived";
+    }
+
+    return "Pending";
+};
+
+const normalizeReview = (review) => {
+    const customerName =
+        review.customerName ??
+        review.customer_name ??
+        review.customer ??
+        "";
+
+    const improvementValues =
+        review.improvements ??
+        review.improvementAreas ??
+        review.improvement_areas ??
+        review.areasToImprove ??
+        review.areas_to_improve ??
+        review.improvementOptions ??
+        review.improvement_options ??
+        review.feedback?.improvements ??
+        [];
+
+    return {
+        id: String(review.id),
+        customer:
+            String(customerName).trim() &&
+            !/^anonymous$/i.test(String(customerName).trim())
+                ? String(customerName).trim()
+                : "Anonymous customer",
+        rating: Math.min(5, Math.max(0, Number(review.rating) || 0)),
+        message: review.message ?? review.comments ?? "",
+        improvements: normalizeImprovements(improvementValues),
+        diningMethod:
+            review.diningMethod ??
+            review.dining_method ??
+            review.diningType ??
+            review.dining_type ??
+            null,
+        submittedAt: String(
+            review.submittedAt ??
+            review.submitted_at ??
+            review.createdAt ??
+            review.created_at ??
+            ""
+        ).slice(0, 10),
+        status: normalizeStatus(review.status)
+    };
+};
+
+const formatDiningMethod = (value) => {
+    const methods = {
+        dine_in: "Dine in",
+        takeout: "Take out",
+        delivery: "Delivery"
+    };
+
+    return methods[value] || value || "Not provided";
+};
 
 const CustomerReviewsManagementStars = ({ rating, size = 16 }) => (
-  <div
-    className="customer-reviews-management-stars"
-    aria-label={`${rating} out of 5 stars`}
-  >
-    {Array.from({ length: 5 }, (_, index) => (
-      <Star
-        key={index}
-        size={size}
-        fill={index < rating ? "currentColor" : "none"}
-        strokeWidth={1.8}
-      />
-    ))}
-  </div>
+    <div
+        className="customer-reviews-management-stars"
+        aria-label={`${rating} out of 5 stars`}
+    >
+        {Array.from({ length: 5 }, (_, index) => (
+            <Star
+                key={index}
+                size={size}
+                fill={index < rating ? "currentColor" : "none"}
+                strokeWidth={1.8}
+            />
+        ))}
+    </div>
 );
 
 const CustomerReviewsManagement = () => {
-  const [reviews, setReviews] = useState([]);
-  const [activeFilter, setActiveFilter] = useState("All Reviews");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedReviewId, setSelectedReviewId] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [busyReviewId, setBusyReviewId] = useState(null);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+    const [reviews, setReviews] = useState([]);
+    const [activeFilter, setActiveFilter] = useState("All Reviews");
+    const [searchTerm, setSearchTerm] = useState("");
+    const [selectedReviewId, setSelectedReviewId] = useState(null);
 
-  const loadReviews = useCallback(async (manual = false) => {
-    if (manual) setRefreshing(true);
-    else setLoading(true);
+    const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+    const [busyReviewId, setBusyReviewId] = useState(null);
 
-    setError("");
+    const [error, setError] = useState("");
+    const [notice, setNotice] = useState("");
 
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/reviews`, {
-        credentials: "include",
-      });
-      const payload = await response.json().catch(() => ({}));
+    const loadReviews = useCallback(async (manual = false) => {
+        if (manual) {
+            setRefreshing(true);
+        } else {
+            setLoading(true);
+        }
 
-      if (!response.ok || payload.success === false) {
-        throw new Error(payload.message || "Unable to load customer reviews.");
-      }
+        setError("");
 
-      setReviews(Array.isArray(payload.reviews) ? payload.reviews.map(normalizeReview) : []);
-    } catch (err) {
-      setError(err.message || "Unable to connect to the reviews service.");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/reviews`, {
+                credentials: "include"
+            });
 
-  useEffect(() => {
-    loadReviews();
-  }, [loadReviews]);
+            const payload = await response.json().catch(() => ({}));
 
-  const selectedReview = reviews.find(
-    (review) => review.id === selectedReviewId
-  );
+            if (!response.ok || payload.success === false) {
+                throw new Error(
+                    payload.message || "Unable to load customer reviews."
+                );
+            }
 
-  const pendingCount = reviews.filter(
-    (review) => review.status === "Pending"
-  ).length;
+            const reviewList = Array.isArray(payload.reviews)
+                ? payload.reviews
+                : Array.isArray(payload.data?.reviews)
+                    ? payload.data.reviews
+                    : [];
 
-  const filteredReviews = useMemo(() => {
-    const search = searchTerm.trim().toLowerCase();
+            setReviews(reviewList.map(normalizeReview));
+        } catch (err) {
+            setError(
+                err.message || "Unable to connect to the reviews service."
+            );
+        } finally {
+            setLoading(false);
+            setRefreshing(false);
+        }
+    }, []);
 
-    return reviews
-      .filter((review) => {
-        const matchesFilter =
-          activeFilter === "All Reviews" || review.status === activeFilter;
-        const matchesSearch =
-          review.customer.toLowerCase().includes(search) ||
-          review.message.toLowerCase().includes(search);
-        return matchesFilter && matchesSearch;
-      })
-      .sort(
-        (first, second) =>
-          new Date(`${second.submittedAt}T00:00:00`) -
-          new Date(`${first.submittedAt}T00:00:00`)
-      );
-  }, [reviews, activeFilter, searchTerm]);
+    useEffect(() => {
+        loadReviews();
+    }, [loadReviews]);
 
-  const formatDate = (date) => {
-    if (!date) return "—";
-    const parsed = new Date(`${date}T00:00:00`);
-    if (Number.isNaN(parsed.getTime())) return "—";
-    return parsed.toLocaleDateString("en-PH", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
-
-  const getInitials = (name) =>
-    name
-      .split(" ")
-      .map((part) => part.replace(".", "")[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase();
-
-  const updateReviewStatus = async (id, status) => {
-    setBusyReviewId(id);
-    setError("");
-    setNotice("");
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/reviews/${id}/status`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: status.toLowerCase() }),
-      });
-      const payload = await response.json().catch(() => ({}));
-
-      if (!response.ok || payload.success === false) {
-        throw new Error(payload.message || "Unable to update this review.");
-      }
-
-      const updatedReview = payload.review ? normalizeReview(payload.review) : null;
-      setReviews((current) =>
-        current.map((review) =>
-          review.id === id
-            ? updatedReview || { ...review, status }
-            : review
-        )
-      );
-      setNotice(payload.message || `Review ${status.toLowerCase()} successfully.`);
-    } catch (err) {
-      setError(err.message || "Unable to update this review.");
-    } finally {
-      setBusyReviewId(null);
-    }
-  };
-
-  const deleteReview = async (id) => {
-    const review = reviews.find((item) => item.id === id);
-    const confirmed = window.confirm(
-      `Are you sure you want to delete the review from ${review?.customer || "this customer"}?`
+    const selectedReview = reviews.find(
+        (review) => review.id === selectedReviewId
     );
-    if (!confirmed) return;
 
-    setBusyReviewId(id);
-    setError("");
-    setNotice("");
+    const pendingCount = reviews.filter(
+        (review) => review.status === "Pending"
+    ).length;
 
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/reviews/${id}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      const payload = await response.json().catch(() => ({}));
+    const filteredReviews = useMemo(() => {
+        const search = searchTerm.trim().toLowerCase();
 
-      if (!response.ok || payload.success === false) {
-        throw new Error(payload.message || "Unable to delete this review.");
-      }
+        return reviews
+            .filter((review) => {
+                const matchesFilter =
+                    activeFilter === "All Reviews" ||
+                    review.status === activeFilter;
 
-      setReviews((current) => current.filter((item) => item.id !== id));
-      setSelectedReviewId(null);
-      setNotice(payload.message || "Review deleted successfully.");
-    } catch (err) {
-      setError(err.message || "Unable to delete this review.");
-    } finally {
-      setBusyReviewId(null);
-    }
-  };
+                const matchesSearch =
+                    review.customer.toLowerCase().includes(search) ||
+                    review.message.toLowerCase().includes(search) ||
+                    review.improvements.some((item) =>
+                        item.toLowerCase().includes(search)
+                    ) ||
+                    String(review.diningMethod || "")
+                        .toLowerCase()
+                        .includes(search);
 
-  return (
-    <div className="customer-reviews-management-page">
-      <InventoryBar activePage="Reviews" />
+                return matchesFilter && matchesSearch;
+            })
+            .sort((first, second) => {
+                const firstDate = Date.parse(first.submittedAt) || 0;
+                const secondDate = Date.parse(second.submittedAt) || 0;
 
-      <main className="customer-reviews-management-main">
-        <div className="customer-reviews-management-container">
-          <header className="customer-reviews-management-header">
-            <div>
-              <span className="customer-reviews-management-eyebrow">
-                WEBSITE CONTENT
-              </span>
-              <h1>Customer Reviews</h1>
-              <p>
-                Manage customer feedback and choose which reviews appear on
-                the promotional website.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => loadReviews(true)}
-              disabled={refreshing || loading}
-              className="customer-reviews-management-view-button"
-            >
-              <RefreshCw size={15} />
-              <span>{refreshing ? "Refreshing" : "Refresh"}</span>
-            </button>
-          </header>
+                return secondDate - firstDate;
+            });
+    }, [reviews, activeFilter, searchTerm]);
 
-          {notice && (
-            <div className="customer-reviews-management-notice" role="status">
-              <Check size={15} />
-              <span>{notice}</span>
-              <button type="button" onClick={() => setNotice("")} aria-label="Dismiss message">
-                <X size={15} />
-              </button>
-            </div>
-          )}
+    const formatDate = (date) => {
+        if (!date) return "Date unavailable";
 
-          {error && (
-            <div className="customer-reviews-management-error" role="alert">
-              <AlertCircle size={16} />
-              <span>{error}</span>
-              <button type="button" onClick={() => loadReviews(true)}>Retry</button>
-            </div>
-          )}
+        const parsed = new Date(`${date}T00:00:00`);
 
-          <section className="customer-reviews-management-content">
-            <div className="customer-reviews-management-content-header">
-              <div>
-                <h2>Submitted Reviews</h2>
-                <p>Browse, read, and manage customer feedback.</p>
-              </div>
+        if (Number.isNaN(parsed.getTime())) {
+            return "Date unavailable";
+        }
 
-              <div className="customer-reviews-management-search">
-                <Search size={17} />
-                <input
-                  type="text"
-                  placeholder="Search customer or review..."
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                />
-              </div>
-            </div>
+        return parsed.toLocaleDateString("en-PH", {
+            month: "long",
+            day: "numeric",
+            year: "numeric"
+        });
+    };
 
-            <div className="customer-reviews-management-filters">
-              {filterOptions.map((filter) => (
+    const updateReviewStatus = async (id, status) => {
+        setBusyReviewId(id);
+        setError("");
+        setNotice("");
+
+        try {
+            const apiStatus =
+                status === "Archived"
+                    ? "hidden"
+                    : status.toLowerCase();
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/reviews/${id}/status`,
+                {
+                    method: "PATCH",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        status: apiStatus
+                    })
+                }
+            );
+
+            const payload = await response.json().catch(() => ({}));
+
+            if (!response.ok || payload.success === false) {
+                throw new Error(
+                    payload.message || "Unable to update this review."
+                );
+            }
+
+            const updatedReview = payload.review
+                ? normalizeReview(payload.review)
+                : null;
+
+            setReviews((current) =>
+                current.map((review) =>
+                    review.id === id
+                        ? updatedReview || { ...review, status }
+                        : review
+                )
+            );
+
+            setNotice(
+                payload.message ||
+                (
+                    status === "Archived"
+                        ? "Review unpublished successfully."
+                        : "Review published successfully."
+                )
+            );
+        } catch (err) {
+            setError(err.message || "Unable to update this review.");
+        } finally {
+            setBusyReviewId(null);
+        }
+    };
+
+    const deleteReview = async (id) => {
+        const review = reviews.find((item) => item.id === id);
+
+        const confirmed = window.confirm(
+            `Permanently delete this review from ${review?.customer || "this customer"}? This action cannot be undone.`
+        );
+
+        if (!confirmed) return;
+
+        setBusyReviewId(id);
+        setError("");
+        setNotice("");
+
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/reviews/${id}`,
+                {
+                    method: "DELETE",
+                    credentials: "include"
+                }
+            );
+
+            const payload = await response.json().catch(() => ({}));
+
+            if (!response.ok || payload.success === false) {
+                throw new Error(
+                    payload.message || "Unable to delete this review."
+                );
+            }
+
+            setReviews((current) =>
+                current.filter((item) => item.id !== id)
+            );
+
+            setSelectedReviewId((current) =>
+                current === id ? null : current
+            );
+
+            setNotice(
+                payload.message || "Review deleted successfully."
+            );
+        } catch (err) {
+            setError(err.message || "Unable to delete this review.");
+        } finally {
+            setBusyReviewId(null);
+        }
+    };
+
+    const getStatusActions = (review) => {
+        if (review.status === "Published") {
+            return (
                 <button
-                  type="button"
-                  key={filter}
-                  className={`customer-reviews-management-filter-button ${activeFilter === filter ? "active" : ""}`}
-                  onClick={() => setActiveFilter(filter)}
+                    type="button"
+                    className="customer-reviews-management-action archive"
+                    onClick={() => updateReviewStatus(review.id, "Archived")}
+                    disabled={busyReviewId === review.id}
                 >
-                  {filter}
-                  {filter === "Pending" && pendingCount > 0 && (
-                    <span className="customer-reviews-management-filter-count">
-                      {pendingCount}
-                    </span>
-                  )}
+                    <Archive size={14} />
+                    Unpublish
                 </button>
-              ))}
-            </div>
+            );
+        }
 
-            <div className="customer-reviews-management-table-wrapper">
-              <table className="customer-reviews-management-table">
-                <thead>
-                  <tr>
-                    <th>Customer</th>
-                    <th>Review</th>
-                    <th>Rating</th>
-                    <th>Date Submitted</th>
-                    <th>Status</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {loading ? (
-                    <tr>
-                      <td colSpan="6">
-                        <div className="customer-reviews-management-empty">
-                          <RefreshCw size={22} />
-                          <h3>Loading reviews...</h3>
+        if (review.status === "Archived") {
+            return (
+                <button
+                    type="button"
+                    className="customer-reviews-management-action publish"
+                    onClick={() => updateReviewStatus(review.id, "Published")}
+                    disabled={busyReviewId === review.id}
+                >
+                    <Check size={15} />
+                    Publish
+                </button>
+            );
+        }
+
+        return (
+            <>
+                <button
+                    type="button"
+                    className="customer-reviews-management-action publish"
+                    onClick={() => updateReviewStatus(review.id, "Published")}
+                    disabled={busyReviewId === review.id}
+                >
+                    <Check size={15} />
+                    Publish
+                </button>
+
+                <button
+                    type="button"
+                    className="customer-reviews-management-action archive"
+                    onClick={() => updateReviewStatus(review.id, "Archived")}
+                    disabled={busyReviewId === review.id}
+                >
+                    <Archive size={14} />
+                    Archive
+                </button>
+            </>
+        );
+    };
+
+    const openReview = (id) => {
+        setSelectedReviewId(id);
+        setError("");
+    };
+
+    const closeReview = () => {
+        setSelectedReviewId(null);
+    };
+
+    return (
+        <div className="customer-reviews-management-page">
+            <InventoryBar activePage="Reviews" />
+
+            <main className="customer-reviews-management-main">
+                <div className="customer-reviews-management-container">
+                    <header className="customer-reviews-management-header">
+                        <div>
+                            <h1>Customer Reviews</h1>
+                            <p>
+                                Read and manage customer feedback displayed on
+                                your website.
+                            </p>
                         </div>
-                      </td>
-                    </tr>
-                  ) : filteredReviews.length > 0 ? (
-                    filteredReviews.map((review) => (
-                      <tr key={review.id}>
-                        <td>
-                          <div className="customer-reviews-management-customer">
-                            <div className="customer-reviews-management-avatar">
-                              {getInitials(review.customer)}
-                            </div>
-                            <strong>{review.customer}</strong>
-                          </div>
-                        </td>
-                        <td>
-                          <p className="customer-reviews-management-message-preview">
-                            {review.message}
-                          </p>
-                        </td>
-                        <td>
-                          <CustomerReviewsManagementStars rating={review.rating} size={14} />
-                        </td>
-                        <td className="customer-reviews-management-date">
-                          {formatDate(review.submittedAt)}
-                        </td>
-                        <td>
-                          <span className={`customer-reviews-management-status ${review.status.toLowerCase()}`}>
-                            {review.status}
-                          </span>
-                        </td>
-                        <td>
-                          <button
+
+                        <button
                             type="button"
-                            className="customer-reviews-management-view-button"
-                            onClick={() => setSelectedReviewId(review.id)}
-                          >
-                            <Eye size={15} />
-                            <span>Read</span>
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="6">
-                        <div className="customer-reviews-management-empty">
-                          <MessageSquare size={25} />
-                          <h3>No reviews found</h3>
-                          <p>
-                            {searchTerm
-                              ? "Try another search term or change the selected filter."
-                              : "There are no reviews under this category yet."}
-                          </p>
+                            className="customer-reviews-management-refresh"
+                            onClick={() => loadReviews(true)}
+                            disabled={refreshing || loading}
+                        >
+                            <RefreshCw
+                                size={15}
+                                className={refreshing ? "refreshing" : ""}
+                            />
+                            Refresh
+                        </button>
+                    </header>
+
+                    {notice && (
+                        <div
+                            className="customer-reviews-management-notice"
+                            role="status"
+                        >
+                            <Check size={15} />
+                            <span>{notice}</span>
+
+                            <button
+                                type="button"
+                                onClick={() => setNotice("")}
+                                aria-label="Dismiss message"
+                            >
+                                <X size={15} />
+                            </button>
                         </div>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    )}
 
-            <div className="customer-reviews-management-table-footer">
-              <span>Showing {filteredReviews.length} of {reviews.length} reviews</span>
-            </div>
-          </section>
-        </div>
-      </main>
+                    {error && (
+                        <div
+                            className="customer-reviews-management-error"
+                            role="alert"
+                        >
+                            <AlertCircle size={16} />
+                            <span>{error}</span>
 
-      {selectedReview && (
-        <div
-          className="customer-reviews-management-modal-overlay"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setSelectedReviewId(null);
-          }}
-        >
-          <section
-            className="customer-reviews-management-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="customer-reviews-management-modal-title"
-          >
-            <div className="customer-reviews-management-modal-header">
-              <div>
-                <span className="customer-reviews-management-eyebrow">CUSTOMER FEEDBACK</span>
-                <h2 id="customer-reviews-management-modal-title">Review Details</h2>
-              </div>
-              <button
-                type="button"
-                className="customer-reviews-management-modal-close"
-                onClick={() => setSelectedReviewId(null)}
-                aria-label="Close review details"
-              >
-                <X size={20} />
-              </button>
-            </div>
+                            <button
+                                type="button"
+                                onClick={() => loadReviews(true)}
+                                disabled={refreshing}
+                            >
+                                Retry
+                            </button>
+                        </div>
+                    )}
 
-            <div className="customer-reviews-management-modal-body">
-              <div className="customer-reviews-management-detail-customer">
-                <div className="customer-reviews-management-avatar large">
-                  {getInitials(selectedReview.customer)}
+                    <section className="customer-reviews-management-toolbar">
+                        <div className="customer-reviews-management-filters">
+                            {filterOptions.map((filter) => (
+                                <button
+                                    type="button"
+                                    key={filter}
+                                    className={`customer-reviews-management-filter ${
+                                        activeFilter === filter ? "active" : ""
+                                    }`}
+                                    onClick={() => setActiveFilter(filter)}
+                                >
+                                    {filter}
+
+                                    {filter === "Pending" && pendingCount > 0 && (
+                                        <span className="customer-reviews-management-filter-count">
+                                            {pendingCount}
+                                        </span>
+                                    )}
+                                </button>
+                            ))}
+                        </div>
+
+                        <label className="customer-reviews-management-search">
+                            <Search size={17} />
+
+                            <input
+                                type="text"
+                                placeholder="Search reviews..."
+                                value={searchTerm}
+                                onChange={(event) =>
+                                    setSearchTerm(event.target.value)
+                                }
+                            />
+
+                            {searchTerm && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchTerm("")}
+                                    aria-label="Clear search"
+                                >
+                                    <X size={14} />
+                                </button>
+                            )}
+                        </label>
+                    </section>
+
+                    <section className="customer-reviews-management-list">
+                        {loading ? (
+                            <div className="customer-reviews-management-empty">
+                                <RefreshCw size={22} />
+                                <strong>Loading reviews...</strong>
+                            </div>
+                        ) : filteredReviews.length > 0 ? (
+                            filteredReviews.map((review) => (
+                                <article
+                                    className="customer-reviews-management-card"
+                                    key={review.id}
+                                >
+                                    <div
+                                        className="customer-reviews-management-card-main"
+                                        role="button"
+                                        tabIndex={0}
+                                        aria-label={`Read full review from ${review.customer}`}
+                                        onClick={() => openReview(review.id)}
+                                        onKeyDown={(event) => {
+                                            if (
+                                                event.key === "Enter" ||
+                                                event.key === " "
+                                            ) {
+                                                event.preventDefault();
+                                                openReview(review.id);
+                                            }
+                                        }}
+                                    >
+                                        <div className="customer-reviews-management-customer">
+                                            <div className="customer-reviews-management-avatar">
+                                                C
+                                            </div>
+
+                                            <div className="customer-reviews-management-customer-info">
+                                                <strong>{review.customer}</strong>
+                                                <span>
+                                                    {formatDate(review.submittedAt)}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div className="customer-reviews-management-review">
+                                            <div className="customer-reviews-management-review-header">
+                                                <CustomerReviewsManagementStars
+                                                    rating={review.rating}
+                                                />
+
+                                                <span
+                                                    className={`customer-reviews-management-status ${review.status.toLowerCase()}`}
+                                                >
+                                                    {review.status}
+                                                </span>
+                                            </div>
+
+                                            <p className="customer-reviews-management-message">
+                                                {review.message ||
+                                                    "No written comment was provided."}
+                                            </p>
+
+                                            <span className="customer-reviews-management-read-hint">
+                                                Click to read full review
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div className="customer-reviews-management-actions">
+                                        {getStatusActions(review)}
+
+                                        <button
+                                            type="button"
+                                            className="customer-reviews-management-action delete"
+                                            onClick={() => deleteReview(review.id)}
+                                            disabled={busyReviewId === review.id}
+                                        >
+                                            <Trash2 size={14} />
+                                            Delete
+                                        </button>
+                                    </div>
+                                </article>
+                            ))
+                        ) : (
+                            <div className="customer-reviews-management-empty">
+                                <MessageSquare size={25} />
+
+                                <strong>
+                                    {searchTerm
+                                        ? "No matching reviews"
+                                        : "No reviews found"}
+                                </strong>
+
+                                <p>
+                                    {searchTerm
+                                        ? "Try another search term or change the selected filter."
+                                        : activeFilter === "All Reviews"
+                                            ? "Customer reviews will appear here when submitted."
+                                            : `There are no ${activeFilter.toLowerCase()} reviews at the moment.`}
+                                </p>
+                            </div>
+                        )}
+                    </section>
+
+                    {!loading && (
+                        <div className="customer-reviews-management-footer">
+                            Showing {filteredReviews.length} of {reviews.length} reviews
+                        </div>
+                    )}
                 </div>
-                <div>
-                  <strong>{selectedReview.customer}</strong>
-                  <span>Customer</span>
-                </div>
-              </div>
+            </main>
 
-              <div className="customer-reviews-management-detail-meta">
-                <div>
-                  <span>Rating</span>
-                  <CustomerReviewsManagementStars rating={selectedReview.rating} size={18} />
-                </div>
-                <div>
-                  <span>Date Submitted</span>
-                  <strong>{formatDate(selectedReview.submittedAt)}</strong>
-                </div>
-                <div>
-                  <span>Current Status</span>
-                  <span className={`customer-reviews-management-status ${selectedReview.status.toLowerCase()}`}>
-                    {selectedReview.status}
-                  </span>
-                </div>
-              </div>
-
-              <div className="customer-reviews-management-detail-message">
-                <span>Customer's Review</span>
-                <p>{selectedReview.message || "No written comment provided."}</p>
-              </div>
-
-              {selectedReview.improvements.length > 0 && (
-                <div className="customer-reviews-management-detail-message">
-                  <span>Areas to Improve</span>
-                  <p>{selectedReview.improvements.join(", ")}</p>
-                </div>
-              )}
-
-              {selectedReview.diningMethod && (
-                <div className="customer-reviews-management-detail-message">
-                  <span>Dining Method</span>
-                  <p>{formatDiningMethod(selectedReview.diningMethod)}</p>
-                </div>
-              )}
-            </div>
-
-            <div className="customer-reviews-management-modal-footer">
-              <button
-                type="button"
-                className="customer-reviews-management-delete-button"
-                onClick={() => deleteReview(selectedReview.id)}
-                disabled={busyReviewId === selectedReview.id}
-              >
-                <Trash2 size={16} />
-                Delete
-              </button>
-
-              {selectedReview.status === "Published" ? (
-                <button
-                  type="button"
-                  className="customer-reviews-management-hide-button"
-                  onClick={() => updateReviewStatus(selectedReview.id, "Hidden")}
-                  disabled={busyReviewId === selectedReview.id}
+            {selectedReview && (
+                <div
+                    className="customer-reviews-management-modal-overlay"
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) {
+                            closeReview();
+                        }
+                    }}
                 >
-                  <EyeOff size={16} />
-                  Hide from Website
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="customer-reviews-management-publish-button"
-                  onClick={() => updateReviewStatus(selectedReview.id, "Published")}
-                  disabled={busyReviewId === selectedReview.id}
-                >
-                  <Check size={17} />
-                  Publish on Website
-                </button>
-              )}
-            </div>
-          </section>
+                    <section
+                        className="customer-reviews-management-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="customer-reviews-management-modal-title"
+                    >
+                        <header className="customer-reviews-management-modal-header">
+                            <div>
+                                <h2 id="customer-reviews-management-modal-title">
+                                    Review Details
+                                </h2>
+                                <p>Customer feedback submission</p>
+                            </div>
+
+                            <button
+                                type="button"
+                                className="customer-reviews-management-modal-close"
+                                onClick={closeReview}
+                                aria-label="Close review details"
+                            >
+                                <X size={19} />
+                            </button>
+                        </header>
+
+                        <div className="customer-reviews-management-modal-body">
+                            <div className="customer-reviews-management-detail-customer">
+                                <div className="customer-reviews-management-avatar">
+                                    C
+                                </div>
+
+                                <div>
+                                    <strong>{selectedReview.customer}</strong>
+                                    <span>
+                                        Submitted {formatDate(selectedReview.submittedAt)}
+                                    </span>
+                                </div>
+
+                                <span
+                                    className={`customer-reviews-management-status ${selectedReview.status.toLowerCase()}`}
+                                >
+                                    {selectedReview.status}
+                                </span>
+                            </div>
+
+                            <div className="customer-reviews-management-detail-section">
+                                <span className="customer-reviews-management-detail-label">
+                                    Rating
+                                </span>
+
+                                <div className="customer-reviews-management-rating-detail">
+                                    <CustomerReviewsManagementStars
+                                        rating={selectedReview.rating}
+                                        size={19}
+                                    />
+                                    <strong>
+                                        {selectedReview.rating} out of 5
+                                    </strong>
+                                </div>
+                            </div>
+
+                            <div className="customer-reviews-management-detail-section">
+                                <span className="customer-reviews-management-detail-label">
+                                    Comments
+                                </span>
+
+                                <p className="customer-reviews-management-detail-comment">
+                                    {selectedReview.message ||
+                                        "No comment was provided."}
+                                </p>
+                            </div>
+
+                            <div className="customer-reviews-management-detail-section">
+                                <span className="customer-reviews-management-detail-label">
+                                    What could we improve?
+                                </span>
+
+                                {selectedReview.improvements.length > 0 ? (
+                                    <div className="customer-reviews-management-improvements">
+                                        {selectedReview.improvements.map((item) => (
+                                            <span key={item}>{item}</span>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="customer-reviews-management-detail-empty">
+                                        No improvement areas selected.
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="customer-reviews-management-detail-section">
+                                <span className="customer-reviews-management-detail-label">
+                                    How did you dine?
+                                </span>
+
+                                <p className="customer-reviews-management-detail-value">
+                                    {formatDiningMethod(selectedReview.diningMethod)}
+                                </p>
+                            </div>
+                        </div>
+
+                        <footer className="customer-reviews-management-modal-footer">
+                            <button
+                                type="button"
+                                className="customer-reviews-management-action delete"
+                                onClick={() => deleteReview(selectedReview.id)}
+                                disabled={busyReviewId === selectedReview.id}
+                            >
+                                <Trash2 size={14} />
+                                Delete
+                            </button>
+
+                            <div>
+                                {getStatusActions(selectedReview)}
+                            </div>
+                        </footer>
+                    </section>
+                </div>
+            )}
         </div>
-      )}
-    </div>
-  );
+    );
 };
 
 export default CustomerReviewsManagement;

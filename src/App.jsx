@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 
 import Login from "./pages/auth/Login";
@@ -12,6 +13,7 @@ import Categories from "./pages/inventory/Categories";
 import MarketList from "./pages/inventory/MarketList";
 import Content from "./pages/inventory/Content";
 import CustomerReviewsManagement from "./pages/inventory/CustomerReviewsManagement";
+import GalleryManagerPage from "./pages/inventory/GalleryManagerPage";
 import ActivityLog from "./pages/inventory/ActivityLog";
 import AccountSettings from "./pages/inventory/AccountSettings";
 
@@ -41,6 +43,7 @@ const inventoryPages = {
     "/inventory/market-list": MarketList,
     "/inventory/content": Content,
     "/inventory/reviews": CustomerReviewsManagement,
+    "/inventory/gallery": GalleryManagerPage,
     "/inventory/activity-log": ActivityLog,
     "/inventory/account-settings": AccountSettings
 };
