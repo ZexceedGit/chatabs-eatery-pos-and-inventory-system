@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import "../../pages-css/Kitchen.css";
 import POSBar from "../../components/POSBar/POSBar";
@@ -146,6 +147,7 @@ const Kitchen = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [processingOrders, setProcessingOrders] = useState({});
+  const [checkedItems, setCheckedItems] = useState({});
   const [completedOrderId, setCompletedOrderId] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -209,6 +211,27 @@ const Kitchen = () => {
 
     return () => window.clearInterval(interval);
   }, [fetchOrders]);
+
+  const toggleItemChecked = (orderId, itemKey) => {
+    setCheckedItems((current) => {
+      const updated = { ...current };
+      const orderItems = { ...(updated[orderId] || {}) };
+
+      if (orderItems[itemKey]) {
+        delete orderItems[itemKey];
+      } else {
+        orderItems[itemKey] = true;
+      }
+
+      if (Object.keys(orderItems).length > 0) {
+        updated[orderId] = orderItems;
+      } else {
+        delete updated[orderId];
+      }
+
+      return updated;
+    });
+  };
 
   const markOrderDone = async (order) => {
     if (processingOrderIds.current.has(order.id)) return;
@@ -286,6 +309,12 @@ const Kitchen = () => {
     if (actionError) {
       setError(actionError);
     } else {
+      setCheckedItems((current) => {
+        const updated = { ...current };
+        delete updated[order.id];
+        return updated;
+      });
+
       setNotice(
         `Order #${order.orderNumber || order.id} completed and sent to the server.`
       );
@@ -328,7 +357,10 @@ const Kitchen = () => {
               <ClipboardList size={19} />
             </div>
 
-            <h2>Order Tickets</h2>
+            <div className="pos-kitchen-toolbar-copy">
+              <h2>Order Tickets</h2>
+              <span>Tap an item to mark it prepared</span>
+            </div>
           </div>
 
           <div
@@ -432,12 +464,42 @@ const Kitchen = () => {
                           item.notes
                         );
 
+                        const itemKey = String(item.id ?? itemIndex);
+
+                        const isItemChecked = Boolean(
+                          checkedItems[order.id]?.[itemKey]
+                        );
+
                         return (
                           <div
-                            className="pos-kitchen-ticket-item"
+                            className={`pos-kitchen-ticket-item ${
+                              isItemChecked
+                                ? "pos-kitchen-ticket-item-checked"
+                                : ""
+                            }`}
                             key={item.id || `${order.id}-${itemIndex}`}
                           >
-                            <div className="pos-kitchen-ticket-item-row">
+                            <button
+                              type="button"
+                              className={`pos-kitchen-ticket-item-row ${
+                                isItemChecked
+                                  ? "pos-kitchen-ticket-item-row-checked"
+                                  : ""
+                              }`}
+                              onClick={() =>
+                                toggleItemChecked(order.id, itemKey)
+                              }
+                              disabled={isProcessing}
+                              aria-pressed={isItemChecked}
+                              aria-label={`${
+                                isItemChecked ? "Unmark" : "Mark"
+                              } ${item.name} as prepared`}
+                              title={
+                                isItemChecked
+                                  ? "Click to undo prepared status"
+                                  : "Click when this item is prepared"
+                              }
+                            >
                               <strong className="pos-kitchen-ticket-quantity">
                                 {formatQuantity(item.quantity)}×
                               </strong>
@@ -445,7 +507,13 @@ const Kitchen = () => {
                               <span className="pos-kitchen-ticket-item-name">
                                 {item.name}
                               </span>
-                            </div>
+
+                              {isItemChecked && (
+                                <span className="pos-kitchen-ticket-item-check">
+                                  <Check size={14} strokeWidth={2.8} />
+                                </span>
+                              )}
+                            </button>
 
                             {item.notes && (
                               <div className="pos-kitchen-ticket-instructions">
@@ -517,7 +585,9 @@ const Kitchen = () => {
                         className="pos-kitchen-done"
                         onClick={() => markOrderDone(order)}
                         disabled={isProcessing}
-                        aria-label={`Mark order ${order.orderNumber || order.id} as done`}
+                        aria-label={`Mark order ${
+                          order.orderNumber || order.id
+                        } as done`}
                       >
                         {isProcessing ? (
                           <RefreshCw

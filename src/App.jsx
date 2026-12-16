@@ -19,6 +19,7 @@ import Order from "./pages/pos/Order";
 import Tables from "./pages/pos/Table";
 import Kitchen from "./pages/pos/Kitchen";
 import History from "./pages/pos/History";
+import Help from "./pages/pos/Help";
 
 const API_BASE_URL =
     import.meta.env.VITE_API_URL ||
@@ -48,7 +49,8 @@ const cashierPages = {
     "/cashier/orders": Order,
     "/cashier/tables": Tables,
     "/cashier/kitchen": Kitchen,
-    "/cashier/history": History
+    "/cashier/history": History,
+    "/cashier/help": Help
 };
 
 const App = () => {
