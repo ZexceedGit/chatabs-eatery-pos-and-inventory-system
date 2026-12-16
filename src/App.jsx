@@ -6,6 +6,11 @@ import CashierPin from "./pages/auth/CashierPin";
 
 import Landing from "./pages/public/Landing";
 import ReviewForm from "./pages/public/ReviewForm";
+import GalleryExpanded from "./pages/public/GalleryExpanded";
+import PublicMenu from "./pages/public/Menu";
+import StoryExpanded from "./pages/public/StoryExpanded";
+import FeatureArticle from "./pages/public/FeatureArticle";
+import ArticlesExpanded from "./pages/public/ArticlesExpanded";
 
 import Dashboard from "./pages/inventory/Dashboard";
 import Stocks from "./pages/inventory/Stocks";
@@ -33,7 +38,15 @@ const normalizePath = (path) => {
 
 const publicPages = {
     "/": Landing,
-    "/review": ReviewForm
+    "/review": ReviewForm,
+    "/menu": PublicMenu,
+    "/gallery": GalleryExpanded,
+    "/story": StoryExpanded,
+    "/article": ArticlesExpanded,
+    "/articles": ArticlesExpanded,
+    "/features/friendly-ambiance": FeatureArticle,
+    "/features/celebrations": FeatureArticle,
+    "/features/food": FeatureArticle
 };
 
 const inventoryPages = {
