@@ -1,3 +1,4 @@
+
 .pos-kitchen-layout {
     width: 100%;
     min-height: 100vh;
@@ -27,7 +28,7 @@
 }
 
 .pos-kitchen-eyebrow {
-    color: #a38434;
+    color: #a47a00;
     font-size: 8px;
     font-weight: 750;
     letter-spacing: 1.5px;
@@ -67,8 +68,9 @@
 }
 
 .pos-kitchen-refresh:hover {
-    border-color: #d6b44e;
-    background: #fffdf7;
+    border-color: #ffc107;
+    background: #fffaf0;
+    color: #775900;
 }
 
 .pos-kitchen-refresh:disabled {
@@ -101,6 +103,7 @@
 }
 
 .pos-kitchen-toolbar-title {
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -109,13 +112,21 @@
 .pos-kitchen-toolbar-icon {
     width: 34px;
     height: 34px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid #eeeeee;
+    border: 1px solid #f3df9d;
     border-radius: 7px;
-    background: #faf8f1;
-    color: #987d39;
+    background: #fff8df;
+    color: #997000;
+}
+
+.pos-kitchen-toolbar-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
 }
 
 .pos-kitchen-toolbar-title h2 {
@@ -125,17 +136,23 @@
     font-weight: 700;
 }
 
+.pos-kitchen-toolbar-copy > span {
+    color: #999999;
+    font-size: 9px;
+}
+
 .pos-kitchen-toolbar-count {
     min-width: 27px;
     height: 27px;
     padding: 0 7px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid #ece3cb;
+    border: 1px solid #f0d77e;
     border-radius: 7px;
-    background: #faf6e9;
-    color: #826a30;
+    background: #fff8df;
+    color: #826000;
     box-sizing: border-box;
 }
 
@@ -248,7 +265,7 @@
     flex-direction: column;
     align-self: stretch;
     border: 1px solid #e3e3e3;
-    border-top: 3px solid #d9d9d9;
+    border-top: 3px solid #e4e4e4;
     border-radius: 9px 9px 3px 3px;
     background: #ffffff;
     box-shadow: 0 3px 9px rgba(0, 0, 0, 0.035);
@@ -261,11 +278,11 @@
 }
 
 .pos-kitchen-ticket-first {
-    border-top-color: #d5b14b;
+    border-top-color: #ffc107;
 }
 
 .pos-kitchen-ticket:hover {
-    border-color: #d9cca3;
+    border-color: #e7cd76;
     box-shadow: 0 7px 20px rgba(0, 0, 0, 0.055);
     transform: translateY(-2px);
 }
@@ -344,21 +361,21 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    border: 1px solid #eee7d4;
+    border: 1px solid #f3df9d;
     border-radius: 6px;
-    background: #fffcf5;
+    background: #fffaf0;
     box-sizing: border-box;
 }
 
 .pos-kitchen-ticket-elapsed span {
-    color: #a18b58;
+    color: #997400;
     font-size: 8px;
     font-weight: 750;
     letter-spacing: 1px;
 }
 
 .pos-kitchen-ticket-elapsed strong {
-    color: #8c6d2e;
+    color: #795900;
     font-size: 13px;
     font-weight: 800;
 }
@@ -414,9 +431,34 @@
 }
 
 .pos-kitchen-ticket-item-row {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
     display: flex;
     align-items: flex-start;
     gap: 10px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 5px;
+    transition: background 0.18s ease;
+}
+
+.pos-kitchen-ticket-item-row:hover:not(:disabled) {
+    background: #fffaf0;
+}
+
+.pos-kitchen-ticket-item-row:focus-visible {
+    outline: 2px solid #e4ac00;
+    outline-offset: 3px;
+}
+
+.pos-kitchen-ticket-item-row:disabled {
+    cursor: wait;
+    opacity: 0.7;
 }
 
 .pos-kitchen-ticket-quantity {
@@ -433,16 +475,50 @@
     font-size: 14px;
     font-weight: 850;
     box-sizing: border-box;
+    transition:
+        background 0.18s ease,
+        color 0.18s ease;
 }
 
 .pos-kitchen-ticket-item-name {
     min-width: 0;
+    flex: 1;
     padding-top: 4px;
     color: #292929;
     font-size: 15px;
     font-weight: 750;
     line-height: 1.4;
     overflow-wrap: anywhere;
+    text-decoration: none;
+    text-decoration-thickness: 2px;
+    text-decoration-color: #ad8500;
+    transition:
+        color 0.18s ease,
+        opacity 0.18s ease;
+}
+
+.pos-kitchen-ticket-item-check {
+    flex: 0 0 23px;
+    width: 23px;
+    height: 23px;
+    margin-top: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #fff0b8;
+    color: #8b6700;
+}
+
+.pos-kitchen-ticket-item-row-checked .pos-kitchen-ticket-quantity {
+    background: #fff3c9;
+    color: #8a6800;
+}
+
+.pos-kitchen-ticket-item-row-checked .pos-kitchen-ticket-item-name {
+    color: #999999;
+    text-decoration: line-through;
+    opacity: 0.8;
 }
 
 /* SPECIAL INSTRUCTIONS */
@@ -456,7 +532,7 @@
 
 .pos-kitchen-ticket-instruction-group {
     padding: 9px 10px;
-    border: 1px solid #eee8d8;
+    border: 1px solid #eee5cf;
     border-radius: 6px;
     background: #fffcf5;
 }
@@ -464,7 +540,7 @@
 .pos-kitchen-ticket-instruction-label {
     display: block;
     margin-bottom: 7px;
-    color: #a0874c;
+    color: #937000;
     font-size: 8px;
     font-weight: 750;
     letter-spacing: 0.7px;
@@ -494,7 +570,7 @@
     height: 5px;
     margin-top: 4px;
     border-radius: 50%;
-    background: #b49a5d;
+    background: #ffc107;
 }
 
 .pos-kitchen-ticket-instruction-group p {
@@ -546,48 +622,56 @@
     border-right: 0;
 }
 
+/* MAIN ORDER COMPLETION BUTTON */
+
 .pos-kitchen-done {
     width: 100%;
-    min-height: 43px;
+    min-height: 45px;
     padding: 0 14px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    border: 1px solid #c9ddcc;
+    gap: 9px;
+    border: 1px solid #e3ac00;
     border-radius: 7px;
-    background: #e8f2e9;
-    color: #426c4b;
+    background: #ffc107;
+    color: #292000;
+    box-shadow: 0 3px 0 rgba(169, 125, 0, 0.16);
     font-family: inherit;
     font-size: 11px;
-    font-weight: 750;
-    letter-spacing: 1.1px;
+    font-weight: 850;
+    letter-spacing: 1.2px;
     cursor: pointer;
     transition:
         background 0.2s ease,
         border-color 0.2s ease,
         color 0.2s ease,
+        box-shadow 0.2s ease,
         transform 0.15s ease;
 }
 
 .pos-kitchen-done:hover:not(:disabled) {
-    border-color: #a9cbb0;
-    background: #dcecdf;
-    color: #315f3b;
+    border-color: #d49f00;
+    background: #ffd44a;
+    color: #241c00;
+    box-shadow: 0 4px 9px rgba(197, 145, 0, 0.22);
 }
 
 .pos-kitchen-done:active:not(:disabled) {
-    transform: scale(0.985);
+    background: #f2b600;
+    box-shadow: 0 1px 2px rgba(169, 125, 0, 0.15);
+    transform: translateY(2px);
 }
 
 .pos-kitchen-done:focus-visible {
-    outline: 3px solid rgba(91, 145, 101, 0.2);
+    outline: 3px solid rgba(255, 193, 7, 0.35);
     outline-offset: 3px;
 }
 
 .pos-kitchen-done:disabled {
     opacity: 0.65;
     cursor: wait;
+    box-shadow: none;
 }
 
 /* TICKET COMPLETION FEEDBACK */
@@ -695,10 +779,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid #eee6d3;
+    border: 1px solid #f0dfac;
     border-radius: 50%;
-    background: #faf6eb;
-    color: #a1843d;
+    background: #fff8df;
+    color: #997000;
 }
 
 @media (max-width: 800px) {
@@ -733,6 +817,10 @@
     .pos-kitchen-toolbar {
         min-height: 51px;
         padding: 8px 11px;
+    }
+
+    .pos-kitchen-toolbar-copy > span {
+        font-size: 8px;
     }
 
     .pos-kitchen-ticket {

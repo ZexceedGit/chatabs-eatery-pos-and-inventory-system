@@ -1,4 +1,5 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
 import "../../pages-css/ReviewForm.css";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
@@ -34,7 +35,27 @@ const ReviewForm = () => {
     const [name, setName] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState("");
-    const [success, setSuccess] = useState("");
+    const [successMessage, setSuccessMessage] = useState("");
+
+    useEffect(() => {
+        if (!successMessage) return;
+
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
+                setSuccessMessage("");
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [successMessage]);
 
     const toggleImprovement = (value) => {
         setImprovements((current) =>
@@ -48,7 +69,6 @@ const ReviewForm = () => {
         event.preventDefault();
 
         setError("");
-        setSuccess("");
 
         if (!rating) {
             setError("Please select a star rating before submitting.");
@@ -80,7 +100,7 @@ const ReviewForm = () => {
                 );
             }
 
-            setSuccess(
+            setSuccessMessage(
                 payload.message ||
                 "Thank you! Your review has been submitted for approval."
             );
@@ -432,19 +452,6 @@ const ReviewForm = () => {
                                     </p>
                                 )}
 
-                                {success && (
-                                    <p
-                                        role="status"
-                                        style={{
-                                            color: "#287344",
-                                            fontSize: "13px",
-                                            lineHeight: 1.5,
-                                        }}
-                                    >
-                                        {success}
-                                    </p>
-                                )}
-
                                 <button
                                     type="submit"
                                     className="submit-review"
@@ -461,6 +468,76 @@ const ReviewForm = () => {
                     </div>
                 </div>
             </main>
+
+            {successMessage && (
+                <div
+                    className="review-success-overlay"
+                    onClick={() => setSuccessMessage("")}
+                    role="presentation"
+                >
+                    <section
+                        className="review-success-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="review-success-title"
+                        aria-describedby="review-success-description"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <button
+                            type="button"
+                            className="review-success-close"
+                            onClick={() => setSuccessMessage("")}
+                            aria-label="Close confirmation"
+                        >
+                            &times;
+                        </button>
+
+                        <div className="review-success-icon">
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M5 12.5L9.5 17L19 7.5"
+                                    stroke="currentColor"
+                                    strokeWidth="2.3"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                />
+                            </svg>
+                        </div>
+
+                        <span className="review-success-eyebrow">
+                            FEEDBACK RECEIVED
+                        </span>
+
+                        <h2 id="review-success-title">
+                            Thank You!
+                        </h2>
+
+                        <p id="review-success-description">
+                            {successMessage}
+                        </p>
+
+                        <div className="review-success-divider"></div>
+
+                        <p className="review-success-note">
+                            We appreciate you taking the time to help us
+                            improve the Chatabs experience.
+                        </p>
+
+                        <button
+                            type="button"
+                            className="review-success-done"
+                            onClick={() => setSuccessMessage("")}
+                        >
+                            Done
+                            <span>→</span>
+                        </button>
+                    </section>
+                </div>
+            )}
 
             <Footer />
         </>

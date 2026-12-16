@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 
 import Login from "./pages/auth/Login";
@@ -5,6 +6,11 @@ import CashierPin from "./pages/auth/CashierPin";
 
 import Landing from "./pages/public/Landing";
 import ReviewForm from "./pages/public/ReviewForm";
+import GalleryExpanded from "./pages/public/GalleryExpanded";
+import PublicMenu from "./pages/public/Menu";
+import StoryExpanded from "./pages/public/StoryExpanded";
+import FeatureArticle from "./pages/public/FeatureArticle";
+import ArticlesExpanded from "./pages/public/ArticlesExpanded";
 
 import Dashboard from "./pages/inventory/Dashboard";
 import Stocks from "./pages/inventory/Stocks";
@@ -12,6 +18,7 @@ import Categories from "./pages/inventory/Categories";
 import MarketList from "./pages/inventory/MarketList";
 import Content from "./pages/inventory/Content";
 import CustomerReviewsManagement from "./pages/inventory/CustomerReviewsManagement";
+import GalleryManagerPage from "./pages/inventory/GalleryManagerPage";
 import ActivityLog from "./pages/inventory/ActivityLog";
 import AccountSettings from "./pages/inventory/AccountSettings";
 
@@ -19,6 +26,7 @@ import Order from "./pages/pos/Order";
 import Tables from "./pages/pos/Table";
 import Kitchen from "./pages/pos/Kitchen";
 import History from "./pages/pos/History";
+import Help from "./pages/pos/Help";
 
 const API_BASE_URL =
     import.meta.env.VITE_API_URL ||
@@ -30,7 +38,15 @@ const normalizePath = (path) => {
 
 const publicPages = {
     "/": Landing,
-    "/review": ReviewForm
+    "/review": ReviewForm,
+    "/menu": PublicMenu,
+    "/gallery": GalleryExpanded,
+    "/story": StoryExpanded,
+    "/article": ArticlesExpanded,
+    "/articles": ArticlesExpanded,
+    "/features/friendly-ambiance": FeatureArticle,
+    "/features/celebrations": FeatureArticle,
+    "/features/food": FeatureArticle
 };
 
 const inventoryPages = {
@@ -40,6 +56,7 @@ const inventoryPages = {
     "/inventory/market-list": MarketList,
     "/inventory/content": Content,
     "/inventory/reviews": CustomerReviewsManagement,
+    "/inventory/gallery": GalleryManagerPage,
     "/inventory/activity-log": ActivityLog,
     "/inventory/account-settings": AccountSettings
 };
@@ -48,7 +65,8 @@ const cashierPages = {
     "/cashier/orders": Order,
     "/cashier/tables": Tables,
     "/cashier/kitchen": Kitchen,
-    "/cashier/history": History
+    "/cashier/history": History,
+    "/cashier/help": Help
 };
 
 const App = () => {

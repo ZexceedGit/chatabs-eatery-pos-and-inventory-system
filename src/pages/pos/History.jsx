@@ -6,9 +6,7 @@ import {
   Search,
   X,
   ReceiptText,
-  TrendingUp,
   ShoppingBag,
-  CheckCircle2,
   SlidersHorizontal,
   CalendarDays,
   Clock3,
@@ -17,6 +15,7 @@ import {
   Wallet,
   Utensils,
   Bike,
+  RotateCcw,
 } from "lucide-react";
 
 const historyOrders = [
@@ -245,6 +244,9 @@ const getSubtotal = (order) =>
 
 const getTotal = (order) => getSubtotal(order) - order.discount;
 
+const getOrderTimestamp = (order) =>
+  new Date(`${order.date} ${order.time}`).getTime();
+
 const filterOptions = [
   { label: "All Orders", value: "All" },
   { label: "Dine In", value: "Dine In", icon: Utensils },
@@ -255,48 +257,106 @@ const filterOptions = [
 const History = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
+  const [paymentFilter, setPaymentFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [sortOrder, setSortOrder] = useState("newest");
   const [selectedOrder, setSelectedOrder] = useState(null);
-
-  const paidOrders = historyOrders.filter(
-    (order) => order.status === "Paid"
-  );
-
-  const totalSales = paidOrders.reduce(
-    (total, order) => total + getTotal(order),
-    0
-  );
-
-  const averageOrder =
-    paidOrders.length > 0 ? totalSales / paidOrders.length : 0;
 
   const filteredOrders = useMemo(() => {
     const search = searchTerm.toLowerCase().trim();
 
-    return historyOrders.filter((order) => {
-      const matchesFilter =
-        activeFilter === "All" || order.type === activeFilter;
+    const fromTimestamp = startDate
+      ? new Date(`${startDate}T00:00:00`).getTime()
+      : null;
 
-      const searchableContent = [
-        order.id,
-        order.source,
-        order.type,
-        order.customer,
-        ...order.items.map((item) => item.name),
-      ]
-        .join(" ")
-        .toLowerCase();
+    const toTimestamp = endDate
+      ? new Date(`${endDate}T23:59:59.999`).getTime()
+      : null;
 
-      const matchesSearch = searchableContent.includes(search);
+    return historyOrders
+      .filter((order) => {
+        const searchableContent = [
+          order.id,
+          order.source,
+          order.type,
+          order.customer,
+          order.payment,
+          order.status,
+          ...order.items.map((item) => item.name),
+        ]
+          .join(" ")
+          .toLowerCase();
 
-      return matchesFilter && matchesSearch;
-    });
-  }, [searchTerm, activeFilter]);
+        const orderTimestamp = getOrderTimestamp(order);
+
+        const matchesSearch = searchableContent.includes(search);
+
+        const matchesType =
+          activeFilter === "All" || order.type === activeFilter;
+
+        const matchesPayment =
+          paymentFilter === "All" || order.payment === paymentFilter;
+
+        const matchesStatus =
+          statusFilter === "All" || order.status === statusFilter;
+
+        const matchesStartDate =
+          fromTimestamp === null || orderTimestamp >= fromTimestamp;
+
+        const matchesEndDate =
+          toTimestamp === null || orderTimestamp <= toTimestamp;
+
+        return (
+          matchesSearch &&
+          matchesType &&
+          matchesPayment &&
+          matchesStatus &&
+          matchesStartDate &&
+          matchesEndDate
+        );
+      })
+      .sort((a, b) => {
+        const difference =
+          getOrderTimestamp(b) - getOrderTimestamp(a);
+
+        return sortOrder === "newest" ? difference : -difference;
+      });
+  }, [
+    searchTerm,
+    activeFilter,
+    paymentFilter,
+    statusFilter,
+    startDate,
+    endDate,
+    sortOrder,
+  ]);
 
   const getPaymentIcon = (payment) => {
     if (payment === "Cash") return Banknote;
     if (payment === "GCash") return Wallet;
     return CreditCard;
   };
+
+  const resetFilters = () => {
+    setSearchTerm("");
+    setActiveFilter("All");
+    setPaymentFilter("All");
+    setStatusFilter("All");
+    setStartDate("");
+    setEndDate("");
+    setSortOrder("newest");
+  };
+
+  const hasActiveFilters =
+    searchTerm !== "" ||
+    activeFilter !== "All" ||
+    paymentFilter !== "All" ||
+    statusFilter !== "All" ||
+    startDate !== "" ||
+    endDate !== "" ||
+    sortOrder !== "newest";
 
   return (
     <div className="pos-history-layout">
@@ -310,56 +370,11 @@ const History = () => {
           </div>
         </header>
 
-        <section className="pos-history-statistics">
-          <article className="pos-history-stat-card">
-            <div className="pos-history-stat-top">
-              <span>Total Sales</span>
-              <div className="pos-history-stat-icon sales">
-                <TrendingUp size={19} />
-              </div>
-            </div>
-            <h2>{formatPrice(totalSales)}</h2>
-            <p>From paid orders</p>
-          </article>
-
-          <article className="pos-history-stat-card">
-            <div className="pos-history-stat-top">
-              <span>Total Orders</span>
-              <div className="pos-history-stat-icon orders">
-                <ShoppingBag size={19} />
-              </div>
-            </div>
-            <h2>{historyOrders.length}</h2>
-            <p>Recorded transactions</p>
-          </article>
-
-          <article className="pos-history-stat-card">
-            <div className="pos-history-stat-top">
-              <span>Average Order</span>
-              <div className="pos-history-stat-icon average">
-                <ReceiptText size={19} />
-              </div>
-            </div>
-            <h2>{formatPrice(averageOrder)}</h2>
-            <p>Average paid transaction</p>
-          </article>
-
-          <article className="pos-history-stat-card">
-            <div className="pos-history-stat-top">
-              <span>Paid Orders</span>
-              <div className="pos-history-stat-icon paid">
-                <CheckCircle2 size={19} />
-              </div>
-            </div>
-            <h2>{paidOrders.length}</h2>
-            <p>Successfully paid</p>
-          </article>
-        </section>
-
         <section className="pos-history-content">
           <div className="pos-history-toolbar">
             <div className="pos-history-search">
               <Search size={18} />
+
               <input
                 type="text"
                 placeholder="Search order ID, item, or customer..."
@@ -380,11 +395,6 @@ const History = () => {
             </div>
 
             <div className="pos-history-filters">
-              <div className="pos-history-filter-label">
-                <SlidersHorizontal size={16} />
-                <span>Filter:</span>
-              </div>
-
               <div className="pos-history-filter-options">
                 {filterOptions.map((filter) => {
                   const FilterIcon = filter.icon;
@@ -407,12 +417,101 @@ const History = () => {
             </div>
           </div>
 
+          <div className="pos-history-advanced-filters">
+            <div className="pos-history-filter-heading">
+              <div>
+                <SlidersHorizontal size={16} />
+                <span>Filter Transactions</span>
+              </div>
+
+              <button
+                type="button"
+                className="pos-history-reset-button"
+                onClick={resetFilters}
+                disabled={!hasActiveFilters}
+              >
+                <RotateCcw size={13} />
+                Reset filters
+              </button>
+            </div>
+
+            <div className="pos-history-filter-grid">
+              <label className="pos-history-field">
+                <span>Date From</span>
+                <div className="pos-history-date-input">
+                  <CalendarDays size={15} />
+                  <input
+                    type="date"
+                    value={startDate}
+                    max={endDate || undefined}
+                    onChange={(event) => setStartDate(event.target.value)}
+                  />
+                </div>
+              </label>
+
+              <label className="pos-history-field">
+                <span>Date To</span>
+                <div className="pos-history-date-input">
+                  <CalendarDays size={15} />
+                  <input
+                    type="date"
+                    value={endDate}
+                    min={startDate || undefined}
+                    onChange={(event) => setEndDate(event.target.value)}
+                  />
+                </div>
+              </label>
+
+              <label className="pos-history-field">
+                <span>Payment Method</span>
+                <select
+                  value={paymentFilter}
+                  onChange={(event) => setPaymentFilter(event.target.value)}
+                >
+                  <option value="All">All Payments</option>
+                  <option value="Cash">Cash</option>
+                  <option value="GCash">GCash</option>
+                  <option value="Card">Card</option>
+                </select>
+              </label>
+
+              <label className="pos-history-field">
+                <span>Payment Status</span>
+                <select
+                  value={statusFilter}
+                  onChange={(event) => setStatusFilter(event.target.value)}
+                >
+                  <option value="All">All Statuses</option>
+                  <option value="Paid">Paid</option>
+                  <option value="Refunded">Refunded</option>
+                </select>
+              </label>
+
+              <label className="pos-history-field">
+                <span>Sort By</span>
+                <select
+                  value={sortOrder}
+                  onChange={(event) => setSortOrder(event.target.value)}
+                >
+                  <option value="newest">Newest First</option>
+                  <option value="oldest">Oldest First</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
           <div className="pos-history-table-heading">
             <div>
-              <h2>Previous Orders</h2>
+              <div className="pos-history-table-title">
+                <h2>Previous Orders</h2>
+                <span className="pos-history-result-count">
+                  {filteredOrders.length}
+                </span>
+              </div>
+
               <p>
                 Showing {filteredOrders.length}{" "}
-                {filteredOrders.length === 1 ? "order" : "orders"}
+                {filteredOrders.length === 1 ? "transaction" : "transactions"}
               </p>
             </div>
           </div>
@@ -492,7 +591,9 @@ const History = () => {
                       <td>
                         <span
                           className={`pos-history-status ${
-                            order.status === "Paid" ? "status-paid" : "status-refunded"
+                            order.status === "Paid"
+                              ? "status-paid"
+                              : "status-refunded"
                           }`}
                         >
                           {order.status}
@@ -509,8 +610,20 @@ const History = () => {
                 <div className="pos-history-empty-icon">
                   <Search size={22} />
                 </div>
-                <h3>No orders found</h3>
-                <p>Try searching for another order or changing the filter.</p>
+                <h3>No transactions found</h3>
+                <p>
+                  No orders match your search or selected filters.
+                  Try adjusting your criteria.
+                </p>
+
+                <button
+                  type="button"
+                  className="pos-history-empty-reset"
+                  onClick={resetFilters}
+                >
+                  <RotateCcw size={14} />
+                  Clear all filters
+                </button>
               </div>
             )}
           </div>
@@ -632,7 +745,9 @@ const History = () => {
                           </div>
 
                           <strong>
-                            {formatPrice(item.price * item.quantity + extrasTotal)}
+                            {formatPrice(
+                              item.price * item.quantity + extrasTotal
+                            )}
                           </strong>
                         </div>
 
@@ -660,7 +775,9 @@ const History = () => {
                 <div className="pos-history-receipt-summary">
                   <div>
                     <span>Subtotal</span>
-                    <strong>{formatPrice(getSubtotal(selectedOrder))}</strong>
+                    <strong>
+                      {formatPrice(getSubtotal(selectedOrder))}
+                    </strong>
                   </div>
 
                   {selectedOrder.discount > 0 && (
@@ -674,7 +791,9 @@ const History = () => {
 
                   <div className="pos-history-receipt-grand-total">
                     <span>Total</span>
-                    <strong>{formatPrice(getTotal(selectedOrder))}</strong>
+                    <strong>
+                      {formatPrice(getTotal(selectedOrder))}
+                    </strong>
                   </div>
                 </div>
 
