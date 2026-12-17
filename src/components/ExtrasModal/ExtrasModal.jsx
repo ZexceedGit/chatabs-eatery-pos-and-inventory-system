@@ -16,14 +16,14 @@ const defaultItem = {
     category: "Silog",
     price: 99,
     image:
-        "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85",
-    extras: []
+        "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85"
 };
 
 const ExtrasModal = ({
     isOpen,
     item = defaultItem,
     editItem = null,
+    addOns = [],
     onClose,
     onAddToOrder
 }) => {
@@ -41,9 +41,13 @@ const ExtrasModal = ({
 
     const extraMap = new Map();
 
-    (Array.isArray(item?.extras) ? item.extras : []).forEach((extra) => {
-        if (extra?.id !== undefined && extra?.id !== null) {
-            extraMap.set(String(extra.id), extra);
+    (Array.isArray(addOns) ? addOns : []).forEach((addOn) => {
+        if (addOn?.id !== undefined && addOn?.id !== null) {
+            extraMap.set(String(addOn.id), {
+                ...addOn,
+                id: String(addOn.id),
+                price: Number(addOn.price || 0)
+            });
         }
     });
 
@@ -53,12 +57,17 @@ const ExtrasModal = ({
             extra?.id !== null &&
             !extraMap.has(String(extra.id))
         ) {
-            extraMap.set(String(extra.id), extra);
+            extraMap.set(String(extra.id), {
+                ...extra,
+                id: String(extra.id),
+                price: Number(extra.price || 0)
+            });
         }
     });
 
     const availableExtras = [...extraMap.values()].filter((extra) => {
         const extraId = String(extra.id);
+
         const isActive =
             extra.isActive !== false &&
             extra.isActive !== 0 &&
@@ -253,13 +262,13 @@ const ExtrasModal = ({
 
                             <h2 id="extras-modal-title">
                                 {isEditing
-                                    ? "Edit Item Extras"
-                                    : "Choose Your Extras"}
+                                    ? "Edit Item Add-ons"
+                                    : "Choose Your Add-ons"}
                             </h2>
 
                             <p>
                                 {isEditing
-                                    ? "Update the selected extras or quantity."
+                                    ? "Update the selected add-ons or quantity."
                                     : "Select any additions you'd like."}
                             </p>
                         </div>
@@ -313,7 +322,7 @@ const ExtrasModal = ({
                             })
                         ) : (
                             <div className="extras-modal-empty">
-                                No extras available for this item.
+                                No add-ons available.
                             </div>
                         )}
                     </div>

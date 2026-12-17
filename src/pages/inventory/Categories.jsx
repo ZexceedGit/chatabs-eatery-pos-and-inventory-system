@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import InventoryBar from "../../components/InventoryBar/InventoryBar";
 import "../../pages-css/Categories.css";
-import "../../pages-css/ExtraRecipeEditor.css";
 import {
   Plus,
   Search,
@@ -19,9 +18,6 @@ import {
   ArrowLeft,
   Layers3,
   ImagePlus,
-  Tag,
-  CopyPlus,
-  RotateCcw,
 } from "lucide-react";
 
 const API_BASE_URL =
@@ -31,7 +27,6 @@ const API_BASE_URL =
 const CATEGORIES_API_URL = `${API_BASE_URL}/api/categories`;
 const MENU_ITEMS_API_URL = `${API_BASE_URL}/api/menu-items`;
 const INVENTORY_ITEMS_API_URL = `${API_BASE_URL}/api/inventory-items`;
-const MENU_ITEM_EXTRAS_API_URL = `${API_BASE_URL}/api/menu-item-extras`;
 
 const emptyFoodForm = {
   name: "",
@@ -46,12 +41,6 @@ const emptyFoodForm = {
 const emptyCategoryForm = {
   name: "",
   description: "",
-};
-
-const emptyExtraForm = {
-  name: "",
-  price: "0.00",
-  sortOrder: "0",
 };
 
 const readApiResponse = async (response) => {
@@ -103,25 +92,6 @@ const mapInventoryItem = (item) => ({
   categoryId: item.categoryId ? String(item.categoryId) : "",
 });
 
-const mapExtra = (extra) => ({
-  id: String(extra.id),
-  menuItemId: String(extra.menuItemId),
-  name: extra.name,
-  price: Number(extra.price || 0),
-  isActive: toBoolean(extra.isActive ?? extra.is_active ?? true),
-  sortOrder: Number(extra.sortOrder ?? extra.sort_order ?? 0),
-  ingredients: Array.isArray(extra.ingredients)
-    ? extra.ingredients.map((line) => ({
-        id: String(line.id),
-        inventoryItemId: String(line.inventoryItemId),
-        ingredientName: line.ingredientName,
-        unit: line.unit,
-        quantity: Number(line.quantity || 0),
-        isActive: toBoolean(line.isActive ?? true),
-      }))
-    : [],
-});
-
 const mapMenuItem = (item) => ({
   id: String(item.id),
   sku: item.sku || "",
@@ -138,9 +108,6 @@ const mapMenuItem = (item) => ({
     unit: line.unit,
     quantity: Number(line.quantity),
   })),
-  extras: Array.isArray(item.extras)
-    ? item.extras.map(mapExtra)
-    : [],
 });
 
 const CategoryThumbnail = ({ image, className = "" }) => (
@@ -197,19 +164,6 @@ const Categories = () => {
   const [foodImageFile, setFoodImageFile] = useState(null);
   const [foodImagePreview, setFoodImagePreview] = useState("");
   const [removeFoodImage, setRemoveFoodImage] = useState(false);
-
-  const [foodExtras, setFoodExtras] = useState([]);
-  const [extrasLoading, setExtrasLoading] = useState(false);
-  const [extraForm, setExtraForm] = useState(emptyExtraForm);
-  const [extraFormError, setExtraFormError] = useState("");
-  const [extraSaving, setExtraSaving] = useState(false);
-  const [editingExtraId, setEditingExtraId] = useState(null);
-  const [editingExtraForm, setEditingExtraForm] = useState(emptyExtraForm);
-  const [editingExtraRecipeId, setEditingExtraRecipeId] = useState(null);
-  const [editingExtraRecipe, setEditingExtraRecipe] = useState([]);
-
-  const [assignExtraToOtherItems, setAssignExtraToOtherItems] = useState(false);
-  const [selectedExtraTargetIds, setSelectedExtraTargetIds] = useState([]);
 
   useEffect(() => {
     if (!foodImageFile) {
@@ -296,66 +250,6 @@ const Categories = () => {
     };
   }, [reloadData]);
 
-  useEffect(() => {
-    if (foodModal !== "edit" || !selectedFood?.id) {
-      setFoodExtras([]);
-      setExtrasLoading(false);
-      return undefined;
-    }
-
-    const controller = new AbortController();
-    let active = true;
-
-    const loadFoodExtras = async () => {
-      setExtrasLoading(true);
-      setExtraFormError("");
-      setEditingExtraId(null);
-
-      try {
-        const response = await fetch(
-          `${MENU_ITEM_EXTRAS_API_URL}/${selectedFood.id}`,
-          {
-            credentials: "include",
-            signal: controller.signal,
-          }
-        );
-
-        const data = await readApiResponse(response);
-        if (!active) return;
-
-        const mappedExtras = (data.extras || []).map(mapExtra);
-        setFoodExtras(mappedExtras);
-        setMenuItems((current) =>
-          current.map((item) =>
-            item.id === selectedFood.id
-              ? {
-                  ...item,
-                  extras: mappedExtras.filter((extra) => extra.isActive),
-                }
-              : item
-          )
-        );
-      } catch (error) {
-        if (!active || controller.signal.aborted) return;
-
-        setExtraFormError(
-          error instanceof Error
-            ? error.message
-            : "Unable to load menu item extras."
-        );
-      } finally {
-        if (active) setExtrasLoading(false);
-      }
-    };
-
-    loadFoodExtras();
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [foodModal, selectedFood?.id]);
-
   const selectedCategoryData = categories.find(
     (category) => category.id === selectedCategoryId
   );
@@ -389,11 +283,6 @@ const Categories = () => {
       item.description.toLowerCase().includes(query);
     return matchesCategory && matchesSearch;
   });
-
-  const activeExtrasCount = foodExtras.filter((extra) => extra.isActive).length;
-  const otherMenuItems = menuItems.filter(
-    (item) => item.id !== selectedFood?.id
-  );
 
   const openCategory = (category) => {
     setSelectedCategoryId(category.id);
@@ -536,17 +425,6 @@ const Categories = () => {
     }
   };
 
-  const resetExtraEditor = () => {
-    setExtraForm(emptyExtraForm);
-    setExtraFormError("");
-    setEditingExtraId(null);
-    setEditingExtraForm(emptyExtraForm);
-    setEditingExtraRecipeId(null);
-    setEditingExtraRecipe([]);
-    setAssignExtraToOtherItems(false);
-    setSelectedExtraTargetIds([]);
-  };
-
   const openAddFood = () => {
     setSelectedFood(null);
     setFoodForm({
@@ -556,8 +434,6 @@ const Categories = () => {
     setFoodImageFile(null);
     setRemoveFoodImage(false);
     setFoodError("");
-    setFoodExtras([]);
-    resetExtraEditor();
     setFoodModal("add");
   };
 
@@ -578,8 +454,6 @@ const Categories = () => {
     setFoodImageFile(null);
     setRemoveFoodImage(false);
     setFoodError("");
-    setFoodExtras([]);
-    resetExtraEditor();
     setFoodModal("edit");
   };
 
@@ -594,13 +468,6 @@ const Categories = () => {
     setFoodError("");
     setFoodImageFile(null);
     setRemoveFoodImage(false);
-    setFoodExtras([]);
-    setExtrasLoading(false);
-    resetExtraEditor();
-  };
-
-  const openFoodExtras = (item) => {
-    openEditFood(item);
   };
 
   const handleFoodFormChange = (field, value) => {
@@ -671,358 +538,6 @@ const Categories = () => {
       recipe: current.recipe.filter((_, lineIndex) => lineIndex !== index),
     }));
     setFoodError("");
-  };
-
-  const refreshFoodExtras = async (menuItemId) => {
-    const response = await fetch(
-      `${MENU_ITEM_EXTRAS_API_URL}/${menuItemId}`,
-      { credentials: "include" }
-    );
-    const data = await readApiResponse(response);
-    const mappedExtras = (data.extras || []).map(mapExtra);
-
-    setFoodExtras(mappedExtras);
-    setMenuItems((current) =>
-      current.map((item) =>
-        item.id === String(menuItemId)
-          ? {
-              ...item,
-              extras: mappedExtras.filter((extra) => extra.isActive),
-            }
-          : item
-      )
-    );
-
-    return mappedExtras;
-  };
-
-  const toggleExtraRecipeEditor = (extra) => {
-    if (editingExtraRecipeId === extra.id) {
-      setEditingExtraRecipeId(null);
-      setEditingExtraRecipe([]);
-      setExtraFormError("");
-      return;
-    }
-
-    setEditingExtraId(null);
-    setEditingExtraForm(emptyExtraForm);
-    setEditingExtraRecipeId(extra.id);
-    setEditingExtraRecipe(
-      (extra.ingredients || []).map((line) => ({
-        inventoryItemId: String(line.inventoryItemId),
-        quantity: String(line.quantity),
-      }))
-    );
-    setExtraFormError("");
-  };
-
-  const handleExtraRecipeChange = (index, field, value) => {
-    setEditingExtraRecipe((current) =>
-      current.map((line, lineIndex) =>
-        lineIndex === index ? { ...line, [field]: value } : line
-      )
-    );
-    setExtraFormError("");
-  };
-
-  const addExtraRecipeLine = () => {
-    if (inventoryItems.length === 0) {
-      setExtraFormError("Add active inventory ingredients in Stocks first.");
-      return;
-    }
-
-    setEditingExtraRecipe((current) => [
-      ...current,
-      { inventoryItemId: "", quantity: "" },
-    ]);
-    setExtraFormError("");
-  };
-
-  const removeExtraRecipeLine = (index) => {
-    setEditingExtraRecipe((current) =>
-      current.filter((_, lineIndex) => lineIndex !== index)
-    );
-    setExtraFormError("");
-  };
-
-  const handleSaveExtraRecipe = async (extraId) => {
-    setExtraFormError("");
-
-    const recipe = [];
-
-    for (const line of editingExtraRecipe) {
-      const inventoryItemId = String(line.inventoryItemId || "");
-      const ingredient = inventoryItems.find(
-        (item) => item.id === inventoryItemId
-      );
-      const quantity = Number(line.quantity);
-
-      if (!ingredient) {
-        setExtraFormError("Choose a valid inventory ingredient for every recipe line.");
-        return;
-      }
-
-      if (
-        !Number.isFinite(quantity) ||
-        quantity <= 0 ||
-        quantity > 999999999.999 ||
-        Math.abs(quantity * 1000 - Math.round(quantity * 1000)) >= 0.000001
-      ) {
-        setExtraFormError("Ingredient quantities must be greater than zero with up to three decimal places.");
-        return;
-      }
-
-      recipe.push({ inventoryItemId, quantity });
-    }
-
-    const ingredientIds = recipe.map((line) => line.inventoryItemId);
-    if (new Set(ingredientIds).size !== ingredientIds.length) {
-      setExtraFormError("Each ingredient can only appear once in an extra recipe.");
-      return;
-    }
-
-    setExtraSaving(true);
-
-    try {
-      const response = await fetch(
-        `${MENU_ITEM_EXTRAS_API_URL}/${extraId}/recipe`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ recipe }),
-        }
-      );
-
-      const data = await readApiResponse(response);
-      await refreshFoodExtras(selectedFood.id);
-      setEditingExtraRecipeId(null);
-      setEditingExtraRecipe([]);
-      setExtraFormError(data.message || "Extra ingredient recipe saved successfully.");
-    } catch (error) {
-      setExtraFormError(
-        error instanceof Error
-          ? error.message
-          : "Unable to save the extra ingredient recipe."
-      );
-    } finally {
-      setExtraSaving(false);
-    }
-  };
-
-  const handleExtraFormChange = (field, value) => {
-    setExtraForm((current) => ({ ...current, [field]: value }));
-    setExtraFormError("");
-  };
-
-  const validateExtraForm = (form) => {
-    const name = form.name.trim();
-    const price = Number(form.price);
-    const sortOrder = form.sortOrder === "" ? 0 : Number(form.sortOrder);
-
-    if (!name) {
-      return { error: "Please enter an extra name." };
-    }
-
-    if (name.length > 100) {
-      return { error: "Extra name cannot exceed 100 characters." };
-    }
-
-    if (
-      form.price === "" ||
-      !Number.isFinite(price) ||
-      price < 0 ||
-      price > 99999999.99 ||
-      Math.abs(price * 100 - Math.round(price * 100)) >= 0.000001
-    ) {
-      return {
-        error: "Please enter a valid price with up to two decimal places.",
-      };
-    }
-
-    if (
-      !Number.isInteger(sortOrder) ||
-      sortOrder < 0 ||
-      sortOrder > 65535
-    ) {
-      return {
-        error: "Display order must be a whole number between 0 and 65535.",
-      };
-    }
-
-    return { data: { name, price, sortOrder } };
-  };
-
-  const handleAddMenuItemExtra = async () => {
-    setExtraFormError("");
-
-    if (!selectedFood?.id) {
-      setExtraFormError("Save this food item before adding extras.");
-      return;
-    }
-
-    const validation = validateExtraForm(extraForm);
-    if (validation.error) {
-      setExtraFormError(validation.error);
-      return;
-    }
-
-    const menuItemIds = [
-      selectedFood.id,
-      ...(assignExtraToOtherItems ? selectedExtraTargetIds : []),
-    ];
-    const uniqueMenuItemIds = [...new Set(menuItemIds)];
-    const isBulkAssignment = uniqueMenuItemIds.length > 1;
-    const payload = isBulkAssignment
-      ? { menuItemIds: uniqueMenuItemIds, ...validation.data }
-      : { menuItemId: selectedFood.id, ...validation.data };
-
-    setExtraSaving(true);
-
-    try {
-      const response = await fetch(
-        isBulkAssignment
-          ? `${MENU_ITEM_EXTRAS_API_URL}/bulk`
-          : MENU_ITEM_EXTRAS_API_URL,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify(payload),
-        }
-      );
-
-      await readApiResponse(response);
-      await refreshFoodExtras(selectedFood.id);
-      setExtraForm(emptyExtraForm);
-      setAssignExtraToOtherItems(false);
-      setSelectedExtraTargetIds([]);
-
-      setExtraFormError(
-        isBulkAssignment
-          ? `Extra assigned to ${uniqueMenuItemIds.length} menu items. You can edit each item's price separately.`
-          : "Extra added successfully."
-      );
-    } catch (error) {
-      setExtraFormError(
-        error instanceof Error ? error.message : "Unable to add menu item extra."
-      );
-    } finally {
-      setExtraSaving(false);
-    }
-  };
-
-  const openEditExtra = (extra) => {
-    setEditingExtraRecipeId(null);
-    setEditingExtraRecipe([]);
-    setEditingExtraId(extra.id);
-    setEditingExtraForm({
-      name: extra.name,
-      price: String(extra.price),
-      sortOrder: String(extra.sortOrder),
-    });
-    setExtraFormError("");
-  };
-
-  const handleEditingExtraChange = (field, value) => {
-    setEditingExtraForm((current) => ({ ...current, [field]: value }));
-    setExtraFormError("");
-  };
-
-  const handleUpdateExtra = async (extraId) => {
-    setExtraFormError("");
-    const validation = validateExtraForm(editingExtraForm);
-
-    if (validation.error) {
-      setExtraFormError(validation.error);
-      return;
-    }
-
-    setExtraSaving(true);
-
-    try {
-      const response = await fetch(`${MENU_ITEM_EXTRAS_API_URL}/${extraId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(validation.data),
-      });
-
-      await readApiResponse(response);
-      await refreshFoodExtras(selectedFood.id);
-      setEditingExtraId(null);
-      setEditingExtraForm(emptyExtraForm);
-      setExtraFormError("Extra updated successfully.");
-    } catch (error) {
-      setExtraFormError(
-        error instanceof Error ? error.message : "Unable to update menu item extra."
-      );
-    } finally {
-      setExtraSaving(false);
-    }
-  };
-
-  const handleRemoveExtra = async (extra) => {
-    const confirmed = window.confirm(
-      `Remove "${extra.name}" from ${selectedFood.name}? It will no longer appear in the POS, but existing orders will keep their saved details.`
-    );
-    if (!confirmed) return;
-
-    setExtraFormError("");
-    setExtraSaving(true);
-
-    try {
-      const response = await fetch(
-        `${MENU_ITEM_EXTRAS_API_URL}/${extra.id}`,
-        { method: "DELETE", credentials: "include" }
-      );
-
-      await readApiResponse(response);
-      await refreshFoodExtras(selectedFood.id);
-
-      if (editingExtraRecipeId === extra.id) {
-        setEditingExtraRecipeId(null);
-        setEditingExtraRecipe([]);
-      }
-
-      if (editingExtraId === extra.id) {
-        setEditingExtraId(null);
-        setEditingExtraForm(emptyExtraForm);
-      }
-    } catch (error) {
-      setExtraFormError(
-        error instanceof Error ? error.message : "Unable to remove this extra."
-      );
-    } finally {
-      setExtraSaving(false);
-    }
-  };
-
-  const handleReactivateExtra = async (extra) => {
-    setExtraFormError("");
-    setExtraSaving(true);
-
-    try {
-      const response = await fetch(
-        `${MENU_ITEM_EXTRAS_API_URL}/${extra.id}/availability`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ active: true }),
-        }
-      );
-
-      await readApiResponse(response);
-      await refreshFoodExtras(selectedFood.id);
-      setExtraFormError("Extra restored successfully.");
-    } catch (error) {
-      setExtraFormError(
-        error instanceof Error ? error.message : "Unable to reactivate this extra."
-      );
-    } finally {
-      setExtraSaving(false);
-    }
   };
 
   const handleSaveFood = async (event) => {
@@ -1525,17 +1040,11 @@ const Categories = () => {
                       <div className="categories-food-meta">
                         <strong>₱{Number(item.price).toFixed(2)}</strong>
                         <span><Package size={13} /> {item.recipe.length} ingredients</span>
-                        {item.extras.length > 0 && (
-                          <span><Tag size={13} /> {item.extras.length} extras</span>
-                        )}
                       </div>
 
                       <div className="categories-food-actions">
                         <button type="button" onClick={() => openFoodDetails(item)}>
                           <Eye size={14} /> Recipe
-                        </button>
-                        <button type="button" onClick={() => openFoodExtras(item)}>
-                          <Tag size={14} /> Extras
                         </button>
                         <button type="button" onClick={() => openEditFood(item)}>
                           <Pencil size={14} /> Edit
@@ -1582,7 +1091,6 @@ const Categories = () => {
                           </td>
                           <td data-label="Ingredients">
                             {item.recipe.length} ingredients
-                            {item.extras.length > 0 && ` · ${item.extras.length} extras`}
                           </td>
                           <td data-label="Availability">
                             <button
@@ -1602,14 +1110,6 @@ const Categories = () => {
                                 aria-label={`View ${item.name} recipe`}
                               >
                                 <Eye size={15} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openFoodExtras(item)}
-                                title="Manage extras"
-                                aria-label={`Manage ${item.name} extras`}
-                              >
-                                <Tag size={15} />
                               </button>
                               <button
                                 type="button"
@@ -1981,346 +1481,8 @@ const Categories = () => {
                   </p>
                 </div>
 
-                <div className="categories-form-divider" />
 
-                <section className="categories-extras-manager">
-                  <div className="categories-extras-heading">
-                    <div>
-                      <h3>Menu Item Extras</h3>
-                      <p>Optional add-ons available when this food is ordered.</p>
-                    </div>
-                    {foodModal === "edit" && (
-                      <span className="categories-extras-count">{activeExtrasCount} active</span>
-                    )}
-                  </div>
 
-                  {foodModal === "add" ? (
-                    <div className="categories-extras-save-first">
-                      <Tag size={18} />
-                      <div>
-                        <strong>Save this food item first</strong>
-                        <p>After creating the menu item, open Edit or Extras to assign its add-ons and prices.</p>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      {extrasLoading ? (
-                        <div className="categories-extras-loading">Loading assigned extras...</div>
-                      ) : foodExtras.length > 0 ? (
-                        <div className="categories-extras-list">
-                          {foodExtras.map((extra) => (
-                            <div className={`categories-extra-card ${extra.isActive ? "" : "inactive"}`} key={extra.id}>
-                              {editingExtraId === extra.id ? (
-                                <div className="categories-extra-edit-form">
-                                  <div className="categories-extra-edit-fields">
-                                    <div>
-                                      <label>Name</label>
-                                      <input
-                                        type="text"
-                                        value={editingExtraForm.name}
-                                        onChange={(event) => handleEditingExtraChange("name", event.target.value)}
-                                        maxLength={100}
-                                      />
-                                    </div>
-                                    <div>
-                                      <label>Price (₱)</label>
-                                      <input
-                                        type="number"
-                                        min="0"
-                                        max="99999999.99"
-                                        step="0.01"
-                                        value={editingExtraForm.price}
-                                        onChange={(event) => handleEditingExtraChange("price", event.target.value)}
-                                      />
-                                    </div>
-                                    <div>
-                                      <label>Display Order</label>
-                                      <input
-                                        type="number"
-                                        min="0"
-                                        max="65535"
-                                        step="1"
-                                        value={editingExtraForm.sortOrder}
-                                        onChange={(event) => handleEditingExtraChange("sortOrder", event.target.value)}
-                                      />
-                                    </div>
-                                  </div>
-                                  <div className="categories-extra-edit-actions">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setEditingExtraId(null);
-                                        setEditingExtraForm(emptyExtraForm);
-                                        setExtraFormError("");
-                                      }}
-                                      disabled={extraSaving}
-                                    >
-                                      Cancel
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleUpdateExtra(extra.id)}
-                                      disabled={extraSaving}
-                                    >
-                                      {extraSaving ? "Saving..." : "Save"}
-                                    </button>
-                                  </div>
-                                </div>
-                              ) : (
-                                <>
-                                  <div className="categories-extra-info">
-                                    <div className="categories-extra-name-row">
-                                      <strong>{extra.name}</strong>
-                                      <span className={`categories-extra-status ${extra.isActive ? "active" : "inactive"}`}>
-                                        {extra.isActive ? "Active" : "Inactive"}
-                                      </span>
-                                    </div>
-                                    <span className="categories-extra-price">₱{extra.price.toFixed(2)}</span>
-                                  </div>
-                                  <div className="categories-extra-actions">
-                                    <button type="button" onClick={() => openEditExtra(extra)} disabled={extraSaving} title="Edit extra">
-                                      <Pencil size={14} /> Edit
-                                    </button>
-                                    {extra.isActive ? (
-                                      <button
-                                        type="button"
-                                        className="categories-extra-remove"
-                                        onClick={() => handleRemoveExtra(extra)}
-                                        disabled={extraSaving}
-                                        title="Remove this extra"
-                                      >
-                                        <Trash2 size={14} /> Remove
-                                      </button>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        className="categories-extra-restore"
-                                        onClick={() => handleReactivateExtra(extra)}
-                                        disabled={extraSaving}
-                                        title="Reactivate this extra"
-                                      >
-                                        <RotateCcw size={14} /> Restore
-                                      </button>
-                                    )}
-                                  </div>
-                                </>
-                              )}
-
-                              <div className="categories-extra-recipe-summary">
-                                <span>
-                                  {extra.ingredients.length > 0
-                                    ? `${extra.ingredients.length} ingredient${extra.ingredients.length === 1 ? "" : "s"} configured`
-                                    : "No ingredient recipe · No stock deduction"}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => toggleExtraRecipeEditor(extra)}
-                                  disabled={extraSaving || !extra.isActive}
-                                >
-                                  {editingExtraRecipeId === extra.id ? "Close Recipe" : extra.ingredients.length > 0 ? "Edit Ingredients" : "Set Ingredients"}
-                                </button>
-                              </div>
-
-                              {editingExtraRecipeId === extra.id && (
-                                <div className="categories-extra-recipe-editor">
-                                  <div className="categories-extra-recipe-heading">
-                                    <div>
-                                      <strong>Ingredient Recipe</strong>
-                                      <p>Quantities are required for each time this extra is selected.</p>
-                                    </div>
-                                    <span>PER EXTRA</span>
-                                  </div>
-
-                                  {editingExtraRecipe.length > 0 ? (
-                                    <div className="categories-extra-recipe-lines">
-                                      {editingExtraRecipe.map((line, index) => (
-                                        <div className="categories-extra-recipe-line" key={`${extra.id}-${index}`}>
-                                          <select
-                                            value={line.inventoryItemId}
-                                            onChange={(event) => handleExtraRecipeChange(index, "inventoryItemId", event.target.value)}
-                                          >
-                                            <option value="">Select ingredient</option>
-                                            {inventoryItems.map((ingredient) => (
-                                              <option key={ingredient.id} value={ingredient.id}>
-                                                {ingredient.name} ({ingredient.unit})
-                                              </option>
-                                            ))}
-                                          </select>
-                                          <input
-                                            type="number"
-                                            min="0.001"
-                                            max="999999999.999"
-                                            step="0.001"
-                                            placeholder="Quantity"
-                                            value={line.quantity}
-                                            onChange={(event) => handleExtraRecipeChange(index, "quantity", event.target.value)}
-                                          />
-                                          <button
-                                            type="button"
-                                            onClick={() => removeExtraRecipeLine(index)}
-                                            aria-label="Remove ingredient from extra recipe"
-                                            disabled={extraSaving}
-                                          >
-                                            <X size={15} />
-                                          </button>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  ) : (
-                                    <p className="categories-extra-recipe-empty">
-                                      No ingredients configured. This extra will not deduct stock until you add a recipe.
-                                    </p>
-                                  )}
-
-                                  <div className="categories-extra-recipe-actions">
-                                    <button
-                                      type="button"
-                                      onClick={addExtraRecipeLine}
-                                      disabled={extraSaving || inventoryItems.length === 0}
-                                    >
-                                      <Plus size={14} /> Add Ingredient
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleSaveExtraRecipe(extra.id)}
-                                      disabled={extraSaving}
-                                    >
-                                      {extraSaving ? "Saving..." : "Save Recipe"}
-                                    </button>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="categories-extras-empty">
-                          <Tag size={20} />
-                          <strong>No extras assigned</strong>
-                          <span>This item will not show an extras section in the POS.</span>
-                        </div>
-                      )}
-
-                      <div className="categories-extra-create-form">
-                        <div className="categories-extra-create-heading">
-                          <div>
-                            <h4>Add an Extra</h4>
-                            <p>Assign an optional add-on to this food item.</p>
-                          </div>
-                        </div>
-
-                        <div className="categories-extra-create-fields">
-                          <div>
-                            <label htmlFor="categories-extra-name">Extra Name</label>
-                            <input
-                              id="categories-extra-name"
-                              type="text"
-                              placeholder="e.g. Extra Rice"
-                              value={extraForm.name}
-                              onChange={(event) => handleExtraFormChange("name", event.target.value)}
-                              maxLength={100}
-                            />
-                          </div>
-                          <div>
-                            <label htmlFor="categories-extra-price">Price (₱)</label>
-                            <input
-                              id="categories-extra-price"
-                              type="number"
-                              min="0"
-                              max="99999999.99"
-                              step="0.01"
-                              placeholder="0.00"
-                              value={extraForm.price}
-                              onChange={(event) => handleExtraFormChange("price", event.target.value)}
-                            />
-                          </div>
-                          <div>
-                            <label htmlFor="categories-extra-order">Display Order</label>
-                            <input
-                              id="categories-extra-order"
-                              type="number"
-                              min="0"
-                              max="65535"
-                              step="1"
-                              value={extraForm.sortOrder}
-                              onChange={(event) => handleExtraFormChange("sortOrder", event.target.value)}
-                            />
-                          </div>
-                        </div>
-
-                        <label className="categories-extra-bulk-toggle">
-                          <input
-                            type="checkbox"
-                            checked={assignExtraToOtherItems}
-                            onChange={(event) => {
-                              setAssignExtraToOtherItems(event.target.checked);
-                              setSelectedExtraTargetIds([]);
-                            }}
-                          />
-                          <span><CopyPlus size={15} /> Also assign this extra to other menu items</span>
-                        </label>
-
-                        {assignExtraToOtherItems && (
-                          <div className="categories-extra-targets">
-                            <div className="categories-extra-targets-heading">
-                              <strong>Select other menu items</strong>
-                              <span>{selectedExtraTargetIds.length} selected</span>
-                            </div>
-                            {otherMenuItems.length > 0 ? (
-                              <div className="categories-extra-target-list">
-                                {otherMenuItems.map((item) => {
-                                  const checked = selectedExtraTargetIds.includes(item.id);
-                                  return (
-                                    <label className="categories-extra-target" key={item.id}>
-                                      <input
-                                        type="checkbox"
-                                        checked={checked}
-                                        onChange={(event) => {
-                                          setSelectedExtraTargetIds((current) =>
-                                            event.target.checked
-                                              ? [...current, item.id]
-                                              : current.filter((id) => id !== item.id)
-                                          );
-                                        }}
-                                      />
-                                      <span>
-                                        <strong>{item.name}</strong>
-                                        <small>{getCategoryName(item.categoryId)}</small>
-                                      </span>
-                                    </label>
-                                  );
-                                })}
-                              </div>
-                            ) : (
-                              <p className="categories-extra-no-targets">No other menu items are available.</p>
-                            )}
-                            <p className="categories-extra-bulk-hint">
-                              The same initial price will be used for all selected items. You can edit each item's price separately afterward.
-                            </p>
-                          </div>
-                        )}
-
-                        {extraFormError && (
-                          <p className="categories-form-error" role="status">{extraFormError}</p>
-                        )}
-
-                        <button
-                          type="button"
-                          className="categories-extra-add-button"
-                          onClick={handleAddMenuItemExtra}
-                          disabled={extraSaving || extrasLoading}
-                        >
-                          <Plus size={15} />
-                          {extraSaving
-                            ? "Saving..."
-                            : assignExtraToOtherItems && selectedExtraTargetIds.length > 0
-                            ? `Assign to ${selectedExtraTargetIds.length + 1} Items`
-                            : "Add Extra"}
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </section>
 
                 {foodError && <p className="categories-form-error" role="alert">{foodError}</p>}
 

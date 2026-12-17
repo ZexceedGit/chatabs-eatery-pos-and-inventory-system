@@ -15,6 +15,8 @@ import ArticlesExpanded from "./pages/public/ArticlesExpanded";
 import Dashboard from "./pages/inventory/Dashboard";
 import Stocks from "./pages/inventory/Stocks";
 import Categories from "./pages/inventory/Categories";
+import AddOns from "./pages/inventory/AddOns";
+import TablesManagement from "./pages/inventory/TablesManagement";
 import MarketList from "./pages/inventory/MarketList";
 import Content from "./pages/inventory/Content";
 import CustomerReviewsManagement from "./pages/inventory/CustomerReviewsManagement";
@@ -53,6 +55,8 @@ const inventoryPages = {
     "/inventory/dashboard": Dashboard,
     "/inventory/items": Stocks,
     "/inventory/categories": Categories,
+    "/inventory/add-ons": AddOns,
+    "/inventory/tables": TablesManagement,
     "/inventory/market-list": MarketList,
     "/inventory/content": Content,
     "/inventory/reviews": CustomerReviewsManagement,

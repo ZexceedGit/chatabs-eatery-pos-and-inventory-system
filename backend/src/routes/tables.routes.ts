@@ -6,6 +6,7 @@ import { databaseQuery } from "../database/query";
 const router = Router();
 
 const SESSION_COOKIE = "chatabs_session";
+const DEFAULT_CAPACITY = 4;
 
 type UserRole = "owner" | "admin" | "cashier";
 type OrderType = "dine_in" | "takeout" | "delivery";
@@ -56,6 +57,15 @@ interface ActiveOrderResponse {
   notes: string | null;
   createdAt: Date | string;
   items: OrderItemResponse[];
+}
+
+interface MutationResult {
+  affectedRows: number;
+  insertId: number | string;
+}
+
+interface ExistingTableRow {
+  id: string;
 }
 
 const getSessionRole = async (
@@ -115,6 +125,71 @@ const requireAuthenticated = async (
   return true;
 };
 
+const requireManager = async (
+  request: Request,
+  response: Response
+): Promise<boolean> => {
+  const role = await getSessionRole(request);
+
+  if (!role) {
+    response.status(401).json({
+      success: false,
+      message: "Please log in to manage restaurant tables.",
+    });
+
+    return false;
+  }
+
+  if (role !== "owner" && role !== "admin") {
+    response.status(403).json({
+      success: false,
+      message: "You do not have permission to manage restaurant tables.",
+    });
+
+    return false;
+  }
+
+  return true;
+};
+
+const getTableNumber = (request: Request): string | null => {
+  const value =
+    request.body?.tableNumber ??
+    request.body?.table_number;
+
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const tableNumber = value.trim();
+
+  if (!tableNumber || tableNumber.length > 30) {
+    return null;
+  }
+
+  return tableNumber;
+};
+
+const isDuplicateKeyError = (error: unknown): boolean => {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+
+  const databaseError = error as {
+    code?: string;
+    errno?: number;
+  };
+
+  return (
+    databaseError.code === "ER_DUP_ENTRY" ||
+    databaseError.errno === 1062
+  );
+};
+
+const isValidTableId = (id: string): boolean => {
+  return /^[1-9]\d*$/.test(id);
+};
+
 const formatOrder = (
   row: ActiveOrderRow,
   items: OrderItemResponse[]
@@ -129,6 +204,214 @@ const formatOrder = (
   notes: row.notes,
   createdAt: row.createdAt,
   items,
+});
+
+router.post("/", async (request, response) => {
+  if (!(await requireManager(request, response))) {
+    return;
+  }
+
+  const tableNumber = getTableNumber(request);
+
+  if (!tableNumber) {
+    response.status(400).json({
+      success: false,
+      message: "Please provide a valid table number.",
+    });
+
+    return;
+  }
+
+  try {
+    const result = await databaseQuery<MutationResult>(
+      `INSERT INTO restaurant_tables
+        (table_number, capacity, status)
+      VALUES (?, ?, 'available')`,
+      [tableNumber, DEFAULT_CAPACITY]
+    );
+
+    const tables = await databaseQuery<TableRow[]>(
+      `SELECT
+        CAST(id AS CHAR) AS id,
+        table_number AS tableNumber,
+        capacity,
+        status
+      FROM restaurant_tables
+      WHERE id = ?
+      LIMIT 1`,
+      [result.insertId]
+    );
+
+    response.status(201).json({
+      success: true,
+      message: "Table created successfully.",
+      table: tables[0],
+    });
+  } catch (error) {
+    if (isDuplicateKeyError(error)) {
+      response.status(409).json({
+        success: false,
+        message: "A table with that number already exists.",
+      });
+
+      return;
+    }
+
+    console.error("Failed to create restaurant table:", error);
+
+    response.status(500).json({
+      success: false,
+      message: "Failed to create restaurant table.",
+    });
+  }
+});
+
+router.put("/:id", async (request, response) => {
+  if (!(await requireManager(request, response))) {
+    return;
+  }
+
+  const id = String(request.params.id ?? "");
+  const tableNumber = getTableNumber(request);
+
+  if (!isValidTableId(id)) {
+    response.status(400).json({
+      success: false,
+      message: "Invalid table ID.",
+    });
+
+    return;
+  }
+
+  if (!tableNumber) {
+    response.status(400).json({
+      success: false,
+      message: "Please provide a valid table number.",
+    });
+
+    return;
+  }
+
+  try {
+    await databaseQuery<MutationResult>(
+      `UPDATE restaurant_tables
+      SET table_number = ?
+      WHERE id = ?`,
+      [tableNumber, id]
+    );
+
+    const tables = await databaseQuery<TableRow[]>(
+      `SELECT
+        CAST(id AS CHAR) AS id,
+        table_number AS tableNumber,
+        capacity,
+        status
+      FROM restaurant_tables
+      WHERE id = ?
+      LIMIT 1`,
+      [id]
+    );
+
+    if (!tables[0]) {
+      response.status(404).json({
+        success: false,
+        message: "Table not found.",
+      });
+
+      return;
+    }
+
+    response.status(200).json({
+      success: true,
+      message: "Table updated successfully.",
+      table: tables[0],
+    });
+  } catch (error) {
+    if (isDuplicateKeyError(error)) {
+      response.status(409).json({
+        success: false,
+        message: "A table with that number already exists.",
+      });
+
+      return;
+    }
+
+    console.error("Failed to update restaurant table:", error);
+
+    response.status(500).json({
+      success: false,
+      message: "Failed to update restaurant table.",
+    });
+  }
+});
+
+router.delete("/:id", async (request, response) => {
+  if (!(await requireManager(request, response))) {
+    return;
+  }
+
+  const id = String(request.params.id ?? "");
+
+  if (!isValidTableId(id)) {
+    response.status(400).json({
+      success: false,
+      message: "Invalid table ID.",
+    });
+
+    return;
+  }
+
+  try {
+    const result = await databaseQuery<MutationResult>(
+      `DELETE FROM restaurant_tables
+      WHERE id = ?
+        AND NOT EXISTS (
+          SELECT 1
+          FROM customer_orders
+          WHERE table_id = ?
+        )`,
+      [id, id]
+    );
+
+    if (result.affectedRows === 0) {
+      const existingTables = await databaseQuery<ExistingTableRow[]>(
+        `SELECT id
+        FROM restaurant_tables
+        WHERE id = ?
+        LIMIT 1`,
+        [id]
+      );
+
+      if (!existingTables[0]) {
+        response.status(404).json({
+          success: false,
+          message: "Table not found.",
+        });
+
+        return;
+      }
+
+      response.status(409).json({
+        success: false,
+        message:
+          "This table is linked to existing orders and cannot be deleted. Rename it or keep it to preserve order history.",
+      });
+
+      return;
+    }
+
+    response.status(200).json({
+      success: true,
+      message: "Table deleted successfully.",
+    });
+  } catch (error) {
+    console.error("Failed to delete restaurant table:", error);
+
+    response.status(500).json({
+      success: false,
+      message: "Failed to delete restaurant table.",
+    });
+  }
 });
 
 router.get("/", async (request, response) => {
@@ -218,7 +501,9 @@ router.get("/", async (request, response) => {
     );
 
     const offsiteOrders = activeOrders.filter(
-      (order) => order.type === "takeout" || order.type === "delivery"
+      (order) =>
+        order.type === "takeout" ||
+        order.type === "delivery"
     );
 
     const ordersByTable = new Map<string, ActiveOrderResponse[]>();
