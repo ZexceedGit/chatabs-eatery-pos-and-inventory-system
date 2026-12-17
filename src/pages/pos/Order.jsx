@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "../../pages-css/Order.css";
 import POSBar from "../../components/POSBar/POSBar";
@@ -356,6 +355,7 @@ const Order = () => {
     const [products, setProducts] = useState([]);
     const [categories, setCategories] = useState([]);
     const [tables, setTables] = useState([]);
+    const [addOns, setAddOns] = useState([]);
     const [cart, setCart] = useState([]);
 
     const [searchTerm, setSearchTerm] = useState("");
@@ -387,25 +387,37 @@ const Order = () => {
         setError("");
 
         try {
-            const [categoryResponse, menuResponse, tableResponse] =
-                await Promise.all([
-                    fetch(`${API_BASE_URL}/api/categories?type=menu`, {
-                        credentials: "include"
-                    }),
-                    fetch(`${API_BASE_URL}/api/menu-items`, {
-                        credentials: "include"
-                    }),
-                    fetch(`${API_BASE_URL}/api/tables`, {
-                        credentials: "include"
-                    })
-                ]);
+            const [
+                categoryResponse,
+                menuResponse,
+                tableResponse,
+                addOnResponse
+            ] = await Promise.all([
+                fetch(`${API_BASE_URL}/api/categories?type=menu`, {
+                    credentials: "include"
+                }),
+                fetch(`${API_BASE_URL}/api/menu-items`, {
+                    credentials: "include"
+                }),
+                fetch(`${API_BASE_URL}/api/tables`, {
+                    credentials: "include"
+                }),
+                fetch(`${API_BASE_URL}/api/add-ons/available`, {
+                    credentials: "include"
+                })
+            ]);
 
-            const [categoryPayload, menuPayload, tablePayload] =
-                await Promise.all([
-                    categoryResponse.json().catch(() => ({})),
-                    menuResponse.json().catch(() => ({})),
-                    tableResponse.json().catch(() => ({}))
-                ]);
+            const [
+                categoryPayload,
+                menuPayload,
+                tablePayload,
+                addOnPayload
+            ] = await Promise.all([
+                categoryResponse.json().catch(() => ({})),
+                menuResponse.json().catch(() => ({})),
+                tableResponse.json().catch(() => ({})),
+                addOnResponse.json().catch(() => ({}))
+            ]);
 
             if (!categoryResponse.ok || categoryPayload.success === false) {
                 throw new Error(
@@ -432,6 +444,16 @@ const Order = () => {
 
             const rawProducts = getResponseList(menuPayload, "items");
             const rawTables = getResponseList(tablePayload, "tables");
+            const rawAddOns =
+                addOnResponse.ok && addOnPayload.success !== false
+                    ? getResponseList(addOnPayload, "addOns")
+                    : [];
+
+            if (!addOnResponse.ok || addOnPayload.success === false) {
+                console.error(
+                    addOnPayload.message || "Unable to load available add-ons."
+                );
+            }
 
             const menuCategories = rawCategories
                 .filter((category) => {
@@ -479,10 +501,6 @@ const Order = () => {
                     item.is_available ??
                     true;
 
-                const extras = Array.isArray(item.extras)
-                    ? item.extras.map(normalizeExtra)
-                    : [];
-
                 const unavailableIngredients =
                     getUnavailableIngredients(item);
 
@@ -503,8 +521,7 @@ const Order = () => {
                     tag: item.tag ?? null,
                     isAvailable,
                     unavailableIngredients,
-                    unavailableReason: getUnavailableReason(item),
-                    extras
+                    unavailableReason: getUnavailableReason(item)
                 };
             });
 
@@ -528,6 +545,7 @@ const Order = () => {
             setProducts(normalizedProducts);
             setCategories(categoryOptions);
             setTables(rawTables.map(normalizeTable));
+            setAddOns(rawAddOns.map(normalizeExtra));
         } catch (err) {
             setError(
                 err.message || "Unable to connect to the POS services."
@@ -1445,31 +1463,7 @@ const Order = () => {
                                     item.quantity;
 
                                 return (
-                                    <div
-                                        className="pos-cart-item"
-                                        key={item.id}
-                                        role="button"
-                                        tabIndex={isSubmitting ? -1 : 0}
-                                        aria-label={`Edit ${item.name}`}
-                                        aria-disabled={isSubmitting}
-                                        onClick={() => openEditCartItem(item)}
-                                        onKeyDown={(event) => {
-                                            if (event.target !== event.currentTarget) {
-                                                return;
-                                            }
-
-                                            if (
-                                                event.key === "Enter" ||
-                                                event.key === " "
-                                            ) {
-                                                event.preventDefault();
-                                                openEditCartItem(item);
-                                            }
-                                        }}
-                                        style={{
-                                            cursor: isSubmitting ? "default" : "pointer"
-                                        }}
-                                    >
+                                    <div className="pos-cart-item" key={item.id}>
                                         <div className="pos-cart-item-image">
                                             {item.imagePath ? (
                                                 <img
@@ -1509,10 +1503,7 @@ const Order = () => {
                                                 </span>
                                             )}
 
-                                            <div
-                                                className="pos-cart-item-controls"
-                                                onClick={(event) => event.stopPropagation()}
-                                            >
+                                            <div className="pos-cart-item-controls">
                                                 <div className="pos-cart-quantity">
                                                     <button
                                                         type="button"
@@ -1539,56 +1530,43 @@ const Order = () => {
                                                     </button>
                                                 </div>
 
-                                                <div
-                                                    className="pos-cart-item-actions"
+                                                <button
+                                                    type="button"
+                                                    className="pos-cart-edit"
+                                                    onClick={() =>
+                                                        openEditCartItem(item)
+                                                    }
+                                                    disabled={isSubmitting}
+                                                    aria-label={`Edit ${item.name}`}
+                                                    title="Edit item"
                                                     style={{
-                                                        display: "flex",
+                                                        width: "30px",
+                                                        height: "30px",
+                                                        padding: 0,
+                                                        display: "inline-flex",
                                                         alignItems: "center",
-                                                        gap: "7px",
-                                                        marginLeft: "auto",
-                                                        flexShrink: 0
+                                                        justifyContent: "center",
+                                                        border: "1px solid #e5e5e5",
+                                                        borderRadius: "6px",
+                                                        background: "#ffffff",
+                                                        color: "#666666",
+                                                        cursor: "pointer"
                                                     }}
                                                 >
-                                                    <button
-                                                        type="button"
-                                                        className="pos-cart-edit"
-                                                        onClick={() =>
-                                                            openEditCartItem(item)
-                                                        }
-                                                        disabled={isSubmitting}
-                                                        aria-label={`Edit ${item.name}`}
-                                                        title="Edit item"
-                                                        style={{
-                                                            width: "30px",
-                                                            height: "30px",
-                                                            padding: 0,
-                                                            display: "inline-flex",
-                                                            alignItems: "center",
-                                                            justifyContent: "center",
-                                                            border: "1px solid #e5e5e5",
-                                                            borderRadius: "6px",
-                                                            background: "#ffffff",
-                                                            color: "#666666",
-                                                            cursor: "pointer",
-                                                            flexShrink: 0
-                                                        }}
-                                                    >
-                                                        <Pencil size={14} />
-                                                    </button>
+                                                    <Pencil size={14} />
+                                                </button>
 
-                                                    <button
-                                                        type="button"
-                                                        className="pos-cart-remove"
-                                                        onClick={() =>
-                                                            removeFromCart(item.id)
-                                                        }
-                                                        disabled={isSubmitting}
-                                                        aria-label={`Remove ${item.name}`}
-                                                        title="Delete item"
-                                                    >
-                                                        <Trash2 size={15} />
-                                                    </button>
-                                                </div>
+                                                <button
+                                                    type="button"
+                                                    className="pos-cart-remove"
+                                                    onClick={() =>
+                                                        removeFromCart(item.id)
+                                                    }
+                                                    disabled={isSubmitting}
+                                                    aria-label={`Remove ${item.name}`}
+                                                >
+                                                    <Trash2 size={15} />
+                                                </button>
                                             </div>
                                         </div>
                                     </div>
@@ -1683,6 +1661,7 @@ const Order = () => {
                 isOpen={showExtrasModal}
                 item={selectedProduct}
                 editItem={editingCartItem}
+                addOns={addOns}
                 table={
                     orderType === "dine_in"
                         ? selectedTable?.name || "No table selected"

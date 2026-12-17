@@ -9,8 +9,6 @@ import {
     X,
     Check,
     AlertCircle,
-    CircleCheck,
-    CirclePause,
     Package,
     ChevronDown,
     RefreshCw,
@@ -18,6 +16,7 @@ import {
     ListOrdered,
     ToggleLeft,
     ToggleRight,
+    Trash2,
 } from "lucide-react";
 
 const API_BASE_URL =
@@ -93,6 +92,8 @@ const AddOns = () => {
     const [recipeLines, setRecipeLines] = useState([]);
     const [recipeError, setRecipeError] = useState("");
     const [isSavingRecipe, setIsSavingRecipe] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState("");
 
     const loadData = useCallback(async (manual = false, signal) => {
         if (manual) setIsRefreshing(true);
@@ -149,11 +150,6 @@ const AddOns = () => {
         return () => controller.abort();
     }, [loadData]);
 
-    const activeCount = addOns.filter((addOn) => addOn.isActive).length;
-    const inactiveCount = addOns.length - activeCount;
-    const recipeCount = addOns.filter(
-        (addOn) => addOn.ingredients.length > 0
-    ).length;
 
     const filteredAddOns = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -193,11 +189,12 @@ const AddOns = () => {
     };
 
     const closeModal = () => {
-        if (isSaving || isSavingRecipe) return;
+        if (isSaving || isSavingRecipe || isDeleting) return;
         setModal("");
         setSelectedAddOn(null);
         setFormError("");
         setRecipeError("");
+        setDeleteError("");
     };
 
     const handleAddOnFormChange = (field, value) => {
@@ -282,7 +279,7 @@ const AddOns = () => {
             setNotice(
                 isEditing
                     ? `${savedAddOn.name} was updated.`
-                    : `${savedAddOn.name} was added to the shared add-ons list.`
+                    : `${savedAddOn.name} was added.`
             );
         } catch (error) {
             setFormError(error.message || "Unable to save this add-on.");
@@ -319,11 +316,51 @@ const AddOns = () => {
 
             setNotice(
                 updatedAddOn.isActive
-                    ? `${updatedAddOn.name} is active in the shared catalog.`
-                    : `${updatedAddOn.name} is inactive in the shared catalog.`
+                    ? `${updatedAddOn.name} was activated.`
+                    : `${updatedAddOn.name} was deactivated.`
             );
         } catch (error) {
             setPageError(error.message || "Unable to update add-on availability.");
+        }
+    };
+
+    const openDeleteModal = (addOn) => {
+        setSelectedAddOn(addOn);
+        setDeleteError("");
+        setModal("delete");
+    };
+
+    const handleDeleteAddOn = async () => {
+        if (!selectedAddOn || isDeleting) return;
+
+        setIsDeleting(true);
+        setDeleteError("");
+        setPageError("");
+        setNotice("");
+
+        try {
+            const response = await fetch(
+                `${ADD_ONS_API_URL}/${selectedAddOn.id}`,
+                {
+                    method: "DELETE",
+                    credentials: "include",
+                }
+            );
+
+            const data = await readApiResponse(response);
+            const deletedName = selectedAddOn.name;
+
+            setAddOns((current) =>
+                current.filter((item) => item.id !== selectedAddOn.id)
+            );
+            setModal("");
+            setSelectedAddOn(null);
+            setDeleteError("");
+            setNotice(data.message || `${deletedName} was permanently deleted.`);
+        } catch (error) {
+            setDeleteError(error.message || "Unable to delete this add-on.");
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -468,11 +505,10 @@ const AddOns = () => {
 
             <main className="inventory-page addons-page">
                 <header className="addons-header">
-                    <div>
-                        <span className="addons-eyebrow">INVENTORY MANAGEMENT</span>
+                    <div className="addons-header-copy">
                         <h1>Add-ons</h1>
-                        <p>
-                            Maintain one shared add-on catalog for the entire restaurant.
+                        <p className="addons-header-description">
+                            Manage shared add-ons, prices, and the ingredients deducted from inventory.
                         </p>
                     </div>
 
@@ -510,55 +546,13 @@ const AddOns = () => {
                     </div>
                 )}
 
-                <section className="addons-overview">
-                    <div className="addons-overview-intro">
-                        <span>SHARED ADD-ON CATALOG</span>
-                        <strong>{isLoading ? "—" : addOns.length}</strong>
-                        <small>Total add-ons</small>
-                    </div>
-
-                    <div className="addons-overview-stat">
-                        <CircleCheck size={18} />
-                        <div>
-                            <span>Active</span>
-                            <strong>{isLoading ? "—" : activeCount}</strong>
-                        </div>
-                    </div>
-
-                    <div className="addons-overview-stat">
-                        <CirclePause size={18} />
-                        <div>
-                            <span>Inactive</span>
-                            <strong>{isLoading ? "—" : inactiveCount}</strong>
-                        </div>
-                    </div>
-
-                    <div className="addons-overview-stat">
-                        <Package size={18} />
-                        <div>
-                            <span>With recipe</span>
-                            <strong>{isLoading ? "—" : recipeCount}</strong>
-                        </div>
-                    </div>
-                </section>
-
                 <section className="addons-main-section">
-                    <div className="addons-section-heading">
-                        <div>
-                            <h2>All Add-ons</h2>
-                            <p>
-                                Manage each add-on once instead of configuring it separately on menu items.
-                            </p>
-                        </div>
-                        <span>{filteredAddOns.length} of {addOns.length} add-ons</span>
-                    </div>
-
                     <div className="addons-toolbar">
                         <div className="addons-search">
                             <Search size={17} />
                             <input
                                 type="text"
-                                placeholder="Search add-ons or ingredients..."
+                                placeholder="Search names or ingredients..."
                                 value={search}
                                 onChange={(event) => setSearch(event.target.value)}
                             />
@@ -578,7 +572,7 @@ const AddOns = () => {
                             <select
                                 value={statusFilter}
                                 onChange={(event) => setStatusFilter(event.target.value)}
-                                aria-label="Filter add-ons by status"
+                                aria-label="Filter by status"
                             >
                                 <option value="All">All statuses</option>
                                 <option value="Active">Active</option>
@@ -606,7 +600,7 @@ const AddOns = () => {
                         <table className="addons-table">
                             <thead>
                                 <tr>
-                                    <th>Add-on</th>
+                                    <th>Name</th>
                                     <th>Price</th>
                                     <th>Ingredients</th>
                                     <th>Display Order</th>
@@ -620,7 +614,7 @@ const AddOns = () => {
                                         <td colSpan={6}>
                                             <div className="addons-table-state">
                                                 <RefreshCw size={20} />
-                                                <strong>Loading add-ons...</strong>
+                                                <strong>Loading...</strong>
                                             </div>
                                         </td>
                                     </tr>
@@ -634,7 +628,6 @@ const AddOns = () => {
                                                     </div>
                                                     <div>
                                                         <strong>{addOn.name}</strong>
-                                                        <span>Shared across all menu items</span>
                                                     </div>
                                                 </div>
                                             </td>
@@ -672,32 +665,47 @@ const AddOns = () => {
                                                 <div className="addons-row-actions">
                                                     <button
                                                         type="button"
+                                                        className="addons-action-button"
                                                         onClick={() => openEditModal(addOn)}
                                                         aria-label={`Edit ${addOn.name}`}
-                                                        title="Edit add-on"
+                                                        title={`Edit ${addOn.name}`}
                                                     >
-                                                        <Pencil size={15} />
+                                                        <Pencil size={14} />
+                                                        <span>Edit</span>
                                                     </button>
                                                     <button
                                                         type="button"
+                                                        className="addons-action-button"
                                                         onClick={() => openRecipeModal(addOn)}
-                                                        aria-label={`Manage ${addOn.name} ingredients`}
-                                                        title="Manage ingredients"
+                                                        aria-label={`Manage ingredients for ${addOn.name}`}
+                                                        title={`Manage ingredients for ${addOn.name}`}
                                                     >
-                                                        <Utensils size={15} />
+                                                        <Utensils size={14} />
+                                                        <span>Recipe</span>
                                                     </button>
                                                     <button
                                                         type="button"
-                                                        className={addOn.isActive ? "is-disable" : "is-enable"}
+                                                        className="addons-action-button is-delete"
+                                                        onClick={() => openDeleteModal(addOn)}
+                                                        aria-label={`Delete ${addOn.name}`}
+                                                        title={`Delete ${addOn.name}`}
+                                                    >
+                                                        <Trash2 size={14} />
+                                                        <span>Delete</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className={`addons-action-button ${addOn.isActive ? "is-disable" : "is-enable"}`}
                                                         onClick={() => toggleAvailability(addOn)}
                                                         aria-label={addOn.isActive ? `Deactivate ${addOn.name}` : `Activate ${addOn.name}`}
-                                                        title={addOn.isActive ? "Deactivate" : "Activate"}
+                                                        title={addOn.isActive ? `Deactivate ${addOn.name}` : `Activate ${addOn.name}`}
                                                     >
                                                         {addOn.isActive ? (
-                                                            <ToggleRight size={17} />
+                                                            <ToggleRight size={15} />
                                                         ) : (
-                                                            <ToggleLeft size={17} />
+                                                            <ToggleLeft size={15} />
                                                         )}
+                                                        <span>{addOn.isActive ? "Deactivate" : "Activate"}</span>
                                                     </button>
                                                 </div>
                                             </td>
@@ -710,23 +718,14 @@ const AddOns = () => {
                                                 <Tag size={23} />
                                                 <strong>
                                                     {addOns.length === 0
-                                                        ? "No add-ons yet"
-                                                        : "No matching add-ons"}
+                                                        ? "No entries yet"
+                                                        : "No matching results"}
                                                 </strong>
                                                 <span>
                                                     {addOns.length === 0
-                                                        ? "Add your first shared add-on to make it available across the menu."
-                                                        : "Try another search term or status filter."}
+                                                        ? "Create your first entry to get started."
+                                                        : "Try another search or change the status filter."}
                                                 </span>
-                                                {addOns.length === 0 && (
-                                                    <button
-                                                        type="button"
-                                                        className="addons-primary-button"
-                                                        onClick={openAddModal}
-                                                    >
-                                                        <Plus size={15} /> Add Add-on
-                                                    </button>
-                                                )}
                                             </div>
                                         </td>
                                     </tr>
@@ -748,13 +747,9 @@ const AddOns = () => {
                     >
                         <div className="addons-modal-header">
                             <div>
-                                <span>SHARED ADD-ON CATALOG</span>
                                 <h2 id="addons-modal-title">
-                                    {selectedAddOn ? "Edit Add-on" : "Add New Add-on"}
+                                    {selectedAddOn ? "Edit Add-on" : "New Add-on"}
                                 </h2>
-                                <p>
-                                    This add-on is created once for the restaurant, not for an individual menu item.
-                                </p>
                             </div>
                             <button
                                 type="button"
@@ -769,7 +764,7 @@ const AddOns = () => {
 
                         <form className="addons-form" onSubmit={handleSaveAddOn}>
                             <div className="addons-field">
-                                <label htmlFor="addons-name">Add-on Name</label>
+                                <label htmlFor="addons-name">Name</label>
                                 <input
                                     id="addons-name"
                                     type="text"
@@ -811,11 +806,6 @@ const AddOns = () => {
                                 </div>
                             </div>
 
-                            <div className="addons-form-note">
-                                <Check size={15} />
-                                <span>This record belongs to the shared restaurant add-on catalog.</span>
-                            </div>
-
                             {formError && (
                                 <p className="addons-form-error" role="alert">
                                     {formError}
@@ -840,10 +830,76 @@ const AddOns = () => {
                                         ? "Saving..."
                                         : selectedAddOn
                                         ? "Save Changes"
-                                        : "Add Add-on"}
+                                        : "Create"}
                                 </button>
                             </div>
                         </form>
+                    </section>
+                </div>
+            )}
+
+            {modal === "delete" && selectedAddOn && (
+                <div className="addons-modal-overlay" onClick={closeModal}>
+                    <section
+                        className="addons-modal addons-delete-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="addons-delete-title"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <div className="addons-modal-header">
+                            <div>
+                                <h2 id="addons-delete-title">Delete Add-on</h2>
+                            </div>
+                            <button
+                                type="button"
+                                className="addons-modal-close"
+                                onClick={closeModal}
+                                aria-label="Close modal"
+                                disabled={isDeleting}
+                            >
+                                <X size={19} />
+                            </button>
+                        </div>
+
+                        <div className="addons-form">
+                            <p className="addons-delete-description">
+                                Are you sure you want to permanently delete <strong>{selectedAddOn.name}</strong>?
+                            </p>
+
+                            <div className="addons-delete-warning">
+                                <AlertCircle size={17} />
+                                <span>
+                                    This will also remove its ingredient recipe. Existing order history and saved add-on details will remain unchanged.
+                                </span>
+                            </div>
+
+                            {deleteError && (
+                                <p className="addons-form-error" role="alert">
+                                    {deleteError}
+                                </p>
+                            )}
+
+                            <div className="addons-modal-actions">
+                                <button
+                                    type="button"
+                                    className="addons-cancel-button"
+                                    onClick={closeModal}
+                                    disabled={isDeleting}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    className="addons-delete-confirm-button"
+                                    onClick={handleDeleteAddOn}
+                                    disabled={isDeleting}
+                                >
+                                    <Trash2 size={14} />
+                                    {isDeleting ? "Deleting..." : "Delete Add-on"}
+                                </button>
+                            </div>
+                        </div>
                     </section>
                 </div>
             )}
@@ -859,11 +915,7 @@ const AddOns = () => {
                     >
                         <div className="addons-modal-header">
                             <div>
-                                <span>INVENTORY DEDUCTION</span>
                                 <h2 id="addons-recipe-title">{selectedAddOn.name} Recipe</h2>
-                                <p>
-                                    Set the inventory ingredients associated with one selection of this add-on.
-                                </p>
                             </div>
                             <button
                                 type="button"
@@ -877,22 +929,11 @@ const AddOns = () => {
                         </div>
 
                         <form className="addons-form" onSubmit={saveRecipe}>
-                            <div className="addons-recipe-intro">
-                                <div className="addons-item-icon">
-                                    <Tag size={18} />
-                                </div>
-                                <div>
-                                    <strong>{selectedAddOn.name}</strong>
-                                    <span>₱{selectedAddOn.price.toFixed(2)} · Shared add-on</span>
-                                </div>
-                            </div>
-
                             <div className="addons-recipe-section-heading">
                                 <div>
                                     <h3>Required Ingredients</h3>
-                                    <p>Quantity consumed for one add-on selection.</p>
                                 </div>
-                                <span>{recipeLines.length} lines</span>
+                                <span>{recipeLines.length} ingredients</span>
                             </div>
 
                             {inventoryItems.length === 0 && (
@@ -972,7 +1013,7 @@ const AddOns = () => {
                             <div className="addons-recipe-note">
                                 <Package size={15} />
                                 <span>
-                                    Leave the recipe empty when the add-on should not deduct inventory.
+                                    No ingredients means no stock deduction.
                                 </span>
                             </div>
 

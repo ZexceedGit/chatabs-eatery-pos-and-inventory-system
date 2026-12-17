@@ -13,7 +13,8 @@ import {
     X,
     LogOut,
     Image,
-    ChevronDown
+    ChevronDown,
+    PlusCircle
 } from "lucide-react";
 import "./InventoryBar.css";
 
@@ -25,6 +26,7 @@ const pageRoutes = {
     Dashboard: "/inventory/dashboard",
     Items: "/inventory/items",
     Categories: "/inventory/categories",
+    "Add-ons": "/inventory/add-ons",
     "Market List": "/inventory/market-list",
     Articles: "/inventory/content",
     Reviews: "/inventory/reviews",
@@ -37,6 +39,7 @@ const inventoryItems = [
     { label: "Dashboard", icon: LayoutDashboard },
     { label: "Items", icon: Package },
     { label: "Categories", icon: Layers3 },
+    { label: "Add-ons", icon: PlusCircle },
     { label: "Market List", icon: ShoppingBasket }
 ];
 

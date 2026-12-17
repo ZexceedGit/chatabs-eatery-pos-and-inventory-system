@@ -26,12 +26,12 @@ interface MenuItemRow {
   price: string | number;
 }
 
-interface MenuItemExtraRow {
+interface AddOnRow {
   id: string;
-  menuItemId: string;
   name: string;
   price: string | number;
 }
+
 
 interface RecipeUsageRow {
   menuItemId: string;
@@ -42,11 +42,9 @@ interface RecipeUsageRow {
   quantityRequired: string | number;
 }
 
-interface ExtraRecipeUsageRow {
-  extraId: string;
-  menuItemId: string;
-  extraName: string;
-  menuItemName: string;
+interface AddOnRecipeUsageRow {
+  addOnId: string;
+  addOnName: string;
   inventoryItemId: string;
   ingredientName: string;
   unit: string;
@@ -1427,60 +1425,45 @@ router.post("/", async (request, response) => {
       );
     }
 
-    const extraIdsByMenuItem = new Map<string, Set<string>>();
+    const selectedAddOnIds = [
+      ...new Set(data.items.flatMap((item) => item.extraIds)),
+    ].sort((a, b) => {
+      const first = BigInt(a);
+      const second = BigInt(b);
+      return first < second ? -1 : first > second ? 1 : 0;
+    });
 
-    for (const item of data.items) {
-      if (item.extraIds.length === 0) {
-        continue;
-      }
+    let selectedAddOns: AddOnRow[] = [];
 
-      const selectedIds =
-        extraIdsByMenuItem.get(item.menuItemId) || new Set<string>();
+    if (selectedAddOnIds.length > 0) {
+      const addOnPlaceholders = selectedAddOnIds
+        .map(() => "?")
+        .join(", ");
 
-      for (const extraId of item.extraIds) {
-        selectedIds.add(extraId);
-      }
-
-      extraIdsByMenuItem.set(item.menuItemId, selectedIds);
-    }
-
-    const extraConditions: string[] = [];
-    const extraParameters: string[] = [];
-
-    for (const [menuItemId, selectedIds] of extraIdsByMenuItem) {
-      const ids = Array.from(selectedIds);
-      const placeholders = ids.map(() => "?").join(", ");
-
-      extraConditions.push(
-        `(menu_item_id = ? AND id IN (${placeholders}))`
-      );
-
-      extraParameters.push(menuItemId, ...ids);
-    }
-
-    let selectedExtras: MenuItemExtraRow[] = [];
-
-    if (extraConditions.length > 0) {
-      selectedExtras = await connection.query(
+      selectedAddOns = await connection.query(
         `SELECT
           CAST(id AS CHAR) AS id,
-          CAST(menu_item_id AS CHAR) AS menuItemId,
           name,
           price
-        FROM menu_item_extras
-        WHERE is_active = TRUE
-          AND (${extraConditions.join(" OR ")})
+        FROM add_ons
+        WHERE id IN (${addOnPlaceholders})
+          AND is_active = TRUE
+        ORDER BY id ASC
         FOR UPDATE`,
-        extraParameters
-      ) as MenuItemExtraRow[];
+        selectedAddOnIds
+      ) as AddOnRow[];
     }
 
-    const selectedExtraMap = new Map(
-      selectedExtras.map((extra) => [
-        `${extra.menuItemId}:${extra.id}`,
-        extra,
-      ])
+    const selectedAddOnMap = new Map(
+      selectedAddOns.map((addOn) => [addOn.id, addOn])
     );
+
+    if (selectedAddOnMap.size !== selectedAddOnIds.length) {
+      throw new OrderError(
+        "One or more selected add-ons are unavailable. Refresh the add-ons list and try again.",
+        409
+      );
+    }
 
     const orderLines = data.items.map((item) => {
       const menuItem = menuItemMap.get(item.menuItemId);
@@ -1492,22 +1475,20 @@ router.post("/", async (request, response) => {
         );
       }
 
-      const extras = item.extraIds.map((extraId) => {
-        const extra = selectedExtraMap.get(
-          `${item.menuItemId}:${extraId}`
-        );
+      const extras = item.extraIds.map((addOnId) => {
+        const addOn = selectedAddOnMap.get(addOnId);
 
-        if (!extra) {
+        if (!addOn) {
           throw new OrderError(
-            `One or more extras selected for ${menuItem.name} are unavailable or do not belong to this item. Refresh the menu and try again.`,
+            `One or more add-ons selected for ${menuItem.name} are unavailable. Refresh the add-ons list and try again.`,
             409
           );
         }
 
         return {
-          id: extra.id,
-          name: extra.name,
-          price: roundMoney(Number(extra.price)),
+          id: addOn.id,
+          name: addOn.name,
+          price: roundMoney(Number(addOn.price)),
         };
       });
 
@@ -1689,111 +1670,95 @@ router.post("/", async (request, response) => {
       stockUsageMap.set(recipe.inventoryItemId, current);
     }
 
-    const orderedQuantityByExtra = new Map<string, number>();
-    const extraMenuItemById = new Map<string, string>();
+    if (selectedAddOnIds.length > 0) {
+      const addOnPlaceholders = selectedAddOnIds
+        .map(() => "?")
+        .join(", ");
 
-    for (const item of data.items) {
-      for (const extraId of item.extraIds) {
-        const currentQuantity = orderedQuantityByExtra.get(extraId) || 0;
-        orderedQuantityByExtra.set(
-          extraId,
-          roundQuantity(currentQuantity + item.quantity)
-        );
-        extraMenuItemById.set(extraId, item.menuItemId);
-      }
-    }
-
-    const selectedExtraIds = Array.from(orderedQuantityByExtra.keys()).sort(
-      (a, b) => {
-        const first = BigInt(a);
-        const second = BigInt(b);
-        return first < second ? -1 : first > second ? 1 : 0;
-      }
-    );
-
-    if (selectedExtraIds.length > 0) {
-      const extraPlaceholders = selectedExtraIds.map(() => "?").join(", ");
-
-      const extraRecipeRows = await connection.query(
+      const addOnRecipeRows = await connection.query(
         `SELECT
-          CAST(ei.menu_item_extra_id AS CHAR) AS extraId,
-          CAST(me.menu_item_id AS CHAR) AS menuItemId,
-          me.name AS extraName,
-          mi.name AS menuItemName,
-          CAST(ei.inventory_item_id AS CHAR) AS inventoryItemId,
+          CAST(ai.add_on_id AS CHAR) AS addOnId,
+          ao.name AS addOnName,
+          CAST(ai.inventory_item_id AS CHAR) AS inventoryItemId,
           ii.name AS ingredientName,
           ii.unit,
-          ei.quantity_required AS quantityRequired
-        FROM menu_item_extra_ingredients ei
-        INNER JOIN menu_item_extras me
-          ON me.id = ei.menu_item_extra_id
-        INNER JOIN menu_items mi
-          ON mi.id = me.menu_item_id
+          ai.quantity_required AS quantityRequired
+        FROM add_on_ingredients ai
+        INNER JOIN add_ons ao
+          ON ao.id = ai.add_on_id
         INNER JOIN inventory_items ii
-          ON ii.id = ei.inventory_item_id
-        WHERE ei.menu_item_extra_id IN (${extraPlaceholders})
-        ORDER BY ei.inventory_item_id ASC, ei.menu_item_extra_id ASC
+          ON ii.id = ai.inventory_item_id
+        WHERE ai.add_on_id IN (${addOnPlaceholders})
+        ORDER BY ai.inventory_item_id ASC, ai.add_on_id ASC
         FOR UPDATE`,
-        selectedExtraIds
-      ) as ExtraRecipeUsageRow[];
+        selectedAddOnIds
+      ) as AddOnRecipeUsageRow[];
 
-      for (const recipe of extraRecipeRows) {
-        const expectedMenuItemId = extraMenuItemById.get(recipe.extraId);
+      const addOnRecipesById = new Map<string, AddOnRecipeUsageRow[]>();
 
-        if (!expectedMenuItemId || expectedMenuItemId !== recipe.menuItemId) {
+      for (const recipe of addOnRecipeRows) {
+        const current = addOnRecipesById.get(recipe.addOnId) || [];
+        current.push(recipe);
+        addOnRecipesById.set(recipe.addOnId, current);
+      }
+
+      for (const item of data.items) {
+        const menuItem = menuItemMap.get(item.menuItemId);
+
+        if (!menuItem) {
           throw new OrderError(
-            "An extra ingredient recipe does not match its selected menu item. Refresh the menu and try again.",
+            "One or more products are unavailable.",
             409
           );
         }
 
-        const orderedQuantity = orderedQuantityByExtra.get(recipe.extraId) || 0;
+        for (const addOnId of item.extraIds) {
+          const recipes = addOnRecipesById.get(addOnId) || [];
 
-        if (orderedQuantity <= 0) {
-          continue;
+          for (const recipe of recipes) {
+            const ingredientQuantity = roundQuantity(
+              Number(recipe.quantityRequired) * item.quantity
+            );
+
+            if (
+              !Number.isFinite(ingredientQuantity) ||
+              ingredientQuantity <= 0 ||
+              ingredientQuantity > 999999999.999
+            ) {
+              throw new OrderError(
+                `The ingredient quantity for ${recipe.addOnName} is invalid or too large. Check its ingredient recipe.`,
+                400
+              );
+            }
+
+            const current = stockUsageMap.get(recipe.inventoryItemId) || {
+              ingredientName: recipe.ingredientName,
+              unit: recipe.unit,
+              requiredQuantity: 0,
+              breakdown: [],
+            };
+
+            current.requiredQuantity = roundQuantity(
+              current.requiredQuantity + ingredientQuantity
+            );
+
+            if (
+              !Number.isFinite(current.requiredQuantity) ||
+              current.requiredQuantity > 999999999.999
+            ) {
+              throw new OrderError(
+                `The combined ingredient quantity for ${recipe.ingredientName} is too large. Check the menu and add-on recipes.`,
+                400
+              );
+            }
+
+            current.breakdown.push(
+              `${menuItem.name} + ${recipe.addOnName} x ${formatQuantity(item.quantity)} (${formatQuantity(ingredientQuantity)} ${recipe.unit})`
+            );
+
+            stockUsageMap.set(recipe.inventoryItemId, current);
+          }
         }
-
-        const ingredientQuantity = roundQuantity(
-          Number(recipe.quantityRequired) * orderedQuantity
-        );
-
-        if (
-          !Number.isFinite(ingredientQuantity) ||
-          ingredientQuantity <= 0 ||
-          ingredientQuantity > 999999999.999
-        ) {
-          throw new OrderError(
-            `The ingredient quantity for ${recipe.extraName} is invalid or too large. Check the extra's ingredient recipe.`,
-            400
-          );
-        }
-
-        const current = stockUsageMap.get(recipe.inventoryItemId) || {
-          ingredientName: recipe.ingredientName,
-          unit: recipe.unit,
-          requiredQuantity: 0,
-          breakdown: [],
-        };
-
-        current.requiredQuantity = roundQuantity(
-          current.requiredQuantity + ingredientQuantity
-        );
-
-        if (
-          !Number.isFinite(current.requiredQuantity) ||
-          current.requiredQuantity > 999999999.999
-        ) {
-          throw new OrderError(
-            `The combined ingredient quantity for ${recipe.ingredientName} is too large. Check the menu and extra recipes.`,
-            400
-          );
-        }
-
-        current.breakdown.push(
-          `${recipe.menuItemName} + ${recipe.extraName} x ${formatQuantity(orderedQuantity)} (${formatQuantity(ingredientQuantity)} ${recipe.unit})`
-        );
-
-        stockUsageMap.set(recipe.inventoryItemId, current);
       }
     }
 
