@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import InventoryBar from "../../components/InventoryBar/InventoryBar";
 import "../../pages-css/Stocks.css";
 import {
@@ -16,11 +16,16 @@ import {
     AlertTriangle,
     CircleX,
     ImagePlus,
+    RefreshCw,
+    ChevronLeft,
+    ChevronRight
 } from "lucide-react";
 
 const API_BASE_URL =
     import.meta.env.VITE_API_URL ||
     `${window.location.protocol}//${window.location.hostname}:3000`;
+
+const ITEMS_PER_PAGE = 8;
 
 const emptyForm = {
     sku: "",
@@ -29,7 +34,7 @@ const emptyForm = {
     quantity: "0",
     unit: "kg",
     lowStockAt: "2",
-    costPerUnit: "0",
+    costPerUnit: "0"
 };
 
 const getImageUrl = (imagePath) => {
@@ -41,27 +46,68 @@ const getImageUrl = (imagePath) => {
 const normalizeItem = (item) => ({
     id: String(item.id),
     sku: item.sku || "",
-    name: item.name,
+    name: item.name || "",
     categoryId: item.categoryId || "",
     category: item.categoryName || "Uncategorized",
-    quantity: Number(item.currentStock),
-    unit: item.unit,
-    lowStockAt: Number(item.reorderLevel),
+    quantity: Number(item.currentStock ?? 0),
+    unit: item.unit || "pcs",
+    lowStockAt: Number(item.reorderLevel ?? 0),
     costPerUnit: Number(item.costPerUnit || 0),
     imagePath: item.imagePath || null,
     isActive: Boolean(item.isActive),
     createdAt: item.createdAt || null,
-    updatedAt: item.updatedAt || null,
+    updatedAt: item.updatedAt || null
 });
 
 const getItemStatus = (item) => {
     if (Number(item.quantity) <= 0) return "Out of Stock";
+
     if (Number(item.quantity) <= Number(item.lowStockAt)) {
         return "Low Stock";
     }
 
     return "In Stock";
 };
+
+const getStatusClass = (status) => {
+    if (status === "In Stock") return "in-stock";
+    if (status === "Low Stock") return "low-stock";
+    return "out-stock";
+};
+
+const getPaginationItems = (currentPage, totalPages) => {
+    const items = [];
+    const start = Math.max(1, currentPage - 1);
+    const end = Math.min(totalPages, currentPage + 1);
+
+    if (start > 1) {
+        items.push(1);
+
+        if (start > 2) {
+            items.push("left-ellipsis");
+        }
+    }
+
+    for (let page = start; page <= end; page++) {
+        items.push(page);
+    }
+
+    if (end < totalPages) {
+        if (end < totalPages - 1) {
+            items.push("right-ellipsis");
+        }
+
+        items.push(totalPages);
+    }
+
+    return items;
+};
+
+const formatCurrency = (value) =>
+    Number(value || 0).toLocaleString("en-PH", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
 
 const Stocks = () => {
     const [items, setItems] = useState([]);
@@ -70,6 +116,7 @@ const Stocks = () => {
     const [search, setSearch] = useState("");
     const [categoryFilter, setCategoryFilter] = useState("All Categories");
     const [statusFilter, setStatusFilter] = useState("All Status");
+    const [currentPage, setCurrentPage] = useState(1);
 
     const [modal, setModal] = useState("");
     const [selectedItem, setSelectedItem] = useState(null);
@@ -82,71 +129,66 @@ const Stocks = () => {
     const [imagePreview, setImagePreview] = useState("");
 
     const [isLoading, setIsLoading] = useState(true);
+    const [isRefreshing, setIsRefreshing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
 
     const [adjustmentType, setAdjustmentType] = useState("Stock In");
     const [adjustmentQuantity, setAdjustmentQuantity] = useState("");
     const [adjustmentReason, setAdjustmentReason] = useState("");
 
-    useEffect(() => {
-        let isMounted = true;
-
-        const fetchInventory = async () => {
+    const loadInventory = useCallback(async (manual = false) => {
+        if (manual) {
+            setIsRefreshing(true);
+        } else {
             setIsLoading(true);
-            setPageError("");
+        }
 
-            try {
-                const [categoryResponse, itemResponse] = await Promise.all([
-                    fetch(`${API_BASE_URL}/api/inventory-items/categories`, {
-                        credentials: "include",
-                    }),
-                    fetch(`${API_BASE_URL}/api/inventory-items`, {
-                        credentials: "include",
-                    }),
-                ]);
+        setPageError("");
 
-                const [categoryData, itemData] = await Promise.all([
-                    categoryResponse.json(),
-                    itemResponse.json(),
-                ]);
+        try {
+            const [categoryResponse, itemResponse] = await Promise.all([
+                fetch(`${API_BASE_URL}/api/inventory-items/categories`, {
+                    credentials: "include"
+                }),
+                fetch(`${API_BASE_URL}/api/inventory-items`, {
+                    credentials: "include"
+                })
+            ]);
 
-                if (!categoryResponse.ok) {
-                    throw new Error(
-                        categoryData.message ||
-                            "Unable to load inventory categories."
-                    );
-                }
+            const [categoryData, itemData] = await Promise.all([
+                categoryResponse.json().catch(() => ({})),
+                itemResponse.json().catch(() => ({}))
+            ]);
 
-                if (!itemResponse.ok) {
-                    throw new Error(
-                        itemData.message || "Unable to load inventory items."
-                    );
-                }
-
-                if (!isMounted) return;
-
-                setCategories(categoryData.categories || []);
-                setItems((itemData.items || []).map(normalizeItem));
-            } catch (error) {
-                if (isMounted) {
-                    setPageError(
-                        error.message ||
-                            "Unable to connect to the inventory server."
-                    );
-                }
-            } finally {
-                if (isMounted) {
-                    setIsLoading(false);
-                }
+            if (!categoryResponse.ok) {
+                throw new Error(
+                    categoryData.message ||
+                    "Unable to load inventory categories."
+                );
             }
-        };
 
-        fetchInventory();
+            if (!itemResponse.ok) {
+                throw new Error(
+                    itemData.message || "Unable to load inventory items."
+                );
+            }
 
-        return () => {
-            isMounted = false;
-        };
+            setCategories(categoryData.categories || []);
+            setItems((itemData.items || []).map(normalizeItem));
+        } catch (error) {
+            setPageError(
+                error.message ||
+                "Unable to connect to the inventory server."
+            );
+        } finally {
+            setIsLoading(false);
+            setIsRefreshing(false);
+        }
     }, []);
+
+    useEffect(() => {
+        loadInventory();
+    }, [loadInventory]);
 
     useEffect(() => {
         if (!imageFile) {
@@ -162,30 +204,66 @@ const Stocks = () => {
         };
     }, [imageFile]);
 
-    const categoryNames = [
-        ...new Set([
-            ...categories.map((category) => category.name),
-            ...items.map((item) => item.category),
-        ]),
-    ].sort();
+    const categoryNames = useMemo(() => {
+        return [
+            ...new Set([
+                ...categories.map((category) => category.name),
+                ...items.map((item) => item.category)
+            ])
+        ].sort((a, b) => a.localeCompare(b));
+    }, [categories, items]);
 
-    const filteredItems = items.filter((item) => {
-        const searchTerm = search.toLowerCase();
+    const filteredItems = useMemo(() => {
+        const searchTerm = search.trim().toLowerCase();
 
-        const matchesSearch =
-            item.name.toLowerCase().includes(searchTerm) ||
-            item.sku.toLowerCase().includes(searchTerm);
+        return items.filter((item) => {
+            const matchesSearch =
+                item.name.toLowerCase().includes(searchTerm) ||
+                item.sku.toLowerCase().includes(searchTerm);
 
-        const matchesCategory =
-            categoryFilter === "All Categories" ||
-            item.category === categoryFilter;
+            const matchesCategory =
+                categoryFilter === "All Categories" ||
+                item.category === categoryFilter;
 
-        const matchesStatus =
-            statusFilter === "All Status" ||
-            getItemStatus(item) === statusFilter;
+            const matchesStatus =
+                statusFilter === "All Status" ||
+                getItemStatus(item) === statusFilter;
 
-        return matchesSearch && matchesCategory && matchesStatus;
-    });
+            return matchesSearch && matchesCategory && matchesStatus;
+        });
+    }, [items, search, categoryFilter, statusFilter]);
+
+    const totalPages = Math.max(
+        1,
+        Math.ceil(filteredItems.length / ITEMS_PER_PAGE)
+    );
+
+    const displayedPage = Math.min(currentPage, totalPages);
+
+    const paginatedItems = filteredItems.slice(
+        (displayedPage - 1) * ITEMS_PER_PAGE,
+        displayedPage * ITEMS_PER_PAGE
+    );
+
+    const paginationItems = getPaginationItems(
+        displayedPage,
+        totalPages
+    );
+
+    const firstDisplayedItem = filteredItems.length > 0
+        ? (displayedPage - 1) * ITEMS_PER_PAGE + 1
+        : 0;
+
+    const lastDisplayedItem = Math.min(
+        displayedPage * ITEMS_PER_PAGE,
+        filteredItems.length
+    );
+
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [currentPage, totalPages]);
 
     const totalItems = items.length;
 
@@ -201,27 +279,46 @@ const Stocks = () => {
         (item) => getItemStatus(item) === "Out of Stock"
     ).length;
 
+    const getPercentage = (count) => {
+        if (totalItems === 0) return "0.0%";
+
+        return `${((count / totalItems) * 100).toFixed(1)}%`;
+    };
+
     const overviewStats = [
         {
             label: "Total Items",
             value: totalItems,
+            description: "items registered",
+            badge: getPercentage(totalItems),
+            badgeClass: "total",
             icon: Package,
+            highlight: true
         },
         {
             label: "In Stock",
             value: inStockCount,
-            icon: CheckCircle2,
+            description: "above reorder level",
+            badge: getPercentage(inStockCount),
+            badgeClass: "positive",
+            icon: CheckCircle2
         },
         {
             label: "Low Stock",
             value: lowStockCount,
-            icon: AlertTriangle,
+            description: "approaching reorder level",
+            badge: getPercentage(lowStockCount),
+            badgeClass: "warning",
+            icon: AlertTriangle
         },
         {
             label: "Out of Stock",
             value: outOfStockCount,
-            icon: CircleX,
-        },
+            description: "require restocking",
+            badge: getPercentage(outOfStockCount),
+            badgeClass: "danger",
+            icon: CircleX
+        }
     ];
 
     const getDefaultCategoryId = () => {
@@ -256,7 +353,7 @@ const Stocks = () => {
             quantity: String(item.quantity),
             unit: item.unit,
             lowStockAt: String(item.lowStockAt),
-            costPerUnit: String(item.costPerUnit),
+            costPerUnit: String(item.costPerUnit)
         });
 
         setImageFile(null);
@@ -269,7 +366,7 @@ const Stocks = () => {
 
         setForm({
             ...emptyForm,
-            categoryId: getDefaultCategoryId(),
+            categoryId: getDefaultCategoryId()
         });
 
         setImageFile(null);
@@ -289,7 +386,7 @@ const Stocks = () => {
     const handleFormChange = (field, value) => {
         setForm((current) => ({
             ...current,
-            [field]: value,
+            [field]: value
         }));
 
         setFormError("");
@@ -303,7 +400,7 @@ const Stocks = () => {
         const allowedTypes = [
             "image/jpeg",
             "image/png",
-            "image/webp",
+            "image/webp"
         ];
 
         if (!allowedTypes.includes(file.type)) {
@@ -388,11 +485,11 @@ const Stocks = () => {
                 {
                     method: isAdding ? "POST" : "PUT",
                     credentials: "include",
-                    body: formData,
+                    body: formData
                 }
             );
 
-            const data = await response.json();
+            const data = await response.json().catch(() => ({}));
 
             if (!response.ok) {
                 throw new Error(
@@ -404,6 +501,7 @@ const Stocks = () => {
 
             if (isAdding) {
                 setItems((current) => [...current, savedItem]);
+                setCurrentPage(Math.ceil((items.length + 1) / ITEMS_PER_PAGE));
             } else {
                 setItems((current) =>
                     current.map((item) =>
@@ -449,7 +547,7 @@ const Stocks = () => {
                 {
                     method: "POST",
                     headers: {
-                        "Content-Type": "application/json",
+                        "Content-Type": "application/json"
                     },
                     credentials: "include",
                     body: JSON.stringify({
@@ -458,12 +556,12 @@ const Stocks = () => {
                                 ? "stock_in"
                                 : "stock_out",
                         quantity: amount,
-                        reason: adjustmentReason.trim(),
-                    }),
+                        reason: adjustmentReason.trim()
+                    })
                 }
             );
 
-            const data = await response.json();
+            const data = await response.json().catch(() => ({}));
 
             if (!response.ok) {
                 throw new Error(
@@ -485,12 +583,17 @@ const Stocks = () => {
             setSelectedItem(null);
             setFormError("");
         } catch (error) {
-            setFormError(
-                error.message || "Unable to adjust stock."
-            );
+            setFormError(error.message || "Unable to adjust stock.");
         } finally {
             setIsSaving(false);
         }
+    };
+
+    const clearFilters = () => {
+        setSearch("");
+        setCategoryFilter("All Categories");
+        setStatusFilter("All Status");
+        setCurrentPage(1);
     };
 
     const activeImage =
@@ -504,295 +607,453 @@ const Stocks = () => {
             <InventoryBar activePage="Items" />
 
             <main className="inventory-page stocks-page">
-                <header className="stocks-header">
-                    <div>
-                        <span className="stocks-eyebrow">
-                            INVENTORY MANAGEMENT
-                        </span>
+                <div className="stocks-container">
+                    <header className="stocks-header">
+                        <div className="stocks-header-copy">
+                            <span className="stocks-eyebrow">
+                                INVENTORY MANAGEMENT
+                            </span>
 
-                        <h1>Items</h1>
+                            <h1>Items</h1>
 
-                        <p>
-                            Manage your inventory items and monitor stock levels.
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        className="stocks-add-button"
-                        onClick={openAdd}
-                    >
-                        <Plus size={17} />
-                        Add Item
-                    </button>
-                </header>
-
-                {pageError && (
-                    <div className="stocks-page-error" role="alert">
-                        {pageError}
-                    </div>
-                )}
-
-                <section className="stocks-overview">
-                    {overviewStats.map((stat) => {
-                        const Icon = stat.icon;
-
-                        return (
-                            <article
-                                className="stocks-overview-card"
-                                key={stat.label}
-                            >
-                                <div className="stocks-overview-icon">
-                                    <Icon size={19} strokeWidth={1.8} />
-                                </div>
-
-                                <div className="stocks-overview-content">
-                                    <span>{stat.label}</span>
-                                    <h2>{isLoading ? "—" : stat.value}</h2>
-                                </div>
-                            </article>
-                        );
-                    })}
-                </section>
-
-                <section className="stocks-section">
-                    <div className="stocks-section-header">
-                        <div>
-                            <h2>Inventory Items</h2>
                             <p>
-                                View, update, and monitor your recorded inventory.
+                                Manage your inventory and keep track of stock levels.
                             </p>
                         </div>
 
-                        <span className="stocks-result-count">
-                            {filteredItems.length} of {totalItems} items
-                        </span>
-                    </div>
-
-                    <div className="stocks-filters">
-                        <div className="stocks-search">
-                            <Search size={17} />
-
-                            <input
-                                type="text"
-                                placeholder="Search items..."
-                                value={search}
-                                onChange={(event) => setSearch(event.target.value)}
-                            />
-
-                            {search && (
-                                <button
-                                    type="button"
-                                    aria-label="Clear search"
-                                    onClick={() => setSearch("")}
-                                >
-                                    <X size={15} />
-                                </button>
-                            )}
-                        </div>
-
-                        <div className="stocks-filter-select">
-                            <SlidersHorizontal size={15} />
-
-                            <select
-                                value={categoryFilter}
-                                onChange={(event) =>
-                                    setCategoryFilter(event.target.value)
-                                }
-                                aria-label="Filter by category"
-                            >
-                                <option>All Categories</option>
-
-                                {categoryNames.map((category) => (
-                                    <option key={category} value={category}>
-                                        {category}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div className="stocks-filter-select">
-                            <select
-                                value={statusFilter}
-                                onChange={(event) =>
-                                    setStatusFilter(event.target.value)
-                                }
-                                aria-label="Filter by stock status"
-                            >
-                                <option>All Status</option>
-                                <option>In Stock</option>
-                                <option>Low Stock</option>
-                                <option>Out of Stock</option>
-                            </select>
-                        </div>
-
-                        {(search ||
-                            categoryFilter !== "All Categories" ||
-                            statusFilter !== "All Status") && (
+                        <div className="stocks-header-actions">
                             <button
                                 type="button"
-                                className="stocks-clear-filter"
-                                onClick={() => {
-                                    setSearch("");
-                                    setCategoryFilter("All Categories");
-                                    setStatusFilter("All Status");
-                                }}
+                                className="stocks-refresh-button"
+                                onClick={() => loadInventory(true)}
+                                disabled={isRefreshing || isLoading}
                             >
-                                Clear filters
+                                <RefreshCw
+                                    size={15}
+                                    className={isRefreshing ? "refreshing" : ""}
+                                />
+                                Refresh
                             </button>
-                        )}
-                    </div>
 
-                    <div className="stocks-table-wrap">
-                        <table className="stocks-table">
-                            <thead>
-                                <tr>
-                                    <th>Item</th>
-                                    <th>Category</th>
-                                    <th>In Stock</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
+                            <button
+                                type="button"
+                                className="stocks-add-button"
+                                onClick={openAdd}
+                            >
+                                <Plus size={17} />
+                                Add Item
+                            </button>
+                        </div>
+                    </header>
 
-                            <tbody>
-                                {isLoading ? (
-                                    <tr className="stocks-empty-row">
-                                        <td colSpan="5">
-                                            <div className="stocks-empty">
-                                                <div>
-                                                    <Package size={23} />
-                                                </div>
-                                                <strong>Loading inventory...</strong>
-                                                <span>
-                                                    Retrieving your saved inventory records.
-                                                </span>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ) : filteredItems.length > 0 ? (
-                                    filteredItems.map((item) => {
-                                        const status = getItemStatus(item);
+                    {pageError && (
+                        <div className="stocks-page-error" role="alert">
+                            <AlertTriangle size={17} />
+                            <span>{pageError}</span>
 
-                                        return (
-                                            <tr key={item.id}>
-                                                <td data-label="Item">
-                                                    <div className="stocks-table-item">
-                                                        {item.imagePath ? (
-                                                            <img
-                                                                src={getImageUrl(item.imagePath)}
-                                                                alt={item.name}
-                                                                className="stocks-table-item-icon"
-                                                            />
-                                                        ) : (
-                                                            <div className="stocks-table-item-icon">
-                                                                <Package size={18} />
-                                                            </div>
-                                                        )}
+                            <button
+                                type="button"
+                                onClick={() => loadInventory(true)}
+                                disabled={isRefreshing}
+                            >
+                                Retry
+                            </button>
+                        </div>
+                    )}
 
-                                                        <strong>{item.name}</strong>
-                                                    </div>
-                                                </td>
+                    <section className="stocks-overview">
+                        {overviewStats.map((stat) => {
+                            const Icon = stat.icon;
 
-                                                <td data-label="Category">
-                                                    <span className="stocks-table-category">
-                                                        {item.category}
-                                                    </span>
-                                                </td>
+                            return (
+                                <article
+                                    className={`stocks-overview-card ${
+                                        stat.highlight ? "stocks-overview-highlight" : ""
+                                    }`}
+                                    key={stat.label}
+                                >
+                                    <div className="stocks-overview-top">
+                                        <div className="stocks-overview-icon">
+                                            <Icon size={19} strokeWidth={1.9} />
+                                        </div>
 
-                                                <td data-label="In Stock">
-                                                    <strong className="stocks-table-quantity">
-                                                        {item.quantity} {item.unit}
-                                                    </strong>
-                                                </td>
+                                        <span
+                                            className={`stocks-overview-badge ${stat.badgeClass}`}
+                                        >
+                                            {isLoading ? "—" : stat.badge}
+                                        </span>
+                                    </div>
 
-                                                <td data-label="Status">
-                                                    <span
-                                                        className={`stocks-status ${
-                                                            status === "In Stock"
-                                                                ? "stocks-status-in-stock"
-                                                                : status === "Low Stock"
-                                                                ? "stocks-status-low-stock"
-                                                                : "stocks-status-out-stock"
-                                                        }`}
-                                                    >
-                                                        <span />
-                                                        {status}
-                                                    </span>
-                                                </td>
+                                    <div className="stocks-overview-content">
+                                        <span className="stocks-overview-label">
+                                            {stat.label}
+                                        </span>
 
-                                                <td data-label="Actions">
-                                                    <div className="stocks-item-actions">
-                                                        <button
-                                                            type="button"
-                                                            className="stocks-item-action"
-                                                            onClick={() => openDetails(item)}
-                                                            aria-label={`View ${item.name} details`}
-                                                            title="Details"
-                                                        >
-                                                            <Eye size={16} />
-                                                            <span>Details</span>
-                                                        </button>
+                                        <div className="stocks-overview-value-row">
+                                            <h2>
+                                                {isLoading
+                                                    ? "—"
+                                                    : stat.value.toLocaleString("en-PH")}
+                                            </h2>
 
-                                                        <button
-                                                            type="button"
-                                                            className="stocks-item-action"
-                                                            onClick={() => openAdjust(item)}
-                                                            aria-label={`Adjust ${item.name} stock`}
-                                                            title="Adjust stock"
-                                                        >
-                                                            <SlidersHorizontal size={15} />
-                                                            <span>Adjust</span>
-                                                        </button>
+                                            <span>{stat.description}</span>
+                                        </div>
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </section>
 
-                                                        <button
-                                                            type="button"
-                                                            className="stocks-item-action"
-                                                            onClick={() => openEdit(item)}
-                                                            aria-label={`Edit ${item.name}`}
-                                                            title="Edit item"
-                                                        >
-                                                            <Pencil size={15} />
-                                                            <span>Edit</span>
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })
-                                ) : (
-                                    <tr className="stocks-empty-row">
-                                        <td colSpan="5">
-                                            <div className="stocks-empty">
-                                                <div>
-                                                    <Package size={23} />
-                                                </div>
+                    <section className="stocks-section">
+                        <div className="stocks-toolbar">
+                            <label className="stocks-search">
+                                <Search size={17} />
 
-                                                <strong>
-                                                    {items.length === 0
-                                                        ? "No inventory items yet"
-                                                        : "No items found"}
-                                                </strong>
+                                <input
+                                    type="text"
+                                    placeholder="Search item name or SKU..."
+                                    value={search}
+                                    onChange={(event) => {
+                                        setSearch(event.target.value);
+                                        setCurrentPage(1);
+                                    }}
+                                />
 
-                                                <span>
-                                                    {items.length === 0
-                                                        ? "Add your first inventory item to get started."
-                                                        : "Try changing your search or filter selection."}
-                                                </span>
-                                            </div>
-                                        </td>
-                                    </tr>
+                                {search && (
+                                    <button
+                                        type="button"
+                                        aria-label="Clear search"
+                                        onClick={() => {
+                                            setSearch("");
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        <X size={15} />
+                                    </button>
                                 )}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
+                            </label>
+
+                            <label className="stocks-filter-select">
+                                <SlidersHorizontal size={15} />
+
+                                <select
+                                    value={categoryFilter}
+                                    onChange={(event) => {
+                                        setCategoryFilter(event.target.value);
+                                        setCurrentPage(1);
+                                    }}
+                                    aria-label="Filter by category"
+                                >
+                                    <option>All Categories</option>
+
+                                    {categoryNames.map((category) => (
+                                        <option key={category} value={category}>
+                                            {category}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+
+                            <label className="stocks-filter-select stocks-status-filter">
+                                <select
+                                    value={statusFilter}
+                                    onChange={(event) => {
+                                        setStatusFilter(event.target.value);
+                                        setCurrentPage(1);
+                                    }}
+                                    aria-label="Filter by stock status"
+                                >
+                                    <option>All Status</option>
+                                    <option>In Stock</option>
+                                    <option>Low Stock</option>
+                                    <option>Out of Stock</option>
+                                </select>
+                            </label>
+
+                            {(search ||
+                                categoryFilter !== "All Categories" ||
+                                statusFilter !== "All Status") && (
+                                <button
+                                    type="button"
+                                    className="stocks-clear-filter"
+                                    onClick={clearFilters}
+                                >
+                                    Clear filters
+                                    <X size={13} />
+                                </button>
+                            )}
+
+                            <span
+                                className="stocks-result-count"
+                                style={{ marginLeft: "auto" }}
+                            >
+                                {filteredItems.length.toLocaleString("en-PH")}{" "}
+                                {filteredItems.length === 1 ? "item" : "items"}
+                            </span>
+                        </div>
+
+                        <div className="stocks-table-wrap">
+                            <table className="stocks-table">
+                                <thead>
+                                    <tr>
+                                        <th>ITEM</th>
+                                        <th>CATEGORY</th>
+                                        <th>AVAILABLE STOCK</th>
+                                        <th>STATUS</th>
+                                        <th className="stocks-actions-heading">
+                                            ACTIONS
+                                        </th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    {isLoading ? (
+                                        <tr className="stocks-empty-row">
+                                            <td colSpan="5">
+                                                <div className="stocks-empty">
+                                                    <div className="stocks-empty-icon">
+                                                        <RefreshCw size={21} />
+                                                    </div>
+
+                                                    <strong>Loading inventory</strong>
+
+                                                    <span>
+                                                        Retrieving your inventory records.
+                                                    </span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ) : paginatedItems.length > 0 ? (
+                                        paginatedItems.map((item) => {
+                                            const status = getItemStatus(item);
+
+                                            return (
+                                                <tr
+                                                    key={item.id}
+                                                    className="stocks-table-row"
+                                                >
+                                                    <td data-label="Item">
+                                                        <div className="stocks-table-item">
+                                                            {item.imagePath ? (
+                                                                <img
+                                                                    src={getImageUrl(item.imagePath)}
+                                                                    alt={item.name}
+                                                                    className="stocks-table-item-icon"
+                                                                />
+                                                            ) : (
+                                                                <div className="stocks-table-item-icon stocks-table-placeholder">
+                                                                    <Package size={19} />
+                                                                </div>
+                                                            )}
+
+                                                            <div className="stocks-item-info">
+                                                                <strong>{item.name}</strong>
+
+                                                                <span>
+                                                                    {item.sku
+                                                                        ? `SKU: ${item.sku}`
+                                                                        : "No SKU assigned"}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+
+                                                    <td data-label="Category">
+                                                        <span className="stocks-table-category">
+                                                            {item.category}
+                                                        </span>
+                                                    </td>
+
+                                                    <td data-label="Available Stock">
+                                                        <div className="stocks-stock-info">
+                                                            <strong>
+                                                                {item.quantity.toLocaleString("en-PH", {
+                                                                    maximumFractionDigits: 3
+                                                                })}{" "}
+                                                                <span>{item.unit}</span>
+                                                            </strong>
+
+                                                            <small>
+                                                                Low at{" "}
+                                                                {item.lowStockAt.toLocaleString("en-PH", {
+                                                                    maximumFractionDigits: 3
+                                                                })}{" "}
+                                                                {item.unit}
+                                                            </small>
+                                                        </div>
+                                                    </td>
+
+                                                    <td data-label="Status">
+                                                        <span
+                                                            className={`stocks-status ${getStatusClass(status)}`}
+                                                        >
+                                                            <span />
+                                                            {status}
+                                                        </span>
+                                                    </td>
+
+                                                    <td data-label="Actions">
+                                                        <div className="stocks-item-actions">
+                                                            <button
+                                                                type="button"
+                                                                className="stocks-item-action"
+                                                                onClick={() => openDetails(item)}
+                                                                aria-label={`View ${item.name} details`}
+                                                                title="View details"
+                                                            >
+                                                                <Eye size={16} />
+                                                                <span>View</span>
+                                                            </button>
+
+                                                            <button
+                                                                type="button"
+                                                                className="stocks-item-action"
+                                                                onClick={() => openAdjust(item)}
+                                                                aria-label={`Adjust ${item.name} stock`}
+                                                                title="Adjust stock"
+                                                            >
+                                                                <SlidersHorizontal size={15} />
+                                                                <span>Adjust</span>
+                                                            </button>
+
+                                                            <button
+                                                                type="button"
+                                                                className="stocks-item-action"
+                                                                onClick={() => openEdit(item)}
+                                                                aria-label={`Edit ${item.name}`}
+                                                                title="Edit item"
+                                                            >
+                                                                <Pencil size={15} />
+                                                                <span>Edit</span>
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })
+                                    ) : (
+                                        <tr className="stocks-empty-row">
+                                            <td colSpan="5">
+                                                <div className="stocks-empty">
+                                                    <div className="stocks-empty-icon">
+                                                        <Package size={22} />
+                                                    </div>
+
+                                                    <strong>
+                                                        {items.length === 0
+                                                            ? "No inventory items yet"
+                                                            : "No items found"}
+                                                    </strong>
+
+                                                    <span>
+                                                        {items.length === 0
+                                                            ? "Add your first inventory item to get started."
+                                                            : "Try changing your search or filter selection."}
+                                                    </span>
+
+                                                    {items.length > 0 && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={clearFilters}
+                                                        >
+                                                            Clear filters
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {!isLoading && (
+                            <div className="stocks-pagination-footer">
+                                <span className="stocks-pagination-count">
+                                    Showing {firstDisplayedItem}–{lastDisplayedItem} of{" "}
+                                    {filteredItems.length} items
+                                </span>
+
+                                {filteredItems.length > ITEMS_PER_PAGE && (
+                                    <nav
+                                        className="stocks-pagination"
+                                        aria-label="Inventory pages"
+                                    >
+                                        <button
+                                            type="button"
+                                            className="stocks-page-button navigation"
+                                            onClick={() =>
+                                                setCurrentPage(displayedPage - 1)
+                                            }
+                                            disabled={displayedPage === 1}
+                                        >
+                                            <ChevronLeft size={15} />
+                                            <span>Previous</span>
+                                        </button>
+
+                                        <div className="stocks-page-numbers">
+                                            {paginationItems.map((page) => {
+                                                if (typeof page !== "number") {
+                                                    return (
+                                                        <span
+                                                            className="stocks-page-ellipsis"
+                                                            key={page}
+                                                        >
+                                                            ...
+                                                        </span>
+                                                    );
+                                                }
+
+                                                return (
+                                                    <button
+                                                        type="button"
+                                                        key={page}
+                                                        className={`stocks-page-button number ${
+                                                            displayedPage === page
+                                                                ? "active"
+                                                                : ""
+                                                        }`}
+                                                        onClick={() => setCurrentPage(page)}
+                                                        aria-label={`Go to page ${page}`}
+                                                        aria-current={
+                                                            displayedPage === page
+                                                                ? "page"
+                                                                : undefined
+                                                        }
+                                                    >
+                                                        {page}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            className="stocks-page-button navigation"
+                                            onClick={() =>
+                                                setCurrentPage(displayedPage + 1)
+                                            }
+                                            disabled={displayedPage === totalPages}
+                                        >
+                                            <span>Next</span>
+                                            <ChevronRight size={15} />
+                                        </button>
+                                    </nav>
+                                )}
+                            </div>
+                        )}
+                    </section>
+                </div>
             </main>
 
             {modal && (
                 <div
                     className="stocks-modal-overlay"
-                    onClick={closeModal}
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) {
+                            closeModal();
+                        }
+                    }}
                 >
                     <section
                         className="stocks-modal"
@@ -803,16 +1064,16 @@ const Stocks = () => {
                     >
                         <div className="stocks-modal-header">
                             <div>
-                                <span>INVENTORY ITEM</span>
+                                <span>INVENTORY MANAGEMENT</span>
 
                                 <h2 id="stocks-modal-title">
                                     {modal === "details"
                                         ? "Item Details"
                                         : modal === "adjust"
-                                        ? "Adjust Stock"
-                                        : modal === "edit"
-                                        ? "Edit Item"
-                                        : "Add New Item"}
+                                            ? "Adjust Stock"
+                                            : modal === "edit"
+                                                ? "Edit Item"
+                                                : "Add New Item"}
                                 </h2>
                             </div>
 
@@ -828,7 +1089,7 @@ const Stocks = () => {
                         </div>
 
                         {modal === "details" && selectedItem && (
-                            <div className="stocks-details">
+                            <div className="stocks-modal-body stocks-details">
                                 <div className="stocks-details-top">
                                     {selectedItem.imagePath ? (
                                         <img
@@ -842,23 +1103,46 @@ const Stocks = () => {
                                         </div>
                                     )}
 
-                                    <div>
+                                    <div className="stocks-details-name">
                                         <h3>{selectedItem.name}</h3>
                                         <span>{selectedItem.category}</span>
+
+                                        <span className="stocks-details-sku">
+                                            {selectedItem.sku
+                                                ? `SKU: ${selectedItem.sku}`
+                                                : "No SKU assigned"}
+                                        </span>
                                     </div>
+
+                                    <span
+                                        className={`stocks-status ${getStatusClass(
+                                            getItemStatus(selectedItem)
+                                        )}`}
+                                    >
+                                        <span />
+                                        {getItemStatus(selectedItem)}
+                                    </span>
                                 </div>
 
                                 <div className="stocks-details-grid">
                                     <div className="stocks-detail-stock">
                                         <span>Current Stock</span>
                                         <strong>
-                                            {selectedItem.quantity} {selectedItem.unit}
+                                            {selectedItem.quantity.toLocaleString("en-PH", {
+                                                maximumFractionDigits: 3
+                                            })}{" "}
+                                            {selectedItem.unit}
                                         </strong>
                                     </div>
 
-                                    <div className="stocks-detail-status">
-                                        <span>Stock Status</span>
-                                        <strong>{getItemStatus(selectedItem)}</strong>
+                                    <div>
+                                        <span>Low Stock Threshold</span>
+                                        <strong>
+                                            {selectedItem.lowStockAt.toLocaleString("en-PH", {
+                                                maximumFractionDigits: 3
+                                            })}{" "}
+                                            {selectedItem.unit}
+                                        </strong>
                                     </div>
 
                                     <div>
@@ -867,16 +1151,14 @@ const Stocks = () => {
                                     </div>
 
                                     <div>
-                                        <span>Low Stock Threshold</span>
-                                        <strong>
-                                            {selectedItem.lowStockAt} {selectedItem.unit}
-                                        </strong>
+                                        <span>Measurement Unit</span>
+                                        <strong>{selectedItem.unit}</strong>
                                     </div>
 
-                                    <div>
+                                    <div className="stocks-detail-cost">
                                         <span>Cost per Unit</span>
                                         <strong>
-                                            ₱{selectedItem.costPerUnit.toFixed(2)}
+                                            ₱{formatCurrency(selectedItem.costPerUnit)}
                                         </strong>
                                     </div>
                                 </div>
@@ -887,7 +1169,7 @@ const Stocks = () => {
                                         className="stocks-details-adjust"
                                         onClick={() => openAdjust(selectedItem)}
                                     >
-                                        <SlidersHorizontal size={16} />
+                                        <SlidersHorizontal size={15} />
                                         Adjust Stock
                                     </button>
 
@@ -904,7 +1186,7 @@ const Stocks = () => {
 
                         {modal === "adjust" && selectedItem && (
                             <form
-                                className="stocks-form"
+                                className="stocks-form stocks-modal-body"
                                 onSubmit={handleAdjustment}
                             >
                                 <div className="stocks-adjust-item">
@@ -915,89 +1197,95 @@ const Stocks = () => {
                                             className="stocks-table-item-icon"
                                         />
                                     ) : (
-                                        <div className="stocks-table-item-icon">
-                                            <Package size={18} />
+                                        <div className="stocks-table-item-icon stocks-table-placeholder">
+                                            <Package size={19} />
                                         </div>
                                     )}
 
                                     <div>
                                         <strong>{selectedItem.name}</strong>
                                         <span>
-                                            Current stock: {selectedItem.quantity}{" "}
-                                            {selectedItem.unit}
+                                            Current stock:{" "}
+                                            {selectedItem.quantity} {selectedItem.unit}
                                         </span>
                                     </div>
                                 </div>
 
-                                <label className="stocks-field-label">
-                                    Adjustment Type
-                                </label>
+                                <div className="stocks-form-field">
+                                    <label className="stocks-field-label">
+                                        Adjustment Type
+                                    </label>
 
-                                <div className="stocks-adjust-type">
-                                    <button
-                                        type="button"
-                                        className={
-                                            adjustmentType === "Stock In"
-                                                ? "selected"
-                                                : ""
-                                        }
-                                        onClick={() => {
-                                            setAdjustmentType("Stock In");
-                                            setFormError("");
-                                        }}
-                                    >
-                                        <ArrowDownToLine size={16} />
-                                        Stock In
-                                    </button>
+                                    <div className="stocks-adjust-type">
+                                        <button
+                                            type="button"
+                                            className={
+                                                adjustmentType === "Stock In"
+                                                    ? "selected"
+                                                    : ""
+                                            }
+                                            onClick={() => {
+                                                setAdjustmentType("Stock In");
+                                                setFormError("");
+                                            }}
+                                        >
+                                            <ArrowDownToLine size={16} />
+                                            Stock In
+                                        </button>
 
-                                    <button
-                                        type="button"
-                                        className={
-                                            adjustmentType === "Stock Out"
-                                                ? "selected"
-                                                : ""
-                                        }
-                                        onClick={() => {
-                                            setAdjustmentType("Stock Out");
-                                            setFormError("");
-                                        }}
-                                    >
-                                        <ArrowUpFromLine size={16} />
-                                        Stock Out
-                                    </button>
+                                        <button
+                                            type="button"
+                                            className={
+                                                adjustmentType === "Stock Out"
+                                                    ? "selected"
+                                                    : ""
+                                            }
+                                            onClick={() => {
+                                                setAdjustmentType("Stock Out");
+                                                setFormError("");
+                                            }}
+                                        >
+                                            <ArrowUpFromLine size={16} />
+                                            Stock Out
+                                        </button>
+                                    </div>
                                 </div>
 
-                                <label className="stocks-field-label">
-                                    Quantity ({selectedItem.unit})
-                                </label>
+                                <div className="stocks-form-field">
+                                    <label className="stocks-field-label">
+                                        Quantity ({selectedItem.unit})
+                                    </label>
 
-                                <input
-                                    className="stocks-input"
-                                    type="number"
-                                    min="0.001"
-                                    step="0.001"
-                                    placeholder="Enter quantity"
-                                    value={adjustmentQuantity}
-                                    onChange={(event) => {
-                                        setAdjustmentQuantity(event.target.value);
-                                        setFormError("");
-                                    }}
-                                    required
-                                />
+                                    <input
+                                        className="stocks-input"
+                                        type="number"
+                                        min="0.001"
+                                        step="0.001"
+                                        placeholder="Enter quantity"
+                                        value={adjustmentQuantity}
+                                        onChange={(event) => {
+                                            setAdjustmentQuantity(event.target.value);
+                                            setFormError("");
+                                        }}
+                                        required
+                                    />
+                                </div>
 
-                                <label className="stocks-field-label">
-                                    Reason <span>Optional</span>
-                                </label>
+                                <div className="stocks-form-field">
+                                    <label className="stocks-field-label">
+                                        Reason <span>Optional</span>
+                                    </label>
 
-                                <input
-                                    className="stocks-input"
-                                    type="text"
-                                    placeholder="Enter adjustment reason"
-                                    value={adjustmentReason}
-                                    onChange={(event) =>
-                                        setAdjustmentReason(event.target.value)
-                                    }
-                                />
+                                    <input
+                                        className="stocks-input"
+                                        type="text"
+                                        placeholder="Enter adjustment reason"
+                                        value={adjustmentReason}
+                                        onChange={(event) =>
+                                            setAdjustmentReason(event.target.value)
+                                        }
+                                    />
+                                </div>
 
                                 {formError && (
                                     <p className="stocks-form-error" role="alert">
@@ -1030,86 +1318,122 @@ const Stocks = () => {
 
                         {(modal === "add" || modal === "edit") && (
                             <form
-                                className="stocks-form"
+                                className="stocks-form stocks-modal-body"
                                 onSubmit={handleSaveItem}
                             >
-                                <label className="stocks-field-label">
-                                    Item Image <span>Optional · Maximum 5 MB</span>
-                                </label>
+                                <div className="stocks-form-field">
+                                    <label className="stocks-field-label">
+                                        Item Image
+                                        <span>Optional · Maximum 5 MB</span>
+                                    </label>
 
-                                <div className="stocks-image-upload">
-                                    <div className="stocks-details-top">
+                                    <div className="stocks-image-upload">
                                         {activeImage ? (
                                             <img
                                                 src={activeImage}
                                                 alt="Inventory item preview"
-                                                className="stocks-details-icon"
+                                                className="stocks-upload-preview"
                                             />
                                         ) : (
-                                            <div className="stocks-details-icon">
-                                                <ImagePlus size={23} />
+                                            <div className="stocks-upload-placeholder">
+                                                <ImagePlus size={22} />
                                             </div>
                                         )}
 
-                                        <div>
-                                            <h3>
+                                        <div className="stocks-upload-info">
+                                            <strong>
                                                 {imageFile
                                                     ? imageFile.name
                                                     : selectedItem?.imagePath
-                                                    ? "Current item image"
-                                                    : "No image selected"}
-                                            </h3>
+                                                        ? "Current item image"
+                                                        : "No image selected"}
+                                            </strong>
 
                                             <span>JPG, PNG, or WEBP</span>
+
+                                            <label
+                                                htmlFor="stocks-image-input"
+                                                className="stocks-file-button"
+                                            >
+                                                Choose image
+                                            </label>
                                         </div>
                                     </div>
+
+                                    <input
+                                        id="stocks-image-input"
+                                        className="stocks-hidden-file"
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        onChange={handleImageChange}
+                                    />
                                 </div>
 
-                                <input
-                                    className="stocks-input stocks-file-input"
-                                    type="file"
-                                    accept="image/jpeg,image/png,image/webp"
-                                    onChange={handleImageChange}
-                                />
+                                <div className="stocks-form-field">
+                                    <label className="stocks-field-label">
+                                        Item Name
+                                    </label>
 
-                                <label className="stocks-field-label">
-                                    Item Name
-                                </label>
+                                    <input
+                                        className="stocks-input"
+                                        type="text"
+                                        placeholder="Enter item name"
+                                        value={form.name}
+                                        maxLength={150}
+                                        onChange={(event) =>
+                                            handleFormChange("name", event.target.value)
+                                        }
+                                        required
+                                    />
+                                </div>
 
-                                <input
-                                    className="stocks-input"
-                                    type="text"
-                                    placeholder="Enter item name"
-                                    value={form.name}
-                                    maxLength={150}
-                                    onChange={(event) =>
-                                        handleFormChange("name", event.target.value)
-                                    }
-                                    required
-                                />
+                                <div className="stocks-form-field">
+                                    <label className="stocks-field-label">
+                                        SKU <span>Optional</span>
+                                    </label>
 
-                                <label className="stocks-field-label">
-                                    Category
-                                </label>
+                                    <input
+                                        className="stocks-input"
+                                        type="text"
+                                        placeholder="Enter item SKU"
+                                        value={form.sku}
+                                        maxLength={100}
+                                        onChange={(event) =>
+                                            handleFormChange("sku", event.target.value)
+                                        }
+                                    />
+                                </div>
 
-                                <select
-                                    className="stocks-input"
-                                    value={form.categoryId}
-                                    onChange={(event) =>
-                                        handleFormChange("categoryId", event.target.value)
-                                    }
-                                >
-                                    <option value="">Uncategorized</option>
+                                <div className="stocks-form-field">
+                                    <label className="stocks-field-label">
+                                        Category
+                                    </label>
 
-                                    {categories.map((category) => (
-                                        <option key={category.id} value={category.id}>
-                                            {category.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                    <select
+                                        className="stocks-input"
+                                        value={form.categoryId}
+                                        onChange={(event) =>
+                                            handleFormChange(
+                                                "categoryId",
+                                                event.target.value
+                                            )
+                                        }
+                                    >
+                                        <option value="">Uncategorized</option>
 
-                                <div className="stocks-form-row">
-                                    <div>
+                                        {categories.map((category) => (
+                                            <option
+                                                key={category.id}
+                                                value={category.id}
+                                            >
+                                                {category.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="stocks-form-grid">
+                                    <div className="stocks-form-field">
                                         <label className="stocks-field-label">
                                             {modal === "add"
                                                 ? "Opening Stock"
@@ -1128,7 +1452,6 @@ const Stocks = () => {
                                                     event.target.value
                                                 )
                                             }
-                                            disabled={modal === "edit"}
                                             readOnly={modal === "edit"}
                                         />
 
@@ -1139,7 +1462,7 @@ const Stocks = () => {
                                         )}
                                     </div>
 
-                                    <div>
+                                    <div className="stocks-form-field">
                                         <label className="stocks-field-label">
                                             Unit
                                         </label>
@@ -1159,10 +1482,8 @@ const Stocks = () => {
                                             required
                                         />
                                     </div>
-                                </div>
 
-                                <div className="stocks-form-row">
-                                    <div>
+                                    <div className="stocks-form-field">
                                         <label className="stocks-field-label">
                                             Cost per Unit (₱)
                                         </label>
@@ -1182,7 +1503,7 @@ const Stocks = () => {
                                         />
                                     </div>
 
-                                    <div>
+                                    <div className="stocks-form-field">
                                         <label className="stocks-field-label">
                                             Low Stock Threshold
                                         </label>
@@ -1227,8 +1548,8 @@ const Stocks = () => {
                                         {isSaving
                                             ? "Saving..."
                                             : modal === "add"
-                                            ? "Add Item"
-                                            : "Save Changes"}
+                                                ? "Add Item"
+                                                : "Save Changes"}
                                     </button>
                                 </div>
                             </form>

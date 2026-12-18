@@ -17,12 +17,18 @@ import {
     Bike,
     RotateCcw,
     RefreshCw,
-    CircleAlert
+    CircleAlert,
+    ChevronLeft,
+    ChevronRight,
+    ChevronsLeft,
+    ChevronsRight
 } from "lucide-react";
 
 const API_BASE_URL =
     import.meta.env.VITE_API_URL ||
     `${window.location.protocol}//${window.location.hostname}:3000`;
+
+const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
 const currencyFormatter = new Intl.NumberFormat("en-PH", {
     minimumFractionDigits: 2,
@@ -135,6 +141,37 @@ const getErrorMessage = async (response) => {
     return data.message || "Failed to retrieve transaction history.";
 };
 
+const getPaginationTokens = (currentPage, totalPages) => {
+    if (totalPages <= 7) {
+        return Array.from(
+            { length: totalPages },
+            (_, index) => index + 1
+        );
+    }
+
+    const pages = [1];
+
+    if (currentPage > 3) {
+        pages.push("left-ellipsis");
+    }
+
+    for (
+        let page = Math.max(2, currentPage - 1);
+        page <= Math.min(totalPages - 1, currentPage + 1);
+        page++
+    ) {
+        pages.push(page);
+    }
+
+    if (currentPage < totalPages - 2) {
+        pages.push("right-ellipsis");
+    }
+
+    pages.push(totalPages);
+
+    return pages;
+};
+
 const filterOptions = [
     { label: "All Orders", value: "All" },
     { label: "Dine In", value: "Dine In", icon: Utensils },
@@ -156,6 +193,9 @@ const History = () => {
     const [endDate, setEndDate] = useState("");
     const [sortOrder, setSortOrder] = useState("newest");
 
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
+
     const [selectedOrder, setSelectedOrder] = useState(null);
 
     const loadHistory = useCallback(async () => {
@@ -176,21 +216,19 @@ const History = () => {
 
             const data = await response.json();
 
-            setHistoryOrders(
-                Array.isArray(data.orders) ? data.orders : []
-            );
+            const orders = Array.isArray(data.orders)
+                ? data.orders
+                : [];
 
-            if (selectedOrder) {
-                const updatedSelectedOrder = data.orders?.find(
-                    (order) => order.id === selectedOrder.id
-                );
+            setHistoryOrders(orders);
 
-                if (updatedSelectedOrder) {
-                    setSelectedOrder(updatedSelectedOrder);
-                } else {
-                    setSelectedOrder(null);
-                }
-            }
+            setSelectedOrder((current) => {
+                if (!current) return null;
+
+                return orders.find(
+                    (order) => order.id === current.id
+                ) || null;
+            });
         } catch (error) {
             console.error("Failed to load transaction history:", error);
 
@@ -201,11 +239,24 @@ const History = () => {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [selectedOrder]);
+    }, []);
 
     useEffect(() => {
         loadHistory();
-    }, []);
+    }, [loadHistory]);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [
+        searchTerm,
+        activeFilter,
+        paymentFilter,
+        statusFilter,
+        startDate,
+        endDate,
+        sortOrder,
+        pageSize
+    ]);
 
     useEffect(() => {
         if (!selectedOrder) return;
@@ -222,11 +273,6 @@ const History = () => {
             document.removeEventListener("keydown", handleKeyDown);
         };
     }, [selectedOrder]);
-
-    const handleRefresh = () => {
-        setRefreshing(true);
-        loadHistory();
-    };
 
     const filteredOrders = useMemo(() => {
         const search = searchTerm.toLowerCase().trim();
@@ -300,6 +346,48 @@ const History = () => {
         sortOrder
     ]);
 
+    const totalPages = Math.max(
+        1,
+        Math.ceil(filteredOrders.length / pageSize)
+    );
+
+    const safeCurrentPage = Math.min(currentPage, totalPages);
+
+    const paginatedOrders = useMemo(() => {
+        const startIndex = (safeCurrentPage - 1) * pageSize;
+
+        return filteredOrders.slice(
+            startIndex,
+            startIndex + pageSize
+        );
+    }, [filteredOrders, safeCurrentPage, pageSize]);
+
+    const paginationTokens = useMemo(
+        () => getPaginationTokens(safeCurrentPage, totalPages),
+        [safeCurrentPage, totalPages]
+    );
+
+    const firstVisibleOrder =
+        filteredOrders.length === 0
+            ? 0
+            : (safeCurrentPage - 1) * pageSize + 1;
+
+    const lastVisibleOrder = Math.min(
+        safeCurrentPage * pageSize,
+        filteredOrders.length
+    );
+
+    const handleRefresh = () => {
+        setRefreshing(true);
+        loadHistory();
+    };
+
+    const handlePageChange = (page) => {
+        if (page < 1 || page > totalPages) return;
+
+        setCurrentPage(page);
+    };
+
     const resetFilters = () => {
         setSearchTerm("");
         setActiveFilter("All");
@@ -308,6 +396,7 @@ const History = () => {
         setStartDate("");
         setEndDate("");
         setSortOrder("newest");
+        setCurrentPage(1);
     };
 
     const hasActiveFilters =
@@ -318,10 +407,6 @@ const History = () => {
         startDate !== "" ||
         endDate !== "" ||
         sortOrder !== "newest";
-
-    const handleSelectOrder = (order) => {
-        setSelectedOrder(order);
-    };
 
     return (
         <div className="pos-history-layout">
@@ -488,13 +573,8 @@ const History = () => {
                                         setSortOrder(event.target.value)
                                     }
                                 >
-                                    <option value="newest">
-                                        Newest First
-                                    </option>
-
-                                    <option value="oldest">
-                                        Oldest First
-                                    </option>
+                                    <option value="newest">Newest First</option>
+                                    <option value="oldest">Oldest First</option>
                                 </select>
                             </label>
                         </div>
@@ -533,7 +613,6 @@ const History = () => {
                                     refreshing ? "pos-history-spinning" : ""
                                 }
                             />
-
                             Refresh
                         </button>
                     </div>
@@ -555,7 +634,7 @@ const History = () => {
                             <tbody>
                                 {!loading &&
                                     !loadError &&
-                                    filteredOrders.map((order) => {
+                                    paginatedOrders.map((order) => {
                                         const PaymentIcon = getPaymentIcon(
                                             order.payment
                                         );
@@ -573,7 +652,7 @@ const History = () => {
                                                         : ""
                                                 }
                                                 onClick={() =>
-                                                    handleSelectOrder(order)
+                                                    setSelectedOrder(order)
                                                 }
                                                 onKeyDown={(event) => {
                                                     if (
@@ -581,7 +660,7 @@ const History = () => {
                                                         event.key === " "
                                                     ) {
                                                         event.preventDefault();
-                                                        handleSelectOrder(order);
+                                                        setSelectedOrder(order);
                                                     }
                                                 }}
                                                 tabIndex={0}
@@ -692,7 +771,6 @@ const History = () => {
                                 </div>
 
                                 <h3>Unable to load history</h3>
-
                                 <p>{loadError}</p>
 
                                 <button
@@ -739,6 +817,126 @@ const History = () => {
                                 </div>
                             )}
                     </div>
+
+                    {!loading && !loadError && filteredOrders.length > 0 && (
+                        <div className="pos-history-pagination">
+                            <div className="pos-history-pagination-info">
+                                <span>Showing</span>
+
+                                <strong>
+                                    {firstVisibleOrder}–{lastVisibleOrder}
+                                </strong>
+
+                                <span>of</span>
+
+                                <strong>{filteredOrders.length}</strong>
+
+                                <span>transactions</span>
+                            </div>
+
+                            <div className="pos-history-pagination-controls">
+                                <label className="pos-history-page-size">
+                                    <span>Rows per page</span>
+
+                                    <select
+                                        value={pageSize}
+                                        onChange={(event) =>
+                                            setPageSize(Number(event.target.value))
+                                        }
+                                    >
+                                        {PAGE_SIZE_OPTIONS.map((size) => (
+                                            <option key={size} value={size}>
+                                                {size}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+
+                                <div className="pos-history-page-buttons">
+                                    <button
+                                        type="button"
+                                        className="pos-history-page-button"
+                                        onClick={() => handlePageChange(1)}
+                                        disabled={safeCurrentPage === 1}
+                                        aria-label="First page"
+                                    >
+                                        <ChevronsLeft size={16} />
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="pos-history-page-button"
+                                        onClick={() =>
+                                            handlePageChange(safeCurrentPage - 1)
+                                        }
+                                        disabled={safeCurrentPage === 1}
+                                        aria-label="Previous page"
+                                    >
+                                        <ChevronLeft size={16} />
+                                    </button>
+
+                                    {paginationTokens.map((token) =>
+                                        typeof token === "number" ? (
+                                            <button
+                                                type="button"
+                                                key={token}
+                                                className={`pos-history-page-number ${
+                                                    safeCurrentPage === token
+                                                        ? "active"
+                                                        : ""
+                                                }`}
+                                                onClick={() =>
+                                                    handlePageChange(token)
+                                                }
+                                                aria-current={
+                                                    safeCurrentPage === token
+                                                        ? "page"
+                                                        : undefined
+                                                }
+                                            >
+                                                {token}
+                                            </button>
+                                        ) : (
+                                            <span
+                                                className="pos-history-page-ellipsis"
+                                                key={token}
+                                            >
+                                                ...
+                                            </span>
+                                        )
+                                    )}
+
+                                    <button
+                                        type="button"
+                                        className="pos-history-page-button"
+                                        onClick={() =>
+                                            handlePageChange(safeCurrentPage + 1)
+                                        }
+                                        disabled={
+                                            safeCurrentPage === totalPages
+                                        }
+                                        aria-label="Next page"
+                                    >
+                                        <ChevronRight size={16} />
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="pos-history-page-button"
+                                        onClick={() =>
+                                            handlePageChange(totalPages)
+                                        }
+                                        disabled={
+                                            safeCurrentPage === totalPages
+                                        }
+                                        aria-label="Last page"
+                                    >
+                                        <ChevronsRight size={16} />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </section>
             </main>
 
@@ -782,6 +980,7 @@ const History = () => {
                                 <div className="pos-history-receipt-order">
                                     <div>
                                         <span>Order ID</span>
+
                                         <strong>
                                             {selectedOrder.orderNumber}
                                         </strong>
@@ -854,13 +1053,14 @@ const History = () => {
                                         (item, index) => (
                                             <div
                                                 className="pos-history-receipt-item"
-                                                key={item.id || `${item.name}-${index}`}
+                                                key={
+                                                    item.id ||
+                                                    `${item.name}-${index}`
+                                                }
                                             >
                                                 <div className="pos-history-receipt-item-main">
                                                     <div>
-                                                        <strong>
-                                                            {item.name}
-                                                        </strong>
+                                                        <strong>{item.name}</strong>
 
                                                         <span>
                                                             {item.quantity} ×{" "}
@@ -931,6 +1131,7 @@ const History = () => {
                                 <div className="pos-history-receipt-summary">
                                     <div>
                                         <span>Subtotal</span>
+
                                         <strong>
                                             {formatPrice(
                                                 getSubtotal(selectedOrder)
@@ -941,6 +1142,7 @@ const History = () => {
                                     {Number(selectedOrder.discount) > 0 && (
                                         <div>
                                             <span>Discount</span>
+
                                             <strong>
                                                 -{formatPrice(
                                                     selectedOrder.discount
@@ -951,6 +1153,7 @@ const History = () => {
 
                                     <div className="pos-history-receipt-grand-total">
                                         <span>Total</span>
+
                                         <strong>
                                             {formatPrice(
                                                 getTotal(selectedOrder)
@@ -967,9 +1170,7 @@ const History = () => {
                                     {(selectedOrder.payments || []).map(
                                         (payment, index) => (
                                             <div key={payment.id || index}>
-                                                <span>
-                                                    {payment.method}
-                                                </span>
+                                                <span>{payment.method}</span>
 
                                                 <strong>
                                                     {formatPrice(payment.amount)}
@@ -982,6 +1183,7 @@ const History = () => {
                                         selectedOrder.payments.length === 0) && (
                                         <div>
                                             <span>Payment Method</span>
+
                                             <strong>
                                                 {selectedOrder.payment}
                                             </strong>

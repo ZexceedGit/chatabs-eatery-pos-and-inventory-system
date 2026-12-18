@@ -1,5 +1,8 @@
+
 .account-settings-layout {
+    width: 100%;
     min-height: 100vh;
+    display: flex;
     background: #f7f7f6;
 }
 
@@ -376,7 +379,13 @@
 }
 
 @media (max-width: 700px) {
+    .account-settings-layout {
+        flex-direction: column;
+    }
+
     .account-settings-page {
+        width: 100%;
+        min-height: 0;
         padding: 25px 18px;
     }
 
