@@ -577,17 +577,6 @@ const CustomerReviewsManagement = () => {
                     )}
 
                     <section className="customer-reviews-management-overview">
-                        <div className="customer-reviews-management-overview-heading">
-                            <div>
-                                <span>GUEST FEEDBACK</span>
-                                <h2>Our Customer Reviews</h2>
-                                <p>
-                                    A look at the ratings and experiences
-                                    shared by our customers.
-                                </p>
-                            </div>
-                        </div>
-
                         <div className="customer-reviews-management-rating-grid">
                             <div className="customer-reviews-management-rating-score">
                                 <span className="customer-reviews-management-rating-caption">

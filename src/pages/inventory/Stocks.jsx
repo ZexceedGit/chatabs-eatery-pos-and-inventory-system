@@ -279,12 +279,18 @@ const Stocks = () => {
         (item) => getItemStatus(item) === "Out of Stock"
     ).length;
 
+    const getPercentage = (count) => {
+        if (totalItems === 0) return "0.0%";
+
+        return `${((count / totalItems) * 100).toFixed(1)}%`;
+    };
+
     const overviewStats = [
         {
             label: "Total Items",
             value: totalItems,
             description: "items registered",
-            badge: "ALL ITEMS",
+            badge: getPercentage(totalItems),
             badgeClass: "total",
             icon: Package,
             highlight: true
@@ -293,7 +299,7 @@ const Stocks = () => {
             label: "In Stock",
             value: inStockCount,
             description: "above reorder level",
-            badge: "HEALTHY",
+            badge: getPercentage(inStockCount),
             badgeClass: "positive",
             icon: CheckCircle2
         },
@@ -301,7 +307,7 @@ const Stocks = () => {
             label: "Low Stock",
             value: lowStockCount,
             description: "approaching reorder level",
-            badge: "ATTENTION",
+            badge: getPercentage(lowStockCount),
             badgeClass: "warning",
             icon: AlertTriangle
         },
@@ -309,7 +315,7 @@ const Stocks = () => {
             label: "Out of Stock",
             value: outOfStockCount,
             description: "require restocking",
-            badge: "CRITICAL",
+            badge: getPercentage(outOfStockCount),
             badgeClass: "danger",
             icon: CircleX
         }
@@ -674,7 +680,7 @@ const Stocks = () => {
                                         <span
                                             className={`stocks-overview-badge ${stat.badgeClass}`}
                                         >
-                                            {stat.badge}
+                                            {isLoading ? "—" : stat.badge}
                                         </span>
                                     </div>
 
@@ -699,25 +705,6 @@ const Stocks = () => {
                     </section>
 
                     <section className="stocks-section">
-                        <div className="stocks-section-header">
-                            <div>
-                                <span className="stocks-section-eyebrow">
-                                    STOCK RECORDS
-                                </span>
-
-                                <h2>Inventory Items</h2>
-
-                                <p>
-                                    View, update, and monitor your recorded inventory.
-                                </p>
-                            </div>
-
-                            <span className="stocks-result-count">
-                                {filteredItems.length.toLocaleString("en-PH")}{" "}
-                                {filteredItems.length === 1 ? "item" : "items"}
-                            </span>
-                        </div>
-
                         <div className="stocks-toolbar">
                             <label className="stocks-search">
                                 <Search size={17} />
@@ -795,6 +782,14 @@ const Stocks = () => {
                                     <X size={13} />
                                 </button>
                             )}
+
+                            <span
+                                className="stocks-result-count"
+                                style={{ marginLeft: "auto" }}
+                            >
+                                {filteredItems.length.toLocaleString("en-PH")}{" "}
+                                {filteredItems.length === 1 ? "item" : "items"}
+                            </span>
                         </div>
 
                         <div className="stocks-table-wrap">

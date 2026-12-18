@@ -14,8 +14,7 @@ import {
     LogOut,
     Image,
     ChevronDown,
-    PlusCircle,
-    Table2
+    PlusCircle
 } from "lucide-react";
 import "./InventoryBar.css";
 
@@ -25,10 +24,9 @@ const API_BASE_URL =
 
 const pageRoutes = {
     Dashboard: "/inventory/dashboard",
-    Items: "/inventory/items",
+    Stocks: "/inventory/items",
     Categories: "/inventory/categories",
     "Add-ons": "/inventory/add-ons",
-    Tables: "/inventory/tables",
     "Market List": "/inventory/market-list",
     Articles: "/inventory/content",
     Reviews: "/inventory/reviews",
@@ -39,10 +37,9 @@ const pageRoutes = {
 
 const inventoryItems = [
     { label: "Dashboard", icon: LayoutDashboard },
-    { label: "Items", icon: Package },
+    { label: "Stocks", icon: Package },
     { label: "Categories", icon: Layers3 },
     { label: "Add-ons", icon: PlusCircle },
-    { label: "Tables", icon: Table2 },
     { label: "Market List", icon: ShoppingBasket }
 ];
 
@@ -180,7 +177,9 @@ const InventoryBar = ({
     const renderNavigation = (items) =>
         items.map((item) => {
             const Icon = item.icon;
-            const active = item.label === activePage;
+            const active =
+                item.label === activePage ||
+                (item.label === "Stocks" && activePage === "Items");
 
             return (
                 <button

@@ -12,10 +12,10 @@ import menuItemExtrasRouter from "./routes/menu-item-extras.routes";
 import addOnsRouter from "./routes/add-ons.routes";
 import articlesRouter from "./routes/articles.routes";
 import reviewsRouter from "./routes/reviews.routes";
+import galleryRouter from "./routes/gallery.routes";
 import tablesRouter from "./routes/tables.routes";
 import ordersRouter from "./routes/orders.routes";
 import paymentsRouter from "./routes/payments.routes";
-import orderHistoryRouter from "./routes/order-history.routes";
 
 interface DatabaseHealthRow {
     database_name: string;
@@ -34,7 +34,7 @@ const configuredFrontendOrigin =
 const allowedOrigins = new Set([
     configuredFrontendOrigin,
     "http://localhost:5173",
-    "http://127.0.0.1:5173",
+    "http://127.0.0.1:5173"
 ]);
 
 app.disable("x-powered-by");
@@ -58,7 +58,7 @@ app.use(
 
             callback(null, false);
         },
-        credentials: true,
+        credentials: true
     })
 );
 
@@ -69,7 +69,7 @@ app.use(
     "/uploads",
     express.static(path.resolve(process.cwd(), "uploads"), {
         dotfiles: "deny",
-        index: false,
+        index: false
     })
 );
 
@@ -78,7 +78,7 @@ app.get("/api/health", (_request, response) => {
         success: true,
         message: "Chatabs backend is running.",
         service: "chatabs-backend",
-        timestamp: new Date().toISOString(),
+        timestamp: new Date().toISOString()
     });
 });
 
@@ -102,14 +102,14 @@ app.get("/api/health/database", async (_request, response) => {
             database: databaseInfo[0].database_name,
             serverVersion: databaseInfo[0].server_version,
             tableCount: Number(tableInfo[0].table_count),
-            timestamp: new Date().toISOString(),
+            timestamp: new Date().toISOString()
         });
     } catch (error) {
         console.error("Database health check failed:", error);
 
         response.status(503).json({
             success: false,
-            message: "Database connection failed.",
+            message: "Database connection failed."
         });
     }
 });
@@ -122,15 +122,15 @@ app.use("/api/menu-item-extras", menuItemExtrasRouter);
 app.use("/api/add-ons", addOnsRouter);
 app.use("/api/articles", articlesRouter);
 app.use("/api/reviews", reviewsRouter);
+app.use("/api/gallery", galleryRouter);
 app.use("/api/tables", tablesRouter);
 app.use("/api/orders", ordersRouter);
 app.use("/api/payments", paymentsRouter);
-app.use("/api/order-history", orderHistoryRouter);
 
 app.use((_request, response) => {
     response.status(404).json({
         success: false,
-        message: "API endpoint not found.",
+        message: "API endpoint not found."
     });
 });
 
