@@ -9,7 +9,9 @@ import {
     Star,
     Trash2,
     X,
-    AlertCircle
+    AlertCircle,
+    ChevronLeft,
+    ChevronRight
 } from "lucide-react";
 import InventoryBar from "../../components/InventoryBar/InventoryBar";
 import "../../pages-css/CustomerReviewsManagement.css";
@@ -17,6 +19,8 @@ import "../../pages-css/CustomerReviewsManagement.css";
 const API_BASE_URL =
     import.meta.env.VITE_API_URL ||
     `${window.location.protocol}//${window.location.hostname}:3000`;
+
+const REVIEWS_PER_PAGE = 8;
 
 const filterOptions = [
     "All Reviews",
@@ -37,11 +41,9 @@ const normalizeImprovements = (value) => {
     try {
         const parsed = JSON.parse(value);
 
-        if (Array.isArray(parsed)) {
-            return parsed.filter(Boolean).map(String);
-        }
-
-        return [];
+        return Array.isArray(parsed)
+            ? parsed.filter(Boolean).map(String)
+            : [];
     } catch {
         return value
             .split(",")
@@ -87,7 +89,7 @@ const normalizeReview = (review) => {
                 ? String(customerName).trim()
                 : "Anonymous customer",
         rating: Math.min(5, Math.max(0, Number(review.rating) || 0)),
-        message: review.message ?? review.comments ?? "",
+        message: String(review.message ?? review.comments ?? ""),
         improvements: normalizeImprovements(improvementValues),
         diningMethod:
             review.diningMethod ??
@@ -116,6 +118,45 @@ const formatDiningMethod = (value) => {
     return methods[value] || value || "Not provided";
 };
 
+const getInitials = (name) => {
+    return name
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0])
+        .join("")
+        .toUpperCase() || "C";
+};
+
+const getPaginationItems = (currentPage, totalPages) => {
+    const items = [];
+    const start = Math.max(1, currentPage - 1);
+    const end = Math.min(totalPages, currentPage + 1);
+
+    if (start > 1) {
+        items.push(1);
+
+        if (start > 2) {
+            items.push("left-ellipsis");
+        }
+    }
+
+    for (let page = start; page <= end; page++) {
+        items.push(page);
+    }
+
+    if (end < totalPages) {
+        if (end < totalPages - 1) {
+            items.push("right-ellipsis");
+        }
+
+        items.push(totalPages);
+    }
+
+    return items;
+};
+
 const CustomerReviewsManagementStars = ({ rating, size = 16 }) => (
     <div
         className="customer-reviews-management-stars"
@@ -137,6 +178,7 @@ const CustomerReviewsManagement = () => {
     const [activeFilter, setActiveFilter] = useState("All Reviews");
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedReviewId, setSelectedReviewId] = useState(null);
+    const [currentPage, setCurrentPage] = useState(1);
 
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -196,6 +238,31 @@ const CustomerReviewsManagement = () => {
         (review) => review.status === "Pending"
     ).length;
 
+    const ratingCount = reviews.filter(
+        (review) => review.rating > 0
+    ).length;
+
+    const averageRating = ratingCount > 0
+        ? reviews.reduce(
+            (total, review) => total + (review.rating > 0 ? review.rating : 0),
+            0
+        ) / ratingCount
+        : 0;
+
+    const ratingBreakdown = [5, 4, 3, 2, 1].map((rating) => {
+        const count = reviews.filter(
+            (review) => review.rating === rating
+        ).length;
+
+        return {
+            rating,
+            count,
+            percentage: ratingCount > 0
+                ? (count / ratingCount) * 100
+                : 0
+        };
+    });
+
     const filteredReviews = useMemo(() => {
         const search = searchTerm.trim().toLowerCase();
 
@@ -224,6 +291,38 @@ const CustomerReviewsManagement = () => {
                 return secondDate - firstDate;
             });
     }, [reviews, activeFilter, searchTerm]);
+
+    const totalPages = Math.max(
+        1,
+        Math.ceil(filteredReviews.length / REVIEWS_PER_PAGE)
+    );
+
+    const displayedPage = Math.min(currentPage, totalPages);
+
+    const paginatedReviews = filteredReviews.slice(
+        (displayedPage - 1) * REVIEWS_PER_PAGE,
+        displayedPage * REVIEWS_PER_PAGE
+    );
+
+    const paginationItems = getPaginationItems(
+        displayedPage,
+        totalPages
+    );
+
+    const firstDisplayedReview = filteredReviews.length > 0
+        ? (displayedPage - 1) * REVIEWS_PER_PAGE + 1
+        : 0;
+
+    const lastDisplayedReview = Math.min(
+        displayedPage * REVIEWS_PER_PAGE,
+        filteredReviews.length
+    );
+
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [currentPage, totalPages]);
 
     const formatDate = (date) => {
         if (!date) return "Date unavailable";
@@ -477,6 +576,79 @@ const CustomerReviewsManagement = () => {
                         </div>
                     )}
 
+                    <section className="customer-reviews-management-overview">
+                        <div className="customer-reviews-management-overview-heading">
+                            <div>
+                                <span>GUEST FEEDBACK</span>
+                                <h2>Our Customer Reviews</h2>
+                                <p>
+                                    A look at the ratings and experiences
+                                    shared by our customers.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="customer-reviews-management-rating-grid">
+                            <div className="customer-reviews-management-rating-score">
+                                <span className="customer-reviews-management-rating-caption">
+                                    AVERAGE RATING
+                                </span>
+
+                                <strong>
+                                    {ratingCount > 0
+                                        ? averageRating.toFixed(1)
+                                        : "—"}
+                                </strong>
+
+                                <CustomerReviewsManagementStars
+                                    rating={Math.round(averageRating)}
+                                    size={19}
+                                />
+
+                                <p>
+                                    {ratingCount > 0
+                                        ? `Based on ${ratingCount.toLocaleString("en-PH")} ${
+                                            ratingCount === 1 ? "rating" : "ratings"
+                                        }`
+                                        : "No customer ratings yet"}
+                                </p>
+                            </div>
+
+                            <div className="customer-reviews-management-rating-breakdown">
+                                {ratingBreakdown.map((item) => (
+                                    <div
+                                        className="customer-reviews-management-rating-row"
+                                        key={item.rating}
+                                    >
+                                        <span className="customer-reviews-management-rating-label">
+                                            {item.rating}.0
+                                        </span>
+
+                                        <div
+                                            className="customer-reviews-management-rating-track"
+                                            role="progressbar"
+                                            aria-label={`${item.rating} star ratings`}
+                                            aria-valuemin={0}
+                                            aria-valuemax={100}
+                                            aria-valuenow={Math.round(item.percentage)}
+                                        >
+                                            <span
+                                                style={{
+                                                    width: `${item.percentage}%`
+                                                }}
+                                            />
+                                        </div>
+
+                                        <span className="customer-reviews-management-rating-count">
+                                            {item.count.toLocaleString("en-PH")}{" "}
+                                            {item.count === 1 ? "review" : "reviews"}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
                     <section className="customer-reviews-management-toolbar">
                         <div className="customer-reviews-management-filters">
                             {filterOptions.map((filter) => (
@@ -486,7 +658,10 @@ const CustomerReviewsManagement = () => {
                                     className={`customer-reviews-management-filter ${
                                         activeFilter === filter ? "active" : ""
                                     }`}
-                                    onClick={() => setActiveFilter(filter)}
+                                    onClick={() => {
+                                        setActiveFilter(filter);
+                                        setCurrentPage(1);
+                                    }}
                                 >
                                     {filter}
 
@@ -506,15 +681,19 @@ const CustomerReviewsManagement = () => {
                                 type="text"
                                 placeholder="Search reviews..."
                                 value={searchTerm}
-                                onChange={(event) =>
-                                    setSearchTerm(event.target.value)
-                                }
+                                onChange={(event) => {
+                                    setSearchTerm(event.target.value);
+                                    setCurrentPage(1);
+                                }}
                             />
 
                             {searchTerm && (
                                 <button
                                     type="button"
-                                    onClick={() => setSearchTerm("")}
+                                    onClick={() => {
+                                        setSearchTerm("");
+                                        setCurrentPage(1);
+                                    }}
                                     aria-label="Clear search"
                                 >
                                     <X size={14} />
@@ -529,8 +708,8 @@ const CustomerReviewsManagement = () => {
                                 <RefreshCw size={22} />
                                 <strong>Loading reviews...</strong>
                             </div>
-                        ) : filteredReviews.length > 0 ? (
-                            filteredReviews.map((review) => (
+                        ) : paginatedReviews.length > 0 ? (
+                            paginatedReviews.map((review) => (
                                 <article
                                     className="customer-reviews-management-card"
                                     key={review.id}
@@ -553,7 +732,7 @@ const CustomerReviewsManagement = () => {
                                     >
                                         <div className="customer-reviews-management-customer">
                                             <div className="customer-reviews-management-avatar">
-                                                C
+                                                {getInitials(review.customer)}
                                             </div>
 
                                             <div className="customer-reviews-management-customer-info">
@@ -626,7 +805,79 @@ const CustomerReviewsManagement = () => {
 
                     {!loading && (
                         <div className="customer-reviews-management-footer">
-                            Showing {filteredReviews.length} of {reviews.length} reviews
+                            <span className="customer-reviews-management-results-count">
+                                Showing {firstDisplayedReview}–{lastDisplayedReview} of{" "}
+                                {filteredReviews.length} reviews
+                            </span>
+
+                            {filteredReviews.length > REVIEWS_PER_PAGE && (
+                                <nav
+                                    className="customer-reviews-management-pagination"
+                                    aria-label="Customer reviews pages"
+                                >
+                                    <button
+                                        type="button"
+                                        className="customer-reviews-management-page-button navigation"
+                                        onClick={() =>
+                                            setCurrentPage(displayedPage - 1)
+                                        }
+                                        disabled={displayedPage === 1}
+                                    >
+                                        <ChevronLeft size={15} />
+                                        <span>Previous</span>
+                                    </button>
+
+                                    <div className="customer-reviews-management-page-numbers">
+                                        {paginationItems.map((item) => {
+                                            if (typeof item !== "number") {
+                                                return (
+                                                    <span
+                                                        className="customer-reviews-management-page-ellipsis"
+                                                        key={item}
+                                                    >
+                                                        ...
+                                                    </span>
+                                                );
+                                            }
+
+                                            return (
+                                                <button
+                                                    type="button"
+                                                    key={item}
+                                                    className={`customer-reviews-management-page-button number ${
+                                                        displayedPage === item
+                                                            ? "active"
+                                                            : ""
+                                                    }`}
+                                                    onClick={() =>
+                                                        setCurrentPage(item)
+                                                    }
+                                                    aria-label={`Go to page ${item}`}
+                                                    aria-current={
+                                                        displayedPage === item
+                                                            ? "page"
+                                                            : undefined
+                                                    }
+                                                >
+                                                    {item}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        className="customer-reviews-management-page-button navigation"
+                                        onClick={() =>
+                                            setCurrentPage(displayedPage + 1)
+                                        }
+                                        disabled={displayedPage === totalPages}
+                                    >
+                                        <span>Next</span>
+                                        <ChevronRight size={15} />
+                                    </button>
+                                </nav>
+                            )}
                         </div>
                     )}
                 </div>
@@ -668,7 +919,7 @@ const CustomerReviewsManagement = () => {
                         <div className="customer-reviews-management-modal-body">
                             <div className="customer-reviews-management-detail-customer">
                                 <div className="customer-reviews-management-avatar">
-                                    C
+                                    {getInitials(selectedReview.customer)}
                                 </div>
 
                                 <div>
