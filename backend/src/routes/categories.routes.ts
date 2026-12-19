@@ -1,4 +1,3 @@
-
 import { Router, type Request, type Response } from "express";
 import jwt from "jsonwebtoken";
 import { databaseQuery } from "../database/query";
@@ -258,11 +257,28 @@ const sendDatabaseError = (
 };
 
 router.get("/", async (request, response) => {
-  if (!(await requireAuthenticated(request, response))) {
-    return;
-  }
-
   try {
+    const role = await getSessionRole(request);
+
+    const requestedType =
+      typeof request.query.type === "string"
+        ? request.query.type.trim().toLowerCase()
+        : "";
+
+    if (!role && requestedType !== "menu") {
+      response.status(401).json({
+        success: false,
+        message: "Only public menu categories can be viewed without logging in.",
+      });
+
+      return;
+    }
+
+    const categoryType =
+      requestedType === "menu" || requestedType === "inventory"
+        ? requestedType
+        : null;
+
     const categories = await databaseQuery<CategoryRow[]>(
       `SELECT
         id,
@@ -272,7 +288,9 @@ router.get("/", async (request, response) => {
         created_at AS createdAt,
         updated_at AS updatedAt
       FROM categories
-      ORDER BY name ASC, id ASC`
+      ${categoryType ? "WHERE category_type = ?" : ""}
+      ORDER BY name ASC, id ASC`,
+      categoryType ? [categoryType] : []
     );
 
     response.status(200).json({

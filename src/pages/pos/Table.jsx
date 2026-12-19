@@ -59,11 +59,17 @@ const formatDateTime = (value) => {
 };
 
 const getOrderStatus = (order) => {
-    return String(order.status || order.orderStatus || order.order_status || '')
-        .toLowerCase();
+    return String(
+        order.status ||
+        order.orderStatus ||
+        order.order_status ||
+        ''
+    ).toLowerCase();
 };
 
-const isReadyOrder = (order) => getOrderStatus(order) === 'ready';
+const isReadyOrder = (order) => {
+    return getOrderStatus(order) === 'ready';
+};
 
 const getPaymentStatus = (order) => {
     return String(
@@ -71,6 +77,14 @@ const getPaymentStatus = (order) => {
         order.payment_status ||
         'unpaid'
     ).toLowerCase();
+};
+
+const isPaidOrder = (order) => {
+    return getPaymentStatus(order) === 'paid';
+};
+
+const isEligibleForServing = (order) => {
+    return isReadyOrder(order) && isPaidOrder(order);
 };
 
 const getPaymentLabel = (order) => {
@@ -116,7 +130,9 @@ const areAllItemsServed = (order) => {
         items.length > 0 &&
         items.every((item) => {
             const status = String(
-                item.kitchenStatus || item.kitchen_status || ''
+                item.kitchenStatus ||
+                item.kitchen_status ||
+                ''
             ).toLowerCase();
 
             return status === 'served';
@@ -172,7 +188,7 @@ const getReadyOrders = (tables, offsiteOrders) => {
             : [];
 
         return tableOrders
-            .filter(isReadyOrder)
+            .filter(isEligibleForServing)
             .map((order) => ({
                 ...order,
                 serviceType: 'dine_in',
@@ -181,7 +197,7 @@ const getReadyOrders = (tables, offsiteOrders) => {
     });
 
     const pickupOrders = offsiteOrders
-        .filter(isReadyOrder)
+        .filter(isEligibleForServing)
         .map((order) => ({
             ...order,
             serviceType: getServiceLabel(order).toLowerCase(),
@@ -313,7 +329,6 @@ const Tables = () => {
                     JSON.stringify(nextServedIds)
                 );
             } catch {
-                // The order remains hidden for the current page session.
             }
 
             setServedOrderIds(nextServedIds);
@@ -358,7 +373,7 @@ const Tables = () => {
                         <h1>To Serve</h1>
 
                         <p>
-                            Completed kitchen orders waiting to be served.
+                            Completed and fully paid kitchen orders waiting to be served.
                         </p>
                     </div>
 
@@ -577,8 +592,8 @@ const Tables = () => {
                         <h2>All caught up</h2>
 
                         <p>
-                            There are no completed orders waiting to be served.
-                            New ready orders will appear here automatically.
+                            There are no completed and fully paid orders waiting to be served.
+                            New eligible orders will appear here automatically.
                         </p>
                     </section>
                 )}
