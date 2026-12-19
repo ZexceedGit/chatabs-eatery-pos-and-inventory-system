@@ -71,6 +71,101 @@ const getIngredientKey = (ingredient) => {
     return `missing-${String(name || "unknown").toLowerCase()}`;
 };
 
+const getCartReservedUsage = (
+    cartItems,
+    addOns,
+    excludedLineId = null
+) => {
+    const addOnMap = new Map(
+        addOns.map((addOn) => [
+            String(addOn.id),
+            addOn
+        ])
+    );
+
+    const reservedUsage = new Map();
+
+    (Array.isArray(cartItems) ? cartItems : []).forEach((cartItem) => {
+        if (
+            excludedLineId !== null &&
+            String(cartItem.id) === String(excludedLineId)
+        ) {
+            return;
+        }
+
+        const addOnIds = Array.isArray(cartItem.extraIds)
+            ? cartItem.extraIds.map(String)
+            : (cartItem.extras || []).map((extra) =>
+                String(extra.id)
+            );
+
+        const cartQuantity = Math.max(
+            1,
+            Number(cartItem.quantity) || 1
+        );
+
+        addOnIds.forEach((addOnId) => {
+            const addOn = addOnMap.get(addOnId);
+
+            if (!addOn) return;
+
+            const ingredients = Array.isArray(addOn.ingredients)
+                ? addOn.ingredients
+                : [];
+
+            ingredients.forEach((ingredient) => {
+                const inventoryItemId = getIngredientValue(
+                    ingredient,
+                    [
+                        "inventoryItemId",
+                        "inventory_item_id"
+                    ]
+                );
+
+                const quantityValue = getIngredientValue(
+                    ingredient,
+                    [
+                        "quantity",
+                        "quantityRequired",
+                        "quantity_required",
+                        "requiredQuantity",
+                        "required_quantity"
+                    ]
+                );
+
+                if (
+                    inventoryItemId === null ||
+                    quantityValue === null
+                ) {
+                    return;
+                }
+
+                const quantityPerAddOn = Number(quantityValue);
+
+                if (
+                    !Number.isFinite(quantityPerAddOn) ||
+                    quantityPerAddOn <= 0
+                ) {
+                    return;
+                }
+
+                const ingredientId = String(inventoryItemId);
+
+                const currentReserved =
+                    reservedUsage.get(ingredientId) || 0;
+
+                reservedUsage.set(
+                    ingredientId,
+                    currentReserved +
+                        quantityPerAddOn * cartQuantity
+                );
+            });
+        });
+    });
+
+    return reservedUsage;
+};
+
 const formatQuantity = (value, unit = "") => {
     if (value === null || value === undefined || value === "") {
         return "Unknown";
@@ -89,7 +184,11 @@ const formatQuantity = (value, unit = "") => {
     return unit ? `${formatted} ${unit}` : formatted;
 };
 
-const calculateStockIssues = (extras, itemQuantity) => {
+const calculateStockIssues = (
+    extras,
+    itemQuantity,
+    reservedUsage = new Map()
+) => {
     const ingredientUsage = new Map();
     const addOnIssues = [];
 
@@ -116,10 +215,13 @@ const calculateStockIssues = (extras, itemQuantity) => {
             : [];
 
         ingredients.forEach((ingredient) => {
-            const inventoryItemId = getIngredientValue(ingredient, [
-                "inventoryItemId",
-                "inventory_item_id"
-            ]);
+            const inventoryItemId = getIngredientValue(
+                ingredient,
+                [
+                    "inventoryItemId",
+                    "inventory_item_id"
+                ]
+            );
 
             const name =
                 getIngredientValue(ingredient, [
@@ -135,25 +237,34 @@ const calculateStockIssues = (extras, itemQuantity) => {
                     "measurement_unit"
                 ]) || "";
 
-            const quantityValue = getIngredientValue(ingredient, [
-                "quantity",
-                "quantityRequired",
-                "quantity_required",
-                "requiredQuantity",
-                "required_quantity"
-            ]);
+            const quantityValue = getIngredientValue(
+                ingredient,
+                [
+                    "quantity",
+                    "quantityRequired",
+                    "quantity_required",
+                    "requiredQuantity",
+                    "required_quantity"
+                ]
+            );
 
-            const currentStockValue = getIngredientValue(ingredient, [
-                "currentStock",
-                "current_stock",
-                "availableStock",
-                "available_stock"
-            ]);
+            const currentStockValue = getIngredientValue(
+                ingredient,
+                [
+                    "currentStock",
+                    "current_stock",
+                    "availableStock",
+                    "available_stock"
+                ]
+            );
 
-            const activeValue = getIngredientValue(ingredient, [
-                "isActive",
-                "is_active"
-            ]);
+            const activeValue = getIngredientValue(
+                ingredient,
+                [
+                    "isActive",
+                    "is_active"
+                ]
+            );
 
             const key = getIngredientKey(ingredient);
 
@@ -219,6 +330,22 @@ const calculateStockIssues = (extras, itemQuantity) => {
     const ingredientIssues = Array.from(
         ingredientUsage.values()
     )
+        .map((usage) => {
+            const reservedQuantity =
+                reservedUsage.get(usage.key) || 0;
+
+            const remainingStock = usage.hasStockValue
+                ? Math.max(
+                    0,
+                    usage.currentStock - reservedQuantity
+                )
+                : null;
+
+            return {
+                ...usage,
+                remainingStock
+            };
+        })
         .filter((usage) => {
             return (
                 usage.invalidRecipe ||
@@ -226,7 +353,7 @@ const calculateStockIssues = (extras, itemQuantity) => {
                 !usage.isActive ||
                 usage.activeStatusUnknown ||
                 !usage.hasStockValue ||
-                usage.currentStock + 0.0000001 <
+                usage.remainingStock + 0.0000001 <
                     usage.requiredQuantity
             );
         })
@@ -247,9 +374,7 @@ const calculateStockIssues = (extras, itemQuantity) => {
 
             return {
                 ...usage,
-                currentStock: usage.hasStockValue
-                    ? usage.currentStock
-                    : null,
+                currentStock: usage.remainingStock,
                 reason
             };
         });
@@ -279,6 +404,7 @@ const ExtrasModal = ({
     item = defaultItem,
     editItem = null,
     addOns = [],
+    cartItems = [],
     onClose,
     onAddToOrder
 }) => {
@@ -354,9 +480,16 @@ const ExtrasModal = ({
         ) || selected
     );
 
+    const reservedUsage = getCartReservedUsage(
+        cartItems,
+        sourceAddOns,
+        editItem?.id ?? null
+    );
+
     const selectedStockIssues = calculateStockIssues(
         selectedExtraRecords,
-        quantity
+        quantity,
+        reservedUsage
     );
 
     const unitPrice = Number(item?.price || 0);
@@ -502,7 +635,8 @@ const ExtrasModal = ({
 
         const ownIssues = calculateStockIssues(
             [extra],
-            quantity
+            quantity,
+            reservedUsage
         );
 
         const extrasToCheck = isSelected
@@ -517,7 +651,8 @@ const ExtrasModal = ({
 
         const combinedIssues = calculateStockIssues(
             extrasToCheck,
-            quantity
+            quantity,
+            reservedUsage
         );
 
         const relevantKeys = new Set([
