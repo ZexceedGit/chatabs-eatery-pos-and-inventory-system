@@ -1,3 +1,4 @@
+
 .extras-modal-overlay {
     position: fixed;
     inset: 0;
@@ -191,6 +192,7 @@
 }
 
 .extras-modal .extras-modal-options {
+    position: relative;
     flex: 1;
     min-height: 0;
     padding: 4px 30px 20px;
@@ -212,12 +214,13 @@
 }
 
 .extras-modal .extras-modal-option {
+    position: relative;
+    z-index: 1;
     min-height: 45px;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 12px;
+    flex-direction: column;
+    justify-content: center;
+    padding: 11px 12px;
     background: #ffffff;
     border: 1px solid #e9e9e9;
     border-radius: 9px;
@@ -225,6 +228,11 @@
     transition:
         background 0.15s ease,
         border-color 0.15s ease;
+}
+
+.extras-modal .extras-modal-option:hover,
+.extras-modal .extras-modal-option:focus-within {
+    z-index: 20;
 }
 
 .extras-modal .extras-modal-option:hover {
@@ -237,8 +245,23 @@
     border-color: #ffc107;
 }
 
+.extras-modal .extras-modal-option.unavailable {
+    background: #fcfcfc;
+    border-color: #eddddd;
+    cursor: not-allowed;
+}
+
+.extras-modal .extras-modal-option-main {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
 .extras-modal .extras-modal-option-info {
     min-width: 0;
+    flex: 1;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -256,16 +279,190 @@
     cursor: pointer;
 }
 
-.extras-modal .extras-modal-option-info span {
+.extras-modal .extras-modal-option-info input:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.extras-modal .extras-modal-option-name {
     overflow-wrap: anywhere;
+    color: #444444;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.extras-modal .extras-modal-option-right {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.extras-modal .extras-modal-option-status-wrap {
+    position: relative;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    outline: none;
+}
+
+.extras-modal .extras-modal-option-status {
+    padding: 4px 7px;
+    border-radius: 5px;
+    font-size: 9px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.extras-modal .extras-modal-option-status.available {
+    background: #edf6ed;
+    color: #478347;
+}
+
+.extras-modal .extras-modal-option-status.selected {
+    background: #fff0c5;
+    color: #91701a;
+}
+
+.extras-modal .extras-modal-option-status.unavailable {
+    background: #f9eaea;
+    color: #ad5555;
+    cursor: help;
+}
+
+.extras-modal .extras-modal-option-status.unverified {
+    background: #f1f1ee;
+    color: #777777;
+}
+
+.extras-modal .extras-modal-option-status-wrap:focus-visible {
+    outline: 2px solid #d9a800;
+    outline-offset: 3px;
+    border-radius: 5px;
+}
+
+.extras-modal .extras-modal-option-tooltip {
+    position: absolute;
+    top: calc(100% + 9px);
+    right: 0;
+    z-index: 100;
+    width: 250px;
+    max-width: min(250px, calc(100vw - 60px));
+    padding: 12px 13px;
+    border: 1px solid #454545;
+    border-radius: 8px;
+    background: #292929;
+    color: #ffffff;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+    display: none;
+    flex-direction: column;
+    gap: 9px;
+    white-space: normal;
+    pointer-events: none;
+    animation: extrasTooltipAppear 0.15s ease;
+}
+
+.extras-modal .extras-modal-option-status-wrap:hover .extras-modal-option-tooltip,
+.extras-modal .extras-modal-option-status-wrap:focus .extras-modal-option-tooltip,
+.extras-modal .extras-modal-option-status-wrap:focus-visible .extras-modal-option-tooltip {
+    display: flex;
+}
+
+.extras-modal .extras-modal-option-tooltip > strong {
+    color: #ffc107;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.extras-modal .extras-modal-tooltip-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.extras-modal .extras-modal-tooltip-detail > span:first-child {
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.extras-modal .extras-modal-tooltip-detail > span:last-child {
+    color: #d0d0d0;
+    font-size: 9px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.extras-modal .extras-modal-option-tooltip::before {
+    content: "";
+    position: absolute;
+    top: -5px;
+    right: 13px;
+    width: 9px;
+    height: 9px;
+    background: #292929;
+    border-top: 1px solid #454545;
+    border-left: 1px solid #454545;
+    transform: rotate(45deg);
+}
+
+.extras-modal .extras-modal-option:nth-last-child(-n + 2) .extras-modal-option-tooltip {
+    top: auto;
+    bottom: calc(100% + 9px);
+}
+
+.extras-modal .extras-modal-option:nth-last-child(-n + 2) .extras-modal-option-tooltip::before {
+    top: auto;
+    bottom: -5px;
+    border: none;
+    border-right: 1px solid #454545;
+    border-bottom: 1px solid #454545;
+}
+
+@keyframes extrasTooltipAppear {
+    from {
+        opacity: 0;
+        transform: translateY(-3px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .extras-modal .extras-modal-option-price {
-    flex-shrink: 0;
     color: #666666;
     font-size: 11px;
     font-weight: 500;
     white-space: nowrap;
+}
+
+.extras-modal .extras-modal-stock-message {
+    padding: 10px 11px;
+    border-radius: 7px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.extras-modal .extras-modal-stock-message.checking {
+    background: #f7f7f5;
+    color: #777777;
+}
+
+.extras-modal .extras-modal-stock-message.error {
+    background: #fff4f2;
+    border: 1px solid #f0d8d4;
+    color: #a34f48;
+}
+
+.extras-modal .extras-modal-stock-message.error svg {
+    flex-shrink: 0;
+    margin-top: 1px;
 }
 
 .extras-modal .extras-modal-empty {
@@ -395,9 +592,16 @@
     color: #262218;
 }
 
-.extras-modal .extras-modal-add:hover {
+.extras-modal .extras-modal-add:hover:not(:disabled) {
     border-color: #eab000;
     background: #eeb600;
+}
+
+.extras-modal .extras-modal-add:disabled {
+    border-color: #e6e0cf;
+    background: #e9e5d9;
+    color: #99958a;
+    cursor: not-allowed;
 }
 
 @media (max-width: 700px) {
@@ -471,11 +675,20 @@
         font-size: 11px;
     }
 
+    .extras-modal .extras-modal-option-status {
+        padding: 4px 5px;
+        font-size: 8px;
+    }
+
     .extras-modal .extras-modal-footer {
         padding: 13px 17px 16px;
     }
 
     .extras-modal .extras-modal-total strong {
         font-size: 22px;
+    }
+
+    .extras-modal .extras-modal-option-tooltip {
+        width: 225px;
     }
 }

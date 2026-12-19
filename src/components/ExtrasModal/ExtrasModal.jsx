@@ -1,11 +1,17 @@
+
 import { useEffect, useState } from "react";
 import {
     X,
     Minus,
     Plus,
-    Image as ImageIcon
+    Image as ImageIcon,
+    AlertTriangle
 } from "lucide-react";
 import "./ExtrasModal.css";
+
+const API_BASE_URL =
+    import.meta.env.VITE_API_URL ||
+    `${window.location.protocol}//${window.location.hostname}:3000`;
 
 const formatPrice = (price) =>
     `₱${Number(price || 0).toFixed(2)}`;
@@ -17,6 +23,255 @@ const defaultItem = {
     price: 99,
     image:
         "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85"
+};
+
+const toBoolean = (value) => {
+    if (typeof value === "boolean") return value;
+    if (typeof value === "number") return value === 1;
+
+    if (typeof value === "string") {
+        return !["false", "0", "no", ""].includes(
+            value.trim().toLowerCase()
+        );
+    }
+
+    return null;
+};
+
+const getIngredientValue = (ingredient, keys) => {
+    for (const key of keys) {
+        if (
+            ingredient?.[key] !== undefined &&
+            ingredient?.[key] !== null &&
+            ingredient?.[key] !== ""
+        ) {
+            return ingredient[key];
+        }
+    }
+
+    return null;
+};
+
+const getIngredientKey = (ingredient) => {
+    const inventoryItemId = getIngredientValue(ingredient, [
+        "inventoryItemId",
+        "inventory_item_id"
+    ]);
+
+    if (inventoryItemId !== null) {
+        return String(inventoryItemId);
+    }
+
+    const name = getIngredientValue(ingredient, [
+        "ingredientName",
+        "ingredient_name",
+        "name"
+    ]);
+
+    return `missing-${String(name || "unknown").toLowerCase()}`;
+};
+
+const formatQuantity = (value, unit = "") => {
+    if (value === null || value === undefined || value === "") {
+        return "Unknown";
+    }
+
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) {
+        return "Unknown";
+    }
+
+    const formatted = number.toLocaleString(undefined, {
+        maximumFractionDigits: 3
+    });
+
+    return unit ? `${formatted} ${unit}` : formatted;
+};
+
+const calculateStockIssues = (extras, itemQuantity) => {
+    const ingredientUsage = new Map();
+    const addOnIssues = [];
+
+    extras.forEach((extra) => {
+        const activeValue = toBoolean(
+            extra.isActive ?? extra.is_active
+        );
+
+        if (activeValue === false) {
+            addOnIssues.push({
+                key: `addon-${extra.id}`,
+                name: extra.name || "Selected add-on",
+                currentStock: null,
+                requiredQuantity: null,
+                unit: "",
+                reason: "This add-on is inactive."
+            });
+
+            return;
+        }
+
+        const ingredients = Array.isArray(extra.ingredients)
+            ? extra.ingredients
+            : [];
+
+        ingredients.forEach((ingredient) => {
+            const inventoryItemId = getIngredientValue(ingredient, [
+                "inventoryItemId",
+                "inventory_item_id"
+            ]);
+
+            const name =
+                getIngredientValue(ingredient, [
+                    "ingredientName",
+                    "ingredient_name",
+                    "name"
+                ]) || "Unknown ingredient";
+
+            const unit =
+                getIngredientValue(ingredient, [
+                    "unit",
+                    "measurementUnit",
+                    "measurement_unit"
+                ]) || "";
+
+            const quantityValue = getIngredientValue(ingredient, [
+                "quantity",
+                "quantityRequired",
+                "quantity_required",
+                "requiredQuantity",
+                "required_quantity"
+            ]);
+
+            const currentStockValue = getIngredientValue(ingredient, [
+                "currentStock",
+                "current_stock",
+                "availableStock",
+                "available_stock"
+            ]);
+
+            const activeValue = getIngredientValue(ingredient, [
+                "isActive",
+                "is_active"
+            ]);
+
+            const key = getIngredientKey(ingredient);
+
+            let usage = ingredientUsage.get(key);
+
+            if (!usage) {
+                usage = {
+                    key,
+                    name,
+                    unit,
+                    requiredQuantity: 0,
+                    currentStock: null,
+                    hasStockValue: false,
+                    isActive: true,
+                    activeStatusUnknown: false,
+                    invalidRecipe: false,
+                    missingInventoryId: !inventoryItemId
+                };
+
+                ingredientUsage.set(key, usage);
+            }
+
+            const quantityPerAddOn = Number(quantityValue);
+
+            if (
+                quantityValue === null ||
+                !Number.isFinite(quantityPerAddOn) ||
+                quantityPerAddOn <= 0
+            ) {
+                usage.invalidRecipe = true;
+            } else {
+                usage.requiredQuantity +=
+                    quantityPerAddOn * itemQuantity;
+            }
+
+            if (activeValue === null) {
+                usage.activeStatusUnknown = true;
+            } else if (toBoolean(activeValue) === false) {
+                usage.isActive = false;
+            }
+
+            if (
+                currentStockValue === null ||
+                !Number.isFinite(Number(currentStockValue))
+            ) {
+                usage.hasStockValue = false;
+            } else {
+                const stock = Number(currentStockValue);
+
+                if (!usage.hasStockValue) {
+                    usage.currentStock = stock;
+                    usage.hasStockValue = true;
+                } else {
+                    usage.currentStock = Math.min(
+                        usage.currentStock,
+                        stock
+                    );
+                }
+            }
+        });
+    });
+
+    const ingredientIssues = Array.from(
+        ingredientUsage.values()
+    )
+        .filter((usage) => {
+            return (
+                usage.invalidRecipe ||
+                usage.missingInventoryId ||
+                !usage.isActive ||
+                usage.activeStatusUnknown ||
+                !usage.hasStockValue ||
+                usage.currentStock + 0.0000001 <
+                    usage.requiredQuantity
+            );
+        })
+        .map((usage) => {
+            let reason = "Insufficient stock.";
+
+            if (usage.invalidRecipe) {
+                reason = "The ingredient recipe has an invalid quantity.";
+            } else if (usage.missingInventoryId) {
+                reason = "The inventory ingredient could not be identified.";
+            } else if (!usage.isActive) {
+                reason = "This inventory ingredient is inactive.";
+            } else if (usage.activeStatusUnknown) {
+                reason = "Ingredient availability could not be verified.";
+            } else if (!usage.hasStockValue) {
+                reason = "Current ingredient stock could not be verified.";
+            }
+
+            return {
+                ...usage,
+                currentStock: usage.hasStockValue
+                    ? usage.currentStock
+                    : null,
+                reason
+            };
+        });
+
+    return [...addOnIssues, ...ingredientIssues];
+};
+
+const formatStockIssue = (issue) => {
+    if (
+        issue.currentStock === null ||
+        issue.requiredQuantity === null
+    ) {
+        return `${issue.name}: ${issue.reason}`;
+    }
+
+    return `${issue.name}: ${formatQuantity(
+        issue.currentStock,
+        issue.unit
+    )} available · ${formatQuantity(
+        issue.requiredQuantity,
+        issue.unit
+    )} required`;
 };
 
 const ExtrasModal = ({
@@ -32,6 +287,10 @@ const ExtrasModal = ({
     const [selectedExtras, setSelectedExtras] = useState([]);
     const [imageError, setImageError] = useState(false);
 
+    const [stockAddOns, setStockAddOns] = useState([]);
+    const [stockStatus, setStockStatus] = useState("idle");
+    const [stockError, setStockError] = useState("");
+
     const visible = isOpen ?? internalOpen;
     const isEditing = Boolean(editItem);
 
@@ -39,9 +298,16 @@ const ExtrasModal = ({
         (editItem?.extras || []).map((extra) => String(extra.id))
     );
 
+    const sourceAddOns =
+        stockStatus === "loaded"
+            ? stockAddOns
+            : Array.isArray(addOns)
+                ? addOns
+                : [];
+
     const extraMap = new Map();
 
-    (Array.isArray(addOns) ? addOns : []).forEach((addOn) => {
+    sourceAddOns.forEach((addOn) => {
         if (addOn?.id !== undefined && addOn?.id !== null) {
             extraMap.set(String(addOn.id), {
                 ...addOn,
@@ -52,15 +318,20 @@ const ExtrasModal = ({
     });
 
     (editItem?.extras || []).forEach((extra) => {
-        if (
-            extra?.id !== undefined &&
-            extra?.id !== null &&
-            !extraMap.has(String(extra.id))
-        ) {
-            extraMap.set(String(extra.id), {
+        const extraId = String(extra.id);
+
+        if (!extraMap.has(extraId)) {
+            extraMap.set(extraId, {
                 ...extra,
-                id: String(extra.id),
-                price: Number(extra.price || 0)
+                id: extraId,
+                price: Number(extra.price || 0),
+                isActive:
+                    stockStatus === "loaded"
+                        ? false
+                        : extra.isActive ?? true,
+                ingredients: Array.isArray(extra.ingredients)
+                    ? extra.ingredients
+                    : []
             });
         }
     });
@@ -76,6 +347,17 @@ const ExtrasModal = ({
 
         return isActive || existingExtraIds.has(extraId);
     });
+
+    const selectedExtraRecords = selectedExtras.map((selected) =>
+        availableExtras.find(
+            (extra) => String(extra.id) === String(selected.id)
+        ) || selected
+    );
+
+    const selectedStockIssues = calculateStockIssues(
+        selectedExtraRecords,
+        quantity
+    );
 
     const unitPrice = Number(item?.price || 0);
 
@@ -103,6 +385,73 @@ const ExtrasModal = ({
     useEffect(() => {
         if (!visible) return;
 
+        let isCurrent = true;
+
+        const loadAddOnStock = async () => {
+            setStockStatus("loading");
+            setStockError("");
+            setStockAddOns([]);
+
+            try {
+                const response = await fetch(
+                    `${API_BASE_URL}/api/add-ons/available`,
+                    {
+                        credentials: "include"
+                    }
+                );
+
+                const payload = await response.json().catch(() => ({}));
+
+                if (!response.ok || payload.success === false) {
+                    throw new Error(
+                        payload.message ||
+                        "Unable to verify add-on ingredient stock."
+                    );
+                }
+
+                const freshAddOns = Array.isArray(payload.addOns)
+                    ? payload.addOns
+                    : Array.isArray(payload.data?.addOns)
+                        ? payload.data.addOns
+                        : [];
+
+                if (!isCurrent) return;
+
+                setStockAddOns(
+                    freshAddOns.map((addOn) => ({
+                        ...addOn,
+                        id: String(addOn.id),
+                        price: Number(addOn.price || 0),
+                        isActive: toBoolean(addOn.isActive),
+                        ingredients: Array.isArray(addOn.ingredients)
+                            ? addOn.ingredients
+                            : []
+                    }))
+                );
+
+                setStockStatus("loaded");
+            } catch (error) {
+                if (!isCurrent) return;
+
+                setStockError(
+                    error.message ||
+                    "Unable to verify add-on ingredient stock."
+                );
+
+                setStockStatus("error");
+            }
+        };
+
+        loadAddOnStock();
+
+        return () => {
+            isCurrent = false;
+        };
+    }, [visible]);
+
+    useEffect(() => {
+        if (!visible) return;
+
         setQuantity(
             isEditing
                 ? Math.max(1, Number(editItem?.quantity) || 1)
@@ -110,22 +459,13 @@ const ExtrasModal = ({
         );
 
         if (isEditing) {
-            const initialExtras = (editItem?.extras || []).map((extra) => {
-                const currentExtra = availableExtras.find(
-                    (availableExtra) =>
-                        String(availableExtra.id) === String(extra.id)
-                );
-
-                return {
+            setSelectedExtras(
+                (editItem?.extras || []).map((extra) => ({
                     id: String(extra.id),
-                    name: currentExtra?.name || extra.name,
-                    price: Number(
-                        currentExtra?.price ?? extra.price ?? 0
-                    )
-                };
-            });
-
-            setSelectedExtras(initialExtras);
+                    name: extra.name,
+                    price: Number(extra.price || 0)
+                }))
+            );
         } else {
             setSelectedExtras([]);
         }
@@ -153,6 +493,73 @@ const ExtrasModal = ({
         };
     }, [visible, onClose]);
 
+    const getExtraAvailability = (extra) => {
+        const extraId = String(extra.id);
+
+        const isSelected = selectedExtras.some(
+            (selected) => String(selected.id) === extraId
+        );
+
+        const ownIssues = calculateStockIssues(
+            [extra],
+            quantity
+        );
+
+        const extrasToCheck = isSelected
+            ? selectedExtraRecords
+            : [
+                ...selectedExtraRecords.filter(
+                    (selected) =>
+                        String(selected.id) !== extraId
+                ),
+                extra
+            ];
+
+        const combinedIssues = calculateStockIssues(
+            extrasToCheck,
+            quantity
+        );
+
+        const relevantKeys = new Set([
+            `addon-${extraId}`,
+            ...(Array.isArray(extra.ingredients)
+                ? extra.ingredients.map(getIngredientKey)
+                : [])
+        ]);
+
+        const relevantIssues = combinedIssues.filter((issue) =>
+            relevantKeys.has(issue.key)
+        );
+
+        const displayedIssues =
+            ownIssues.length > 0
+                ? ownIssues
+                : relevantIssues;
+
+        let statusLabel = "Available";
+
+        if (stockStatus === "loading" || stockStatus === "idle") {
+            statusLabel = "Checking";
+        } else if (stockStatus === "error") {
+            statusLabel = "Unverified";
+        } else if (displayedIssues.length > 0) {
+            statusLabel = isSelected
+                ? "Insufficient stock"
+                : "Unavailable";
+        } else if (isSelected) {
+            statusLabel = "Selected";
+        }
+
+        return {
+            isSelected,
+            displayedIssues,
+            statusLabel,
+            unavailable:
+                stockStatus === "loaded" &&
+                displayedIssues.length > 0
+        };
+    };
+
     if (!visible || !item) return null;
 
     const handleClose = () => {
@@ -164,31 +571,48 @@ const ExtrasModal = ({
     };
 
     const toggleExtra = (extra) => {
-        setSelectedExtras((current) => {
-            const extraId = String(extra.id);
+        const extraId = String(extra.id);
 
-            const exists = current.some(
-                (selected) => String(selected.id) === extraId
+        const exists = selectedExtras.some(
+            (selected) => String(selected.id) === extraId
+        );
+
+        if (exists) {
+            setSelectedExtras((current) =>
+                current.filter(
+                    (selected) => String(selected.id) !== extraId
+                )
             );
 
-            if (exists) {
-                return current.filter(
-                    (selected) => String(selected.id) !== extraId
-                );
-            }
+            return;
+        }
 
-            return [
-                ...current,
-                {
-                    id: extraId,
-                    name: extra.name,
-                    price: Number(extra.price || 0)
-                }
-            ];
-        });
+        if (stockStatus !== "loaded") return;
+
+        const availability = getExtraAvailability(extra);
+
+        if (availability.unavailable) return;
+
+        setSelectedExtras((current) => [
+            ...current,
+            {
+                id: extraId,
+                name: extra.name,
+                price: Number(extra.price || 0)
+            }
+        ]);
     };
 
+    const canAddToOrder =
+        selectedStockIssues.length === 0 &&
+        (
+            stockStatus === "loaded" ||
+            selectedExtras.length === 0
+        );
+
     const handleAddToOrder = () => {
+        if (!canAddToOrder) return;
+
         const customizedItem = {
             ...item,
             quantity,
@@ -284,47 +708,141 @@ const ExtrasModal = ({
                     </header>
 
                     <div className="extras-modal-options">
+                        {stockStatus === "loading" && (
+                            <div className="extras-modal-stock-message checking">
+                                Checking add-on ingredient stock...
+                            </div>
+                        )}
+
+                        {stockStatus === "error" && (
+                            <div
+                                className="extras-modal-stock-message error"
+                                role="alert"
+                            >
+                                <AlertTriangle size={15} />
+                                <span>{stockError}</span>
+                            </div>
+                        )}
+
                         {availableExtras.length > 0 ? (
                             availableExtras.map((extra) => {
                                 const extraId = String(extra.id);
 
-                                const isSelected = selectedExtras.some(
-                                    (selected) =>
-                                        String(selected.id) === extraId
-                                );
+                                const availability =
+                                    getExtraAvailability(extra);
+
+                                const isDisabled =
+                                    !availability.isSelected &&
+                                    (
+                                        stockStatus !== "loaded" ||
+                                        availability.unavailable
+                                    );
+
+                                const tooltipId =
+                                    `extras-modal-tooltip-${extraId}`;
 
                                 return (
                                     <label
                                         className={`extras-modal-option ${
-                                            isSelected ? "selected" : ""
+                                            availability.isSelected
+                                                ? "selected"
+                                                : ""
+                                        } ${
+                                            availability.unavailable
+                                                ? "unavailable"
+                                                : ""
                                         }`}
                                         key={extraId}
                                     >
-                                        <div className="extras-modal-option-info">
-                                            <input
-                                                type="checkbox"
-                                                checked={isSelected}
-                                                onChange={() =>
-                                                    toggleExtra(extra)
-                                                }
-                                            />
+                                        <div className="extras-modal-option-main">
+                                            <div className="extras-modal-option-info">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={availability.isSelected}
+                                                    disabled={isDisabled}
+                                                    onChange={() =>
+                                                        toggleExtra(extra)
+                                                    }
+                                                />
 
-                                            <span>{extra.name}</span>
+                                                <span className="extras-modal-option-name">
+                                                    {extra.name}
+                                                </span>
+                                            </div>
+
+                                            <div className="extras-modal-option-right">
+                                                <span
+                                                    className="extras-modal-option-status-wrap"
+                                                    tabIndex={
+                                                        availability.unavailable
+                                                            ? 0
+                                                            : undefined
+                                                    }
+                                                    aria-describedby={
+                                                        availability.unavailable
+                                                            ? tooltipId
+                                                            : undefined
+                                                    }
+                                                >
+                                                    <span
+                                                        className={`extras-modal-option-status ${
+                                                            availability.unavailable
+                                                                ? "unavailable"
+                                                                : availability.isSelected
+                                                                    ? "selected"
+                                                                    : stockStatus === "error"
+                                                                        ? "unverified"
+                                                                        : "available"
+                                                        }`}
+                                                    >
+                                                        {availability.statusLabel}
+                                                    </span>
+
+                                                    {availability.unavailable && (
+                                                        <span
+                                                            className="extras-modal-option-tooltip"
+                                                            id={tooltipId}
+                                                            role="tooltip"
+                                                        >
+                                                            <strong>
+                                                                Why unavailable?
+                                                            </strong>
+
+                                                            {availability.displayedIssues.map(
+                                                                (issue) => (
+                                                                    <span
+                                                                        className="extras-modal-tooltip-detail"
+                                                                        key={issue.key}
+                                                                    >
+                                                                        <span>
+                                                                            {issue.name}
+                                                                        </span>
+
+                                                                        <span>
+                                                                            {formatStockIssue(issue)}
+                                                                        </span>
+                                                                    </span>
+                                                                )
+                                                            )}
+                                                        </span>
+                                                    )}
+                                                </span>
+
+                                                <span className="extras-modal-option-price">
+                                                    {Number(extra.price) > 0
+                                                        ? `+ ${formatPrice(extra.price)}`
+                                                        : "Free"}
+                                                </span>
+                                            </div>
                                         </div>
-
-                                        <span className="extras-modal-option-price">
-                                            {Number(extra.price) > 0
-                                                ? `+ ${formatPrice(extra.price)}`
-                                                : "Free"}
-                                        </span>
                                     </label>
                                 );
                             })
-                        ) : (
+                        ) : stockStatus === "loaded" ? (
                             <div className="extras-modal-empty">
                                 No add-ons available.
                             </div>
-                        )}
+                        ) : null}
                     </div>
 
                     <footer className="extras-modal-footer">
@@ -381,6 +899,7 @@ const ExtrasModal = ({
                                 type="button"
                                 className="extras-modal-add"
                                 onClick={handleAddToOrder}
+                                disabled={!canAddToOrder}
                             >
                                 {isEditing ? "Save Changes" : "Add to Order"}
                                 <Plus size={16} />
