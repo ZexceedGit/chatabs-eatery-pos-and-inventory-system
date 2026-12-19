@@ -16,6 +16,7 @@ import galleryRouter from "./routes/gallery.routes";
 import tablesRouter from "./routes/tables.routes";
 import ordersRouter from "./routes/orders.routes";
 import paymentsRouter from "./routes/payments.routes";
+import orderHistoryRouter from "./routes/order-history.routes";
 
 interface DatabaseHealthRow {
     database_name: string;
@@ -126,6 +127,7 @@ app.use("/api/gallery", galleryRouter);
 app.use("/api/tables", tablesRouter);
 app.use("/api/orders", ordersRouter);
 app.use("/api/payments", paymentsRouter);
+app.use("/api/order-history", orderHistoryRouter);
 
 app.use((_request, response) => {
     response.status(404).json({
