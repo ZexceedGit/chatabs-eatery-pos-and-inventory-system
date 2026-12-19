@@ -14,8 +14,6 @@ import {
     RefreshCw,
     Utensils,
     ListOrdered,
-    ToggleLeft,
-    ToggleRight,
     Trash2,
 } from "lucide-react";
 
@@ -95,6 +93,8 @@ const AddOns = () => {
     const [isDeleting, setIsDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState("");
 
+    const [togglingAddOnIds, setTogglingAddOnIds] = useState(() => new Set());
+
     const loadData = useCallback(async (manual = false, signal) => {
         if (manual) setIsRefreshing(true);
         else setIsLoading(true);
@@ -149,7 +149,6 @@ const AddOns = () => {
 
         return () => controller.abort();
     }, [loadData]);
-
 
     const filteredAddOns = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -289,6 +288,14 @@ const AddOns = () => {
     };
 
     const toggleAvailability = async (addOn) => {
+        if (togglingAddOnIds.has(addOn.id)) return;
+
+        setTogglingAddOnIds((current) => {
+            const next = new Set(current);
+            next.add(addOn.id);
+            return next;
+        });
+
         setPageError("");
         setNotice("");
 
@@ -320,7 +327,15 @@ const AddOns = () => {
                     : `${updatedAddOn.name} was deactivated.`
             );
         } catch (error) {
-            setPageError(error.message || "Unable to update add-on availability.");
+            setPageError(
+                error.message || "Unable to update add-on availability."
+            );
+        } finally {
+            setTogglingAddOnIds((current) => {
+                const next = new Set(current);
+                next.delete(addOn.id);
+                return next;
+            });
         }
     };
 
@@ -619,98 +634,109 @@ const AddOns = () => {
                                         </td>
                                     </tr>
                                 ) : filteredAddOns.length > 0 ? (
-                                    filteredAddOns.map((addOn) => (
-                                        <tr key={addOn.id}>
-                                            <td>
-                                                <div className="addons-name-cell">
-                                                    <div className="addons-item-icon">
-                                                        <Tag size={18} />
+                                    filteredAddOns.map((addOn) => {
+                                        const isToggling = togglingAddOnIds.has(addOn.id);
+
+                                        return (
+                                            <tr key={addOn.id}>
+                                                <td>
+                                                    <div className="addons-name-cell">
+                                                        <div className="addons-item-icon">
+                                                            <Tag size={18} />
+                                                        </div>
+                                                        <div>
+                                                            <strong>{addOn.name}</strong>
+                                                        </div>
                                                     </div>
-                                                    <div>
-                                                        <strong>{addOn.name}</strong>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <strong className="addons-price">
-                                                    ₱{addOn.price.toFixed(2)}
-                                                </strong>
-                                            </td>
-                                            <td>
-                                                <button
-                                                    type="button"
-                                                    className="addons-recipe-link"
-                                                    onClick={() => openRecipeModal(addOn)}
-                                                >
-                                                    <Package size={14} />
-                                                    {addOn.ingredients.length > 0
-                                                        ? `${addOn.ingredients.length} ingredient${addOn.ingredients.length === 1 ? "" : "s"}`
-                                                        : "No recipe"}
-                                                </button>
-                                            </td>
-                                            <td>
-                                                <span className="addons-sort-order">
-                                                    {addOn.sortOrder}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span
-                                                    className={`addons-status ${addOn.isActive ? "is-active" : "is-inactive"}`}
-                                                >
-                                                    <i />
-                                                    {addOn.isActive ? "Active" : "Inactive"}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <div className="addons-row-actions">
+                                                </td>
+                                                <td>
+                                                    <strong className="addons-price">
+                                                        ₱{addOn.price.toFixed(2)}
+                                                    </strong>
+                                                </td>
+                                                <td>
                                                     <button
                                                         type="button"
-                                                        className="addons-action-button"
-                                                        onClick={() => openEditModal(addOn)}
-                                                        aria-label={`Edit ${addOn.name}`}
-                                                        title={`Edit ${addOn.name}`}
-                                                    >
-                                                        <Pencil size={14} />
-                                                        <span>Edit</span>
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        className="addons-action-button"
+                                                        className="addons-recipe-link"
                                                         onClick={() => openRecipeModal(addOn)}
-                                                        aria-label={`Manage ingredients for ${addOn.name}`}
-                                                        title={`Manage ingredients for ${addOn.name}`}
                                                     >
-                                                        <Utensils size={14} />
-                                                        <span>Recipe</span>
+                                                        <Package size={14} />
+                                                        {addOn.ingredients.length > 0
+                                                            ? `${addOn.ingredients.length} ingredient${addOn.ingredients.length === 1 ? "" : "s"}`
+                                                            : "No recipe"}
                                                     </button>
+                                                </td>
+                                                <td>
+                                                    <span className="addons-sort-order">
+                                                        {addOn.sortOrder}
+                                                    </span>
+                                                </td>
+                                                <td>
                                                     <button
                                                         type="button"
-                                                        className="addons-action-button is-delete"
-                                                        onClick={() => openDeleteModal(addOn)}
-                                                        aria-label={`Delete ${addOn.name}`}
-                                                        title={`Delete ${addOn.name}`}
-                                                    >
-                                                        <Trash2 size={14} />
-                                                        <span>Delete</span>
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        className={`addons-action-button ${addOn.isActive ? "is-disable" : "is-enable"}`}
+                                                        className={`addons-status ${addOn.isActive ? "is-active" : "is-inactive"}`}
                                                         onClick={() => toggleAvailability(addOn)}
-                                                        aria-label={addOn.isActive ? `Deactivate ${addOn.name}` : `Activate ${addOn.name}`}
-                                                        title={addOn.isActive ? `Deactivate ${addOn.name}` : `Activate ${addOn.name}`}
+                                                        disabled={isToggling}
+                                                        aria-pressed={addOn.isActive}
+                                                        aria-label={
+                                                            addOn.isActive
+                                                                ? `Deactivate ${addOn.name}`
+                                                                : `Activate ${addOn.name}`
+                                                        }
+                                                        title={
+                                                            addOn.isActive
+                                                                ? "Click to deactivate"
+                                                                : "Click to activate"
+                                                        }
                                                     >
-                                                        {addOn.isActive ? (
-                                                            <ToggleRight size={15} />
+                                                        {isToggling ? (
+                                                            <RefreshCw
+                                                                size={12}
+                                                                className="is-spinning"
+                                                            />
                                                         ) : (
-                                                            <ToggleLeft size={15} />
+                                                            <i aria-hidden="true" />
                                                         )}
-                                                        <span>{addOn.isActive ? "Deactivate" : "Activate"}</span>
+                                                        {addOn.isActive ? "Active" : "Inactive"}
                                                     </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))
+                                                </td>
+                                                <td>
+                                                    <div className="addons-row-actions">
+                                                        <button
+                                                            type="button"
+                                                            className="addons-action-button"
+                                                            onClick={() => openEditModal(addOn)}
+                                                            aria-label={`Edit ${addOn.name}`}
+                                                            title={`Edit ${addOn.name}`}
+                                                        >
+                                                            <Pencil size={14} />
+                                                            <span>Edit</span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="addons-action-button"
+                                                            onClick={() => openRecipeModal(addOn)}
+                                                            aria-label={`Manage ingredients for ${addOn.name}`}
+                                                            title={`Manage ingredients for ${addOn.name}`}
+                                                        >
+                                                            <Utensils size={14} />
+                                                            <span>Recipe</span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="addons-action-button is-delete"
+                                                            onClick={() => openDeleteModal(addOn)}
+                                                            aria-label={`Delete ${addOn.name}`}
+                                                            title={`Delete ${addOn.name}`}
+                                                        >
+                                                            <Trash2 size={14} />
+                                                            <span>Delete</span>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
                                 ) : (
                                     <tr>
                                         <td colSpan={6}>
