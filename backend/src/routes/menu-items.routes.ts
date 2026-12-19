@@ -1,4 +1,3 @@
-
 import {
   Router,
   type Request,
@@ -44,6 +43,18 @@ interface MenuItemRow {
   isAvailable: boolean | number;
   createdAt: Date | string;
   updatedAt: Date | string;
+}
+
+interface PublicMenuItemRow {
+  id: string;
+  sku: string | null;
+  name: string;
+  categoryId: string;
+  categoryName: string;
+  description: string | null;
+  price: string | number;
+  imagePath: string | null;
+  isAvailable: boolean | number;
 }
 
 interface MenuItemExtraRow {
@@ -695,6 +706,26 @@ const getMenuItem = async (
   };
 };
 
+const getPublicMenuItems = async (): Promise<PublicMenuItemRow[]> => {
+  return databaseQuery<PublicMenuItemRow[]>(
+    `SELECT
+      CAST(mi.id AS CHAR) AS id,
+      mi.sku,
+      mi.name,
+      CAST(mi.category_id AS CHAR) AS categoryId,
+      c.name AS categoryName,
+      mi.description,
+      mi.price,
+      mi.image_path AS imagePath,
+      CAST(mi.is_available AS UNSIGNED) AS isAvailable
+    FROM menu_items mi
+    INNER JOIN categories c ON c.id = mi.category_id
+    WHERE mi.is_active = TRUE
+      AND c.category_type = 'menu'
+    ORDER BY c.name ASC, mi.name ASC, mi.id ASC`
+  );
+};
+
 const getAllMenuItems = async (): Promise<
   (MenuItemRow & {
     recipe: RecipeRow[];
@@ -817,6 +848,18 @@ const formatMenuItem = (
   })),
 });
 
+const formatPublicMenuItem = (item: PublicMenuItemRow) => ({
+  id: item.id,
+  sku: item.sku,
+  name: item.name,
+  categoryId: item.categoryId,
+  categoryName: item.categoryName,
+  description: item.description,
+  price: Number(item.price),
+  imagePath: item.imagePath,
+  isAvailable: Boolean(item.isAvailable),
+});
+
 const isDuplicateEntry = (error: unknown): boolean => {
   return (
     isRecord(error) &&
@@ -860,9 +903,16 @@ const sendDatabaseError = (
 
 router.get("/", async (request, response) => {
   try {
-    const user = await requireAuthenticated(request, response);
+    const user = await getSessionUser(request);
 
     if (!user) {
+      const items = await getPublicMenuItems();
+
+      response.status(200).json({
+        success: true,
+        items: items.map(formatPublicMenuItem),
+      });
+
       return;
     }
 

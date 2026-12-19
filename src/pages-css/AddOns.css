@@ -111,8 +111,6 @@
     color: #34734a;
 }
 
-/* Main section */
-
 .addons-main-section {
     min-width: 0;
 }
@@ -226,7 +224,8 @@
     cursor: not-allowed;
 }
 
-.addons-refresh-button .is-spinning {
+.addons-refresh-button .is-spinning,
+.addons-status .is-spinning {
     animation: addonsSpin 0.9s linear infinite;
 }
 
@@ -235,8 +234,6 @@
         transform: rotate(360deg);
     }
 }
-
-/* Table */
 
 .addons-table-wrapper {
     width: 100%;
@@ -355,43 +352,77 @@
 }
 
 .addons-status {
-    min-height: 25px;
+    min-height: 27px;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 7px;
-    padding: 4px 9px;
+    padding: 5px 11px;
     border: 1px solid transparent;
-    border-radius: 5px;
+    border-radius: 6px;
+    font-family: inherit;
     font-size: 9px;
-    font-weight: 700;
+    font-weight: 750;
+    letter-spacing: 0.1px;
     white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background 0.18s ease,
+        border-color 0.18s ease,
+        transform 0.15s ease;
 }
 
 .addons-status > i {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
     flex-shrink: 0;
     border-radius: 50%;
 }
 
 .addons-status.is-active {
-    background: #e5f3e9;
-    border-color: #b5d9bf;
-    color: #236d3c;
+    background: rgb(71, 164, 71);
+    border-color: rgb(71, 164, 71);
+    color: #fff;
 }
 
 .addons-status.is-active > i {
-    background: #27814a;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2);
+}
+
+.addons-status.is-active:hover:not(:disabled) {
+    background: rgb(59, 145, 59);
+    border-color: rgb(59, 145, 59);
 }
 
 .addons-status.is-inactive {
-    background: #f3f3f3;
-    border-color: #dcd9d0;
-    color: #6b675d;
+    background: #f0efec;
+    border-color: #d9d7d0;
+    color: #625f56;
 }
 
 .addons-status.is-inactive > i {
-    background: #8b877d;
+    background: #898579;
+    box-shadow: 0 0 0 3px rgba(137, 133, 121, 0.13);
+}
+
+.addons-status.is-inactive:hover:not(:disabled) {
+    background: #e5e3dd;
+    border-color: #ccc9c0;
+}
+
+.addons-status:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.addons-status:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.addons-status:focus-visible {
+    outline: 2px solid rgb(71, 164, 71);
+    outline-offset: 3px;
 }
 
 .addons-row-actions {
@@ -426,16 +457,15 @@
     color: #705500;
 }
 
-.addons-action-button.is-disable,
-.addons-action-button.is-enable {
-    color: #5f5b52;
+.addons-action-button.is-delete {
+    color: #98483c;
+    border-color: #ead8d4;
 }
 
-.addons-action-button.is-disable:hover,
-.addons-action-button.is-enable:hover {
-    background: var(--addons-accent-soft);
-    border-color: #f0cf67;
-    color: #705500;
+.addons-action-button.is-delete:hover {
+    background: #fff1ed;
+    border-color: #e5bdb4;
+    color: #87372c;
 }
 
 .addons-table-state {
@@ -473,8 +503,6 @@
 .addons-table-state--empty .addons-primary-button {
     margin-top: 7px;
 }
-
-/* Modals */
 
 .addons-modal-overlay {
     position: fixed;
@@ -625,7 +653,6 @@
     line-height: 1.5;
 }
 
-
 .addons-form-error {
     padding: 10px 12px;
     background: #fff1ed;
@@ -685,12 +712,6 @@
     opacity: 0.55;
     cursor: not-allowed;
 }
-
-/* Ingredient recipe */
-
-
-
-
 
 .addons-recipe-section-heading {
     display: flex;
@@ -866,8 +887,6 @@
     cursor: not-allowed;
 }
 
-/* Responsive */
-
 @media (max-width: 650px) {
     .addons-layout {
         flex-direction: column;
@@ -971,24 +990,11 @@
     }
 }
 
-
 .addons-page button:focus-visible,
 .addons-page input:focus-visible,
 .addons-page select:focus-visible {
     outline: 2px solid #ffc107;
     outline-offset: 2px;
-}
-
-
-.addons-action-button.is-delete {
-    color: #98483c;
-    border-color: #ead8d4;
-}
-
-.addons-action-button.is-delete:hover {
-    background: #fff1ed;
-    border-color: #e5bdb4;
-    color: #87372c;
 }
 
 .addons-delete-description {

@@ -3,94 +3,31 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import InventoryBar from "../../components/InventoryBar/InventoryBar";
 import "../../pages-css/Dashboard.css";
 import {
-    Bell,
-    Users,
-    Package,
-    CircleDollarSign,
-    ShoppingBag,
-    TrendingUp,
-    TrendingDown,
+    AlertTriangle,
+    ArrowRight,
     ArrowUpRight,
-    ClipboardList,
+    Boxes,
     CheckCircle2,
+    Package,
     RefreshCw,
-    AlertTriangle
+    Utensils
 } from "lucide-react";
 
 const API_BASE_URL =
     import.meta.env.VITE_API_URL ||
     `${window.location.protocol}//${window.location.hostname}:3000`;
 
-const inventoryStats = [
-    {
-        label: "Total Customers",
-        value: "128",
-        growth: "8.2%",
-        direction: "up",
-        description: "customers vs last month",
-        icon: Users,
-        highlight: true
-    },
-    {
-        label: "Total Products",
-        value: "48",
-        growth: "2.1%",
-        direction: "up",
-        description: "products vs last month",
-        icon: Package
-    },
-    {
-        label: "Total Sales",
-        value: "₱34,850",
-        growth: "12.4%",
-        direction: "up",
-        description: "sales vs last month",
-        icon: CircleDollarSign
-    },
-    {
-        label: "Total Orders",
-        value: "186",
-        growth: "2.3%",
-        direction: "down",
-        description: "orders vs last month",
-        icon: ShoppingBag
-    }
-];
-
-const dailyStats = [
-    {
-        label: "Orders Today",
-        value: "98",
-        unit: "orders",
-        description: "3 are running late in the kitchen.",
-        icon: ClipboardList
-    },
-    {
-        label: "Customers Today",
-        value: "112",
-        unit: "customers",
-        description: "68 dine-in customers served today.",
-        icon: Users
-    }
-];
+const DASHBOARD_HERO_IMAGE =
+    "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1400&q=85";
 
 const getResponseList = (payload, key) => {
-    const result =
-        payload?.[key] ??
-        payload?.data?.[key] ??
-        [];
-
+    const result = payload?.[key] ?? payload?.data?.[key] ?? [];
     return Array.isArray(result) ? result : [];
 };
 
 const toBoolean = (value, fallback = true) => {
-    if (value === undefined || value === null) {
-        return fallback;
-    }
-
-    if (typeof value === "boolean") {
-        return value;
-    }
+    if (value === undefined || value === null) return fallback;
+    if (typeof value === "boolean") return value;
 
     return !["0", "false", "no", "off", ""].includes(
         String(value).toLowerCase()
@@ -117,9 +54,7 @@ const normalizeInventoryItem = (item) => ({
 });
 
 const normalizeMenuItem = (item) => {
-    const isActive = toBoolean(
-        item.isActive ?? item.is_active
-    );
+    const isActive = toBoolean(item.isActive ?? item.is_active);
 
     const isAvailable = toBoolean(
         item.isAvailable ??
@@ -147,7 +82,6 @@ const normalizeMenuItem = (item) => {
 const getItemStatus = (item) => {
     if (item.quantity <= 0) return "Out of Stock";
     if (item.quantity <= item.lowStockAt) return "Low Stock";
-
     return "In Stock";
 };
 
@@ -159,10 +93,23 @@ const formatQuantity = (value) =>
         maximumFractionDigits: 3
     });
 
+const getGreeting = () => {
+    const hour = Number(
+        new Intl.DateTimeFormat("en-US", {
+            hour: "numeric",
+            hourCycle: "h23",
+            timeZone: "Asia/Manila"
+        }).format(new Date())
+    );
+
+    if (hour < 12) return "Good morning";
+    if (hour < 18) return "Good afternoon";
+    return "Good evening";
+};
+
 const Dashboard = () => {
     const [inventoryItems, setInventoryItems] = useState([]);
     const [menuItems, setMenuItems] = useState([]);
-
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
 
@@ -187,68 +134,58 @@ const Dashboard = () => {
         });
 
         const fetchResource = async (endpoint, fallbackMessage) => {
-            const response = await fetch(
-                `${API_BASE_URL}${endpoint}`,
-                {
-                    credentials: "include"
-                }
-            );
+            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+                credentials: "include"
+            });
 
             const payload = await response.json().catch(() => ({}));
 
             if (!response.ok || payload.success === false) {
-                throw new Error(
-                    payload.message || fallbackMessage
-                );
+                throw new Error(payload.message || fallbackMessage);
             }
 
             return payload;
         };
 
-        const [inventoryResult, menuResult] =
-            await Promise.allSettled([
-                fetchResource(
-                    "/api/inventory-items",
-                    "Unable to load inventory items."
-                ),
-                fetchResource(
-                    "/api/menu-items",
-                    "Unable to load menu items."
-                )
-            ]);
+        const [inventoryResult, menuResult] = await Promise.allSettled([
+            fetchResource(
+                "/api/inventory-items",
+                "Unable to load inventory items."
+            ),
+            fetchResource(
+                "/api/menu-items",
+                "Unable to load menu items."
+            )
+        ]);
+
+        const errors = {
+            inventory: "",
+            menu: ""
+        };
 
         if (inventoryResult.status === "fulfilled") {
             setInventoryItems(
-                getResponseList(
-                    inventoryResult.value,
-                    "items"
-                ).map(normalizeInventoryItem)
+                getResponseList(inventoryResult.value, "items")
+                    .map(normalizeInventoryItem)
             );
         } else {
-            setResourceErrors((current) => ({
-                ...current,
-                inventory:
-                    inventoryResult.reason?.message ||
-                    "Unable to load inventory."
-            }));
+            errors.inventory =
+                inventoryResult.reason?.message ||
+                "Unable to load inventory.";
         }
 
         if (menuResult.status === "fulfilled") {
             setMenuItems(
-                getResponseList(
-                    menuResult.value,
-                    "items"
-                ).map(normalizeMenuItem)
+                getResponseList(menuResult.value, "items")
+                    .map(normalizeMenuItem)
             );
         } else {
-            setResourceErrors((current) => ({
-                ...current,
-                menu:
-                    menuResult.reason?.message ||
-                    "Unable to load menu items."
-            }));
+            errors.menu =
+                menuResult.reason?.message ||
+                "Unable to load menu items.";
         }
 
+        setResourceErrors(errors);
         setLoading(false);
         setRefreshing(false);
     }, []);
@@ -257,12 +194,34 @@ const Dashboard = () => {
         loadDashboard();
     }, [loadDashboard]);
 
+    const activeInventoryItems = useMemo(
+        () => inventoryItems.filter((item) => item.isActive),
+        [inventoryItems]
+    );
+
+    const stockCounts = useMemo(() => {
+        return activeInventoryItems.reduce(
+            (counts, item) => {
+                const status = getItemStatus(item);
+
+                if (status === "In Stock") counts.inStock += 1;
+                if (status === "Low Stock") counts.lowStock += 1;
+                if (status === "Out of Stock") counts.outOfStock += 1;
+
+                return counts;
+            },
+            {
+                inStock: 0,
+                lowStock: 0,
+                outOfStock: 0
+            }
+        );
+    }, [activeInventoryItems]);
+
     const lowStockItems = useMemo(() => {
-        return inventoryItems
+        return activeInventoryItems
             .filter((item) =>
-                ["Low Stock", "Out of Stock"].includes(
-                    getItemStatus(item)
-                )
+                ["Low Stock", "Out of Stock"].includes(getItemStatus(item))
             )
             .sort((first, second) => {
                 const firstOut = first.quantity <= 0 ? 0 : 1;
@@ -274,17 +233,28 @@ const Dashboard = () => {
 
                 return first.quantity - second.quantity;
             });
-    }, [inventoryItems]);
+    }, [activeInventoryItems]);
 
     const availableCount = menuItems.filter(
         (item) => item.available
     ).length;
 
-    const unavailableCount =
-        menuItems.length - availableCount;
+    const unavailableCount = menuItems.length - availableCount;
 
-    const displayedLowStock = lowStockItems.slice(0, 4);
-    const displayedMenuItems = menuItems.slice(0, 4);
+    const availabilityPercent = menuItems.length > 0
+        ? Math.round((availableCount / menuItems.length) * 100)
+        : 0;
+
+    const displayedLowStock = lowStockItems.slice(0, 5);
+
+    const displayedMenuItems = useMemo(
+        () => [...menuItems]
+            .sort((first, second) =>
+                Number(first.available) - Number(second.available)
+            )
+            .slice(0, 5),
+        [menuItems]
+    );
 
     const dateToday = new Intl.DateTimeFormat("en-PH", {
         weekday: "long",
@@ -300,11 +270,7 @@ const Dashboard = () => {
         const nextAvailability = !item.available;
 
         setMenuError("");
-
-        setBusyMenuIds((current) => [
-            ...current,
-            item.id
-        ]);
+        setBusyMenuIds((current) => [...current, item.id]);
 
         try {
             const response = await fetch(
@@ -331,7 +297,10 @@ const Dashboard = () => {
             }
 
             const updatedItem = payload.item
-                ? normalizeMenuItem(payload.item)
+                ? normalizeMenuItem({
+                    ...item,
+                    ...payload.item
+                })
                 : {
                     ...item,
                     available: nextAvailability
@@ -361,196 +330,268 @@ const Dashboard = () => {
             <InventoryBar />
 
             <main className="inventory-page inventory-dashboard-page">
-                <header className="inventory-page-header">
-                    <div>
-                        <span className="inventory-page-eyebrow">
-                            INVENTORY MANAGEMENT
-                        </span>
+                <div className="dashboard-container">
 
-                        <h1>Hello, Mr. Richard 👋</h1>
-
-                        <p>
-                            Here's what's happening with your inventory today.
-                        </p>
-                    </div>
-
-                    <div className="inventory-header-actions">
-                        <div className="inventory-header-date">
-                            {dateToday}
+                    <header className="dashboard-topbar">
+                        <div className="dashboard-heading">
+                            <div className="dashboard-breadcrumb">
+                                Inventory Management
+                                <span>/</span>
+                                Overview
+                            </div>
+                            <h1>Dashboard</h1>
                         </div>
 
-                        <button
-                            type="button"
-                            className="inventory-refresh-button"
-                            onClick={() => loadDashboard(true)}
-                            disabled={refreshing || loading}
-                        >
-                            <RefreshCw
-                                size={15}
-                                className={
-                                    refreshing
-                                        ? "inventory-refreshing"
-                                        : ""
-                                }
-                            />
-                            Refresh
-                        </button>
+                        <div className="dashboard-topbar-actions">
+                            <span className="dashboard-date">
+                                {dateToday}
+                            </span>
 
-                        <button
-                            type="button"
-                            className="inventory-notification-button"
-                            aria-label="Notifications"
-                            onClick={() =>
-                                document
-                                    .getElementById("inventory-low-stock")
-                                    ?.scrollIntoView({
-                                        behavior: "smooth",
-                                        block: "center"
-                                    })
-                            }
-                        >
-                            <Bell size={17} />
+                            <button
+                                type="button"
+                                className="dashboard-refresh"
+                                onClick={() => loadDashboard(true)}
+                                disabled={loading || refreshing}
+                            >
+                                <RefreshCw
+                                    size={15}
+                                    className={refreshing ? "dashboard-spinning" : ""}
+                                />
+                                Refresh
+                            </button>
+                        </div>
+                    </header>
 
-                            {lowStockItems.length > 0 && (
-                                <span />
-                            )}
-                        </button>
-                    </div>
-                </header>
+                    <section className="dashboard-hero">
+                        <div className="dashboard-hero-content">
+                            <span className="dashboard-hero-eyebrow">
+                                CHATABS · OWNER OVERVIEW
+                            </span>
 
-                <div className="inventory-dashboard-grid">
-                    <section className="inventory-stats-grid">
-                        {inventoryStats.map((stat) => {
-                            const Icon = stat.icon;
+                            <h2>
+                                {getGreeting()},
+                                <br />
+                                Mr. Richard.
+                            </h2>
 
-                            const GrowthIcon =
-                                stat.direction === "up"
-                                    ? TrendingUp
-                                    : TrendingDown;
+                            <p>
+                                Everything at a glance. Keep your inventory
+                                organized and your menu ready for service.
+                            </p>
 
-                            return (
-                                <article
-                                    className={`inventory-stat-card ${
-                                        stat.highlight
-                                            ? "inventory-stat-highlight"
-                                            : ""
-                                    }`}
-                                    key={stat.label}
+                            <div className="dashboard-hero-actions">
+                                <a href="/inventory/items">
+                                    View Inventory
+                                    <ArrowRight size={15} />
+                                </a>
+
+                                <a
+                                    href="/inventory/categories"
+                                    className="dashboard-hero-secondary"
                                 >
-                                    <div className="inventory-stat-top">
-                                        <div className="inventory-stat-icon">
-                                            <Icon
-                                                size={21}
-                                                strokeWidth={1.9}
-                                            />
-                                        </div>
+                                    Manage Menu
+                                    <ArrowUpRight size={15} />
+                                </a>
+                            </div>
+                        </div>
 
-                                        <span
-                                            className={`inventory-stat-growth ${
-                                                stat.direction === "up"
-                                                    ? "growth-up"
-                                                    : "growth-down"
-                                            }`}
-                                        >
-                                            <GrowthIcon size={12} />
-                                            {stat.growth}
-                                        </span>
-                                    </div>
+                        <div className="dashboard-hero-image">
+                            <img
+                                src={DASHBOARD_HERO_IMAGE}
+                                alt="Freshly prepared food"
+                                fetchPriority="high"
+                                onError={(event) => {
+                                    event.currentTarget.style.display = "none";
+                                }}
+                            />
+                        </div>
 
-                                    <div className="inventory-stat-content">
-                                        <span className="inventory-stat-label">
-                                            {stat.label}
-                                        </span>
-
-                                        <div className="inventory-stat-value-row">
-                                            <h2>{stat.value}</h2>
-                                            <span>
-                                                {stat.description}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </article>
-                            );
-                        })}
+                        <span className="dashboard-hero-caption">
+                            FRESHLY PREPARED · CHATABS
+                        </span>
                     </section>
 
-                    <section
-                        className="inventory-panel inventory-low-stock-panel"
-                        id="inventory-low-stock"
-                    >
-                        <div className="inventory-panel-heading">
+                    <section className="dashboard-metrics">
+
+                        <article className="dashboard-metric dashboard-metric-attention">
+                            <div className="dashboard-metric-heading">
+                                <span>Needs Attention</span>
+                                <div className="dashboard-metric-icon">
+                                    <AlertTriangle size={19} />
+                                </div>
+                            </div>
+
+                            <strong className="dashboard-metric-value">
+                                {loading ? "—" : formatNumber(lowStockItems.length)}
+                            </strong>
+
+                            <span className="dashboard-metric-description">
+                                {loading
+                                    ? "Stock requiring attention"
+                                    : `${stockCounts.outOfStock} out of stock · ${stockCounts.lowStock} low stock`}
+                            </span>
+                        </article>
+
+                        <article className="dashboard-metric">
+                            <div className="dashboard-metric-heading">
+                                <span>Inventory Items</span>
+                                <div className="dashboard-metric-icon">
+                                    <Boxes size={19} />
+                                </div>
+                            </div>
+
+                            <strong className="dashboard-metric-value">
+                                {loading ? "—" : formatNumber(activeInventoryItems.length)}
+                            </strong>
+
+                            <span className="dashboard-metric-description">
+                                Active inventory records
+                            </span>
+                        </article>
+
+                        <article className="dashboard-metric">
+                            <div className="dashboard-metric-heading">
+                                <span>Available Menu Items</span>
+                                <div className="dashboard-metric-icon">
+                                    <Utensils size={19} />
+                                </div>
+                            </div>
+
+                            <strong className="dashboard-metric-value">
+                                {loading
+                                    ? "—"
+                                    : `${formatNumber(availableCount)} / ${formatNumber(menuItems.length)}`}
+                            </strong>
+
+                            <span className="dashboard-metric-description">
+                                Ready for POS ordering
+                            </span>
+                        </article>
+
+                    </section>
+
+                    {(resourceErrors.inventory || resourceErrors.menu) && (
+                        <div className="dashboard-error-banner" role="alert">
+                            <AlertTriangle size={17} />
                             <div>
-                                <div className="inventory-low-stock-title">
-                                    <h2>Low Stock Alerts</h2>
-                                    <span>
-                                        {loading
-                                            ? "—"
-                                            : lowStockItems.length}
+                                <strong>Unable to load some information.</strong>
+                                {resourceErrors.inventory && (
+                                    <span>{resourceErrors.inventory}</span>
+                                )}
+                                {resourceErrors.menu && (
+                                    <span>{resourceErrors.menu}</span>
+                                )}
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => loadDashboard(true)}
+                                disabled={refreshing}
+                            >
+                                Retry
+                            </button>
+                        </div>
+                    )}
+
+                    <section className="dashboard-content-grid">
+
+                        <article className="dashboard-panel dashboard-stock-panel">
+                            <div className="dashboard-stock-header">
+                                <div>
+                                    <span className="dashboard-panel-eyebrow">
+                                        INVENTORY CONTROL
                                     </span>
+                                    <h2>Restock queue</h2>
+                                    <p>
+                                        Items that need attention before your next service.
+                                    </p>
                                 </div>
 
-                                <p>Items that need restocking</p>
+                                <div className="dashboard-stock-header-count">
+                                    <strong>
+                                        {loading ? "—" : formatNumber(lowStockItems.length)}
+                                    </strong>
+                                    <span>TO REVIEW</span>
+                                </div>
                             </div>
 
-                            <div className="inventory-panel-heading-icon inventory-low-stock-heading-icon">
-                                <ArrowUpRight
-                                    size={21}
-                                    strokeWidth={2}
-                                />
-                            </div>
-                        </div>
+                            <div className="dashboard-stock-content">
+                                <div className="dashboard-stock-list-heading">
+                                    <span>ITEM DETAILS</span>
+                                    <span>STOCK LEVEL</span>
+                                    <span>CONDITION</span>
+                                </div>
 
-                        {resourceErrors.inventory ? (
-                            <div className="inventory-dashboard-message">
-                                <AlertTriangle size={18} />
-                                <span>{resourceErrors.inventory}</span>
-                            </div>
-                        ) : (
-                            <>
-                                <div className="inventory-low-stock-list">
-                                    {loading ? (
-                                        <div className="inventory-dashboard-loading">
-                                            <RefreshCw size={16} />
-                                            Loading inventory...
+                                <div className="dashboard-stock-table">
+                                    {resourceErrors.inventory ? (
+                                        <div className="dashboard-table-message">
+                                            <AlertTriangle size={20} />
+                                            <span>Inventory data could not be loaded.</span>
+                                        </div>
+                                    ) : loading ? (
+                                        <div className="dashboard-table-message">
+                                            <RefreshCw size={18} className="dashboard-spinning" />
+                                            <span>Loading inventory...</span>
                                         </div>
                                     ) : displayedLowStock.length > 0 ? (
-                                        displayedLowStock.map((item) => (
-                                            <div
-                                                className="inventory-low-stock-item"
-                                                key={item.id}
-                                            >
-                                                <div className="inventory-low-stock-item-info">
-                                                    <strong>{item.name}</strong>
+                                        displayedLowStock.map((item, index) => {
+                                            const isOutOfStock = item.quantity <= 0;
+                                            const stockPercentage = item.lowStockAt > 0
+                                                ? Math.min((item.quantity / item.lowStockAt) * 100, 100)
+                                                : 0;
 
-                                                    <span
-                                                        className={
-                                                            item.quantity <= 0
-                                                                ? "inventory-stock-out-text"
-                                                                : "inventory-stock-low-text"
-                                                        }
-                                                    >
-                                                        {item.quantity <= 0
-                                                            ? "Out of stock"
-                                                            : `${formatQuantity(item.quantity)} ${item.unit} left`}
-                                                    </span>
-                                                </div>
-
-                                                <a
-                                                    href="/inventory/items"
-                                                    className="inventory-restock-button"
+                                            return (
+                                                <div
+                                                    className={`dashboard-stock-row ${isOutOfStock ? "stock-row-out" : ""}`}
+                                                    key={item.id}
                                                 >
-                                                    Restock
-                                                </a>
-                                            </div>
-                                        ))
+                                                    <div className="dashboard-stock-item-main">
+                                                        <div className="dashboard-stock-item-number">
+                                                            {String(index + 1).padStart(2, "0")}
+                                                        </div>
+
+                                                        <div className="dashboard-stock-name">
+                                                            <strong>{item.name}</strong>
+                                                            <span>
+                                                                Reorder level: {formatQuantity(item.lowStockAt)} {item.unit}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="dashboard-stock-level">
+                                                        <div className="dashboard-stock-level-value">
+                                                            <strong>
+                                                                {formatQuantity(item.quantity)}
+                                                            </strong>
+                                                            <span>{item.unit}</span>
+                                                        </div>
+
+                                                        <div className="dashboard-stock-meter">
+                                                            <span
+                                                                className={isOutOfStock ? "empty" : ""}
+                                                                style={{
+                                                                    width: `${stockPercentage}%`
+                                                                }}
+                                                            />
+                                                        </div>
+                                                    </div>
+
+                                                    <div className={`dashboard-stock-status ${isOutOfStock ? "out" : "low"}`}>
+                                                        <span />
+                                                        {isOutOfStock
+                                                            ? "Out of stock"
+                                                            : "Low stock"}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })
                                     ) : (
-                                        <div className="inventory-dashboard-empty">
-                                            <CheckCircle2 size={23} />
-                                            <strong>
-                                                Stock levels look good
-                                            </strong>
+                                        <div className="dashboard-table-empty">
+                                            <div className="dashboard-empty-icon">
+                                                <CheckCircle2 size={22} />
+                                            </div>
+                                            <strong>Everything is in good shape</strong>
                                             <span>
-                                                No items currently require restocking.
+                                                No active inventory items currently need restocking.
                                             </span>
                                         </div>
                                     )}
@@ -558,195 +599,157 @@ const Dashboard = () => {
 
                                 <a
                                     href="/inventory/items"
-                                    className="inventory-view-all-button"
+                                    className="dashboard-stock-footer"
                                 >
-                                    View all inventory items
-                                    <ArrowUpRight size={15} />
+                                    <span>Open inventory management</span>
+                                    <ArrowRight size={15} />
                                 </a>
-                            </>
-                        )}
-                    </section>
-
-                    <section className="inventory-daily-grid">
-                        {dailyStats.map((stat) => {
-                            const Icon = stat.icon;
-
-                            return (
-                                <article
-                                    className="inventory-daily-card"
-                                    key={stat.label}
-                                >
-                                    <div className="inventory-daily-top">
-                                        <div className="inventory-daily-icon">
-                                            <Icon
-                                                size={22}
-                                                strokeWidth={1.9}
-                                            />
-                                        </div>
-
-                                        <a
-                                            href="/cashier/history"
-                                            className="inventory-daily-arrow"
-                                            aria-label={`View ${stat.label} details`}
-                                        >
-                                            <ArrowUpRight size={18} />
-                                        </a>
-                                    </div>
-
-                                    <div className="inventory-daily-content">
-                                        <span>{stat.label}</span>
-
-                                        <h2>
-                                            {stat.value}
-                                            <small>{stat.unit}</small>
-                                        </h2>
-
-                                        <p>{stat.description}</p>
-                                    </div>
-                                </article>
-                            );
-                        })}
-                    </section>
-
-                    <section className="inventory-panel inventory-menu-panel">
-                        <div className="inventory-panel-heading">
-                            <div>
-                                <h2>Menu Availability</h2>
-                                <p>POS item availability overview</p>
                             </div>
+                        </article>
 
-                            <div className="inventory-panel-heading-icon">
-                                <CheckCircle2 size={19} />
-                            </div>
-                        </div>
-
-                        {resourceErrors.menu ? (
-                            <div className="inventory-dashboard-message">
-                                <AlertTriangle size={18} />
-                                <span>{resourceErrors.menu}</span>
-                            </div>
-                        ) : (
-                            <>
-                                <div className="inventory-menu-summary">
-                                    <span>
-                                        <span className="inventory-menu-summary-dot" />
-                                        {loading
-                                            ? "—"
-                                            : formatNumber(availableCount)} Available
+                        <article className="dashboard-panel dashboard-menu-panel">
+                            <div className="dashboard-menu-header">
+                                <div>
+                                    <span className="dashboard-panel-eyebrow">
+                                        POINT OF SALE
                                     </span>
-
-                                    <span>
-                                        {loading
-                                            ? "—"
-                                            : formatNumber(unavailableCount)} Unavailable
-                                    </span>
+                                    <h2>Menu availability</h2>
+                                    <p>
+                                        Manage what customers can order right now.
+                                    </p>
                                 </div>
 
-                                {menuError && (
-                                    <div
-                                        className="inventory-menu-error"
-                                        role="alert"
-                                    >
-                                        <AlertTriangle size={14} />
-                                        <span>{menuError}</span>
+                                <div className="dashboard-menu-header-icon">
+                                    <Utensils size={19} />
+                                </div>
+                            </div>
+
+                            <div className="dashboard-menu-summary">
+                                <div className="dashboard-menu-summary-top">
+                                    <div className="dashboard-menu-summary-primary">
+                                        <span>Available for ordering</span>
+                                        <strong>
+                                            {loading ? "—" : formatNumber(availableCount)}
+                                            <small> / {formatNumber(menuItems.length)}</small>
+                                        </strong>
                                     </div>
-                                )}
 
-                                <div className="inventory-menu-list">
-                                    {loading ? (
-                                        <div className="inventory-dashboard-loading">
-                                            <RefreshCw size={16} />
-                                            Loading menu items...
-                                        </div>
-                                    ) : displayedMenuItems.length > 0 ? (
-                                        displayedMenuItems.map((item) => {
-                                            const isBusy =
-                                                busyMenuIds.includes(item.id);
+                                    <div className="dashboard-menu-summary-secondary">
+                                        <span>Unavailable</span>
+                                        <strong>
+                                            {loading ? "—" : formatNumber(unavailableCount)}
+                                        </strong>
+                                    </div>
+                                </div>
 
-                                            return (
-                                                <div
-                                                    className="inventory-menu-item"
-                                                    key={item.id}
-                                                >
-                                                    <div className="inventory-menu-item-info">
-                                                        <strong>{item.name}</strong>
-                                                        <span>{item.category}</span>
-                                                    </div>
+                                <div className="dashboard-menu-progress">
+                                    <div className="dashboard-menu-progress-track">
+                                        <span
+                                            style={{
+                                                width: loading
+                                                    ? "0%"
+                                                    : `${availabilityPercent}%`
+                                            }}
+                                        />
+                                    </div>
+                                    <span>
+                                        {loading ? "—" : `${availabilityPercent}%`} menu availability
+                                    </span>
+                                </div>
+                            </div>
 
-                                                    <div className="inventory-menu-item-control">
-                                                        <span
-                                                            className={
-                                                                item.available
-                                                                    ? "menu-status-available"
-                                                                    : "menu-status-unavailable"
-                                                            }
-                                                        >
-                                                            {item.available
-                                                                ? "Available"
-                                                                : "Unavailable"}
-                                                        </span>
+                            <div className="dashboard-menu-list-heading">
+                                <span>MENU ITEM</span>
+                                <span>AVAILABILITY</span>
+                            </div>
 
-                                                        <button
-                                                            type="button"
-                                                            className={`inventory-toggle ${
-                                                                item.available
-                                                                    ? "active"
-                                                                    : ""
-                                                            }`}
-                                                            role="switch"
-                                                            aria-checked={item.available}
-                                                            aria-label={`Toggle ${item.name} availability`}
-                                                            disabled={isBusy}
-                                                            onClick={() =>
-                                                                toggleAvailability(item)
-                                                            }
-                                                        >
-                                                            <span />
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })
-                                    ) : (
-                                        <div className="inventory-dashboard-empty">
-                                            <Package size={23} />
-                                            <strong>No menu items yet</strong>
-                                            <span>
-                                                Your POS menu items will appear here.
-                                            </span>
+                            {resourceErrors.menu ? (
+                                <div className="dashboard-table-message">
+                                    <AlertTriangle size={20} />
+                                    <span>Menu information could not be loaded.</span>
+                                </div>
+                            ) : (
+                                <>
+                                    {menuError && (
+                                        <div className="dashboard-menu-error" role="alert">
+                                            <AlertTriangle size={14} />
+                                            {menuError}
                                         </div>
                                     )}
-                                </div>
 
-                                <a
-                                    href="/inventory/categories"
-                                    className="inventory-menu-footer"
-                                >
-                                    View all {formatNumber(menuItems.length)} menu items
-                                    <ArrowUpRight size={14} />
-                                </a>
-                            </>
-                        )}
+                                    <div className="dashboard-menu-list">
+                                        {loading ? (
+                                            <div className="dashboard-table-message">
+                                                <RefreshCw size={18} className="dashboard-spinning" />
+                                                <span>Loading menu...</span>
+                                            </div>
+                                        ) : displayedMenuItems.length > 0 ? (
+                                            displayedMenuItems.map((item) => {
+                                                const isBusy = busyMenuIds.includes(item.id);
+
+                                                return (
+                                                    <div
+                                                        className={`dashboard-menu-row ${!item.available ? "menu-row-unavailable" : ""}`}
+                                                        key={item.id}
+                                                    >
+                                                        <div className="dashboard-menu-item-info">
+                                                            <strong>{item.name}</strong>
+                                                            <span>{item.category}</span>
+                                                        </div>
+
+                                                        <div className="dashboard-menu-control">
+                                                            <span className={item.available ? "available" : "unavailable"}>
+                                                                <span />
+                                                                {item.available ? "Available" : "Unavailable"}
+                                                            </span>
+
+                                                            <button
+                                                                type="button"
+                                                                className={`dashboard-toggle ${item.available ? "active" : ""}`}
+                                                                role="switch"
+                                                                aria-checked={item.available}
+                                                                aria-label={`Toggle ${item.name} availability`}
+                                                                disabled={isBusy}
+                                                                onClick={() => toggleAvailability(item)}
+                                                            >
+                                                                <span />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })
+                                        ) : (
+                                            <div className="dashboard-table-empty">
+                                                <div className="dashboard-empty-icon">
+                                                    <Package size={22} />
+                                                </div>
+                                                <strong>No menu items yet</strong>
+                                                <span>
+                                                    Your POS menu items will appear here.
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
+                                </>
+                            )}
+
+                            <a
+                                href="/inventory/categories"
+                                className="dashboard-menu-footer"
+                            >
+                                <span>Manage all menu items</span>
+                                <ArrowRight size={15} />
+                            </a>
+                        </article>
+
                     </section>
+
+                    <footer className="dashboard-footer">
+                        <span>CHATABS · INVENTORY MANAGEMENT</span>
+                        <span>{dateToday}</span>
+                    </footer>
+
                 </div>
-
-                {(resourceErrors.inventory ||
-                    resourceErrors.menu) && (
-                    <div className="inventory-dashboard-retry">
-                        <span>
-                            Some dashboard information could not be loaded.
-                        </span>
-
-                        <button
-                            type="button"
-                            onClick={() => loadDashboard(true)}
-                            disabled={refreshing}
-                        >
-                            <RefreshCw size={13} />
-                            Try again
-                        </button>
-                    </div>
-                )}
             </main>
         </div>
     );

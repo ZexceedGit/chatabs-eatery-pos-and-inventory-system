@@ -13,6 +13,10 @@ import {
 } from "lucide-react";
 import "./SuccessfulPaymentModal.css";
 
+const PRINT_API_URL =
+  import.meta.env.VITE_PRINT_API_URL ||
+  "http://127.0.0.1:5001/print";
+
 const formatPrice = (price) =>
   `₱${Number(price || 0).toLocaleString("en-PH", {
     minimumFractionDigits: 2,
@@ -63,9 +67,9 @@ const SuccessfulPaymentModal = ({
   onClose,
   onNewOrder,
   onEmailReceipt,
-  onPrintReceipt,
 }) => {
   const [internalOpen, setInternalOpen] = useState(true);
+  const [isPrinting, setIsPrinting] = useState(false);
 
   const visible = isOpen ?? internalOpen;
 
@@ -120,11 +124,138 @@ const SuccessfulPaymentModal = ({
     }
   };
 
-  const handlePrint = () => {
-    if (onPrintReceipt) {
-      onPrintReceipt({ order, payment });
-    } else {
-      window.print();
+  const getOrderType = () => {
+    const rawType =
+      order.orderType ??
+      order.order_type ??
+      order.type ??
+      "";
+
+    const normalizedType = String(rawType).toUpperCase();
+
+    if (normalizedType.includes("TAKE")) {
+      return "TAKE OUT";
+    }
+
+    if (normalizedType.includes("DINE")) {
+      return "DINE IN";
+    }
+
+    return order.table ? "DINE IN" : "TAKE OUT";
+  };
+
+  const getTableName = () => {
+    if (!order.table) return "";
+
+    if (typeof order.table === "string") {
+      return order.table;
+    }
+
+    return (
+      order.table.name ??
+      order.table.tableNumber ??
+      order.table.number ??
+      ""
+    );
+  };
+
+  const buildPrintPayload = () => {
+    const payments = guests.length
+      ? guests.map((guest, index) => {
+          const due = getGuestAmountDue(guest, items);
+          const received = Number(
+            guest.amountReceived ?? due
+          );
+
+          return {
+            label: guest.label || `Guest ${index + 1}`,
+            method: guest.method || "Cash",
+            amount: due,
+            amountReceived: received,
+            reference: guest.reference || "",
+          };
+        })
+      : [
+          {
+            label: "Payment",
+            method: paymentMethod,
+            amount: amountPaid,
+            amountReceived: Number(
+              payment?.cashReceived ??
+              payment?.cash ??
+              (paymentMethod === "Cash"
+                ? amountPaid + change
+                : amountPaid)
+            ),
+            reference: payment?.reference || "",
+          },
+        ];
+
+    return {
+      orderNumber: String(
+        order.orderNumber || order.id || "New Order"
+      ),
+      orderType: getOrderType(),
+      table: getTableName(),
+      date: order.date || payment?.date || "",
+      time: order.time || payment?.time || "",
+      cashier:
+        order.cashierName ||
+        payment?.cashier ||
+        "Cashier",
+      items: items.map((item) => ({
+        name: item.servingSize
+          ? `${item.name} (${item.servingSize})`
+          : item.name || "Unnamed item",
+        quantity: getQuantity(item),
+        price: Number(item.price || 0),
+        extras: (item.extras || []).map((extra) => ({
+          name: extra.name || "Extra",
+          price: Number(extra.price || 0),
+        })),
+        notes: item.notes || "",
+      })),
+      subtotal,
+      discount,
+      total,
+      amountPaid,
+      change,
+      paymentMethod,
+      paymentStatus,
+      payments,
+    };
+  };
+
+  const handlePrint = async () => {
+    if (isPrinting) return;
+
+    setIsPrinting(true);
+
+    try {
+      const response = await fetch(PRINT_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(buildPrintPayload()),
+      });
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok || !result.ok) {
+        throw new Error(
+          result.error || "Unable to print the receipt."
+        );
+      }
+
+      window.alert("Receipt sent to the printer successfully.");
+    } catch (error) {
+      window.alert(
+        error.message ||
+          "Unable to connect to the Chatabs printer service."
+      );
+    } finally {
+      setIsPrinting(false);
     }
   };
 
@@ -204,9 +335,10 @@ const SuccessfulPaymentModal = ({
               type="button"
               className="successful-payment-print"
               onClick={handlePrint}
+              disabled={isPrinting}
             >
               <Printer size={17} />
-              Print Receipt
+              {isPrinting ? "Printing..." : "Print Receipt"}
             </button>
 
             <div className="successful-payment-secondary-actions">
@@ -300,9 +432,7 @@ const SuccessfulPaymentModal = ({
                   {item.extras?.length > 0 && (
                     <div className="successful-payment-receipt-extras">
                       {item.extras.map((extra, extraIndex) => (
-                        <div
-                          key={`${extra.name}-${extraIndex}`}
-                        >
+                        <div key={`${extra.name}-${extraIndex}`}>
                           <span>{extra.name}</span>
                           <span>
                             {Number(extra.price) > 0
