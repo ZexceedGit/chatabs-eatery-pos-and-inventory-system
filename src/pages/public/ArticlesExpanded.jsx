@@ -136,10 +136,48 @@ const ArticlesExpanded = () => {
     }, [loadArticles]);
 
     useEffect(() => {
+        const syncSelectedArticle = () => {
+            const articleId = new URLSearchParams(
+                window.location.search
+            ).get("id");
+
+            if (!articleId) {
+                setSelectedArticle(null);
+                return;
+            }
+
+            const matchingArticle = articles.find(
+                (article) => String(article.id) === String(articleId)
+            );
+
+            setSelectedArticle(matchingArticle || null);
+        };
+
+        if (articles.length > 0) {
+            syncSelectedArticle();
+        }
+
+        window.addEventListener("popstate", syncSelectedArticle);
+
+        return () => {
+            window.removeEventListener("popstate", syncSelectedArticle);
+        };
+    }, [articles]);
+
+    useEffect(() => {
         if (!selectedArticle) return;
 
         const handleKeyDown = (event) => {
             if (event.key === "Escape") {
+                const url = new URL(window.location.href);
+                url.searchParams.delete("id");
+
+                window.history.replaceState(
+                    {},
+                    "",
+                    `${url.pathname}${url.search}${url.hash}`
+                );
+
                 setSelectedArticle(null);
             }
         };
@@ -198,6 +236,15 @@ const ArticlesExpanded = () => {
     }, [articles, selectedArticle]);
 
     const openArticle = (article) => {
+        const url = new URL(window.location.href);
+        url.searchParams.set("id", String(article.id));
+
+        window.history.pushState(
+            { articleId: article.id },
+            "",
+            `${url.pathname}${url.search}${url.hash}`
+        );
+
         setSelectedArticle(article);
         setImageErrors({});
 
@@ -208,6 +255,15 @@ const ArticlesExpanded = () => {
     };
 
     const closeArticle = () => {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("id");
+
+        window.history.replaceState(
+            {},
+            "",
+            `${url.pathname}${url.search}${url.hash}`
+        );
+
         setSelectedArticle(null);
 
         window.scrollTo({
@@ -704,6 +760,11 @@ const ArticlesExpanded = () => {
                                         </span>
 
                                         <h3>{article.title}</h3>
+
+                                        <p>
+                                            {article.excerpt ||
+                                                "Discover more about Chatabs in this article."}
+                                        </p>
 
                                         <small>
                                             {formatDate(article.publishedAt)}

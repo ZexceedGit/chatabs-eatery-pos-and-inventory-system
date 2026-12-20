@@ -71,6 +71,11 @@
     font-size: clamp(15px, 1vw, 17px);
     line-height: 1.3;
     color: #E0E0E0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
 }
 
 .article-card:nth-child(1) {
@@ -98,8 +103,6 @@
     z-index: -1;
 }
 
-/* Tablet */
-
 @media (max-width: 990px) {
     .articles-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -109,8 +112,6 @@
         grid-column: span 2;
     }
 }
-
-/* Mobile horizontal scrolling */
 
 @media (max-width: 600px) {
     .articles-header {
