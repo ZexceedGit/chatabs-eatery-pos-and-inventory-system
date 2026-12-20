@@ -1,4 +1,5 @@
-import { useState } from 'react';
+
+import { useEffect, useState } from 'react';
 import '../../pages-css/Login.css';
 import Logo from '../../assets/images/Logo.png';
 
@@ -9,19 +10,23 @@ const API_BASE_URL =
 const Login = ({ onLoginSuccess }) => {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
-    const [pin, setPin] = useState('');
     const [error, setError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [successUser, setSuccessUser] = useState(null);
+
+    useEffect(() => {
+        if (!successUser) return;
+
+        const redirectTimer = window.setTimeout(() => {
+            onLoginSuccess(successUser);
+        }, 1400);
+
+        return () => window.clearTimeout(redirectTimer);
+    }, [successUser, onLoginSuccess]);
 
     const handleSubmit = async (event) => {
         event.preventDefault();
         setError('');
-
-        if (!/^\d{4}$/.test(pin)) {
-            setError('Enter your four-digit security PIN.');
-            return;
-        }
-
         setIsSubmitting(true);
 
         try {
@@ -34,7 +39,6 @@ const Login = ({ onLoginSuccess }) => {
                 body: JSON.stringify({
                     username: username.trim(),
                     password,
-                    pin,
                 }),
             });
 
@@ -44,7 +48,7 @@ const Login = ({ onLoginSuccess }) => {
                 throw new Error(data.message || 'Login failed.');
             }
 
-            onLoginSuccess(data.user);
+            setSuccessUser(data.user);
         } catch (error) {
             setError(
                 error.message ||
@@ -57,15 +61,12 @@ const Login = ({ onLoginSuccess }) => {
 
     return (
         <div className="login-page">
-
             <div className="login-left">
-
                 <div className="login-logo">
                     <img src={Logo} alt="Chatabs Logo" />
                 </div>
 
                 <div className="login-content">
-
                     <div className="login-heading">
                         <h1>
                             <span className="greeting-emoji">👋</span>
@@ -75,7 +76,6 @@ const Login = ({ onLoginSuccess }) => {
                     </div>
 
                     <div className="login-form-container">
-
                         <button
                             className="google-login"
                             type="button"
@@ -95,7 +95,6 @@ const Login = ({ onLoginSuccess }) => {
                         </div>
 
                         <form className="login-form" onSubmit={handleSubmit}>
-
                             <div className="form-group">
                                 <label htmlFor="username">Username</label>
                                 <input
@@ -118,27 +117,6 @@ const Login = ({ onLoginSuccess }) => {
                                     autoComplete="current-password"
                                     value={password}
                                     onChange={(event) => setPassword(event.target.value)}
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-group">
-                                <label htmlFor="pin">Security PIN</label>
-                                <input
-                                    type="password"
-                                    id="pin"
-                                    placeholder="Enter your 4-digit PIN"
-                                    maxLength={4}
-                                    inputMode="numeric"
-                                    autoComplete="off"
-                                    value={pin}
-                                    onChange={(event) =>
-                                        setPin(
-                                            event.target.value
-                                                .replace(/\D/g, '')
-                                                .slice(0, 4)
-                                        )
-                                    }
                                     required
                                 />
                             </div>
@@ -169,26 +147,21 @@ const Login = ({ onLoginSuccess }) => {
                             <button
                                 className="login-button"
                                 type="submit"
-                                disabled={isSubmitting}
+                                disabled={isSubmitting || !!successUser}
                             >
                                 {isSubmitting ? 'Signing in...' : 'Login to Dashboard'}
                                 <span>→</span>
                             </button>
-
                         </form>
-
                     </div>
-
                 </div>
 
                 <div className="login-copyright">
                     <p>© 2026 Chatabs Eatery. All rights reserved.</p>
                 </div>
-
             </div>
 
             <div className="login-right">
-
                 <div className="login-right-overlay"></div>
 
                 <div className="login-right-content">
@@ -203,9 +176,40 @@ const Login = ({ onLoginSuccess }) => {
                         <span>Owner</span>
                     </div>
                 </div>
-
             </div>
 
+            {successUser && (
+                <div className="login-success-overlay">
+                    <div
+                        className="login-success-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="login-success-title"
+                    >
+                        <div className="login-success-icon">
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                            >
+                                <path
+                                    d="M5 12.5L10 17L19 7"
+                                    stroke="currentColor"
+                                    strokeWidth="2.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                />
+                            </svg>
+                        </div>
+
+                        <h2 id="login-success-title">Login Successful!</h2>
+
+                        <p>
+                            Welcome back, {successUser.fullName || successUser.username}.
+                        </p>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
