@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "../../pages-css/Order.css";
 import POSBar from "../../components/POSBar/POSBar";
@@ -46,8 +47,41 @@ const getResponseList = (payload, key) => {
     return candidates.find(Array.isArray) || [];
 };
 
+const getInventoryResponseList = (payload) => {
+    const keys = [
+        "inventoryItems",
+        "inventory_items",
+        "items",
+        "inventory"
+    ];
+
+    for (const key of keys) {
+        const list = getResponseList(payload, key);
+
+        if (list.length > 0) {
+            return list;
+        }
+    }
+
+    return [];
+};
+
 const toBoolean = (value) => {
     return value !== false && value !== 0 && value !== "0";
+};
+
+const parseBoolean = (value) => {
+    if (typeof value === "boolean") return value;
+    if (typeof value === "number") return value === 1;
+
+    if (typeof value === "string") {
+        const normalized = value.trim().toLowerCase();
+
+        if (["true", "1", "yes"].includes(normalized)) return true;
+        if (["false", "0", "no"].includes(normalized)) return false;
+    }
+
+    return null;
 };
 
 const getImageUrl = (imagePath) => {
@@ -61,6 +95,18 @@ const getImageUrl = (imagePath) => {
     }
 
     return `${API_BASE_URL}${imagePath.startsWith("/") ? "" : "/"}${imagePath}`;
+};
+
+const getFirstValue = (object, keys) => {
+    for (const key of keys) {
+        const value = object?.[key];
+
+        if (value !== undefined && value !== null && value !== "") {
+            return value;
+        }
+    }
+
+    return null;
 };
 
 const normalizeTable = (table) => ({
@@ -79,20 +125,6 @@ const normalizeTable = (table) => ({
         "available",
     seats: table.seats ?? table.capacity ?? null
 });
-
-const parseBoolean = (value) => {
-    if (typeof value === "boolean") return value;
-    if (typeof value === "number") return value === 1;
-
-    if (typeof value === "string") {
-        const normalized = value.trim().toLowerCase();
-
-        if (["true", "1", "yes"].includes(normalized)) return true;
-        if (["false", "0", "no"].includes(normalized)) return false;
-    }
-
-    return null;
-};
 
 const isTableSelectable = (table) => {
     if (!table) return false;
@@ -122,25 +154,207 @@ const isTableSelectable = (table) => {
     ].includes(status);
 };
 
-const normalizeExtra = (extra) => ({
+const getRecipeEntries = (source) => {
+    if (!source || typeof source !== "object") {
+        return [];
+    }
+
+    const candidates = [
+        source.recipe,
+        source.ingredients,
+        source.recipeIngredients,
+        source.recipe_ingredients,
+        source.menuItemIngredients,
+        source.menu_item_ingredients,
+        source.recipeItems,
+        source.recipe_items,
+        source.data?.recipe,
+        source.data?.ingredients,
+        source.data?.recipeIngredients,
+        source.data?.recipe_ingredients
+    ];
+
+    for (const candidate of candidates) {
+        if (Array.isArray(candidate)) {
+            return candidate;
+        }
+
+        if (Array.isArray(candidate?.ingredients)) {
+            return candidate.ingredients;
+        }
+
+        if (Array.isArray(candidate?.items)) {
+            return candidate.items;
+        }
+    }
+
+    return [];
+};
+
+const normalizeInventoryItem = (item) => {
+    const id = getFirstValue(item, [
+        "id",
+        "inventoryItemId",
+        "inventory_item_id",
+        "itemId",
+        "item_id"
+    ]);
+
+    const stock = getFirstValue(item, [
+        "currentStock",
+        "current_stock",
+        "stock",
+        "stockQuantity",
+        "stock_quantity",
+        "availableStock",
+        "available_stock",
+        "availableQuantity",
+        "available_quantity",
+        "quantity"
+    ]);
+
+    return {
+        id: String(id ?? ""),
+        name:
+            getFirstValue(item, [
+                "name",
+                "itemName",
+                "item_name",
+                "inventoryItemName",
+                "inventory_item_name"
+            ]) || "Unknown ingredient",
+        unit:
+            getFirstValue(item, [
+                "unit",
+                "measurementUnit",
+                "measurement_unit"
+            ]) || "",
+        currentStock:
+            stock === null || !Number.isFinite(Number(stock))
+                ? null
+                : Number(stock),
+        isActive: toBoolean(
+            item.isActive ??
+            item.is_active ??
+            true
+        )
+    };
+};
+
+const normalizeRecipeIngredients = (source, inventoryMap = new Map()) => {
+    return getRecipeEntries(source).map((ingredient, index) => {
+        const nestedIngredient =
+            ingredient.ingredient ||
+            ingredient.inventoryItem ||
+            ingredient.inventory_item ||
+            {};
+
+        const inventoryItemId =
+            getFirstValue(ingredient, [
+                "inventoryItemId",
+                "inventory_item_id",
+                "ingredientId",
+                "ingredient_id",
+                "itemId",
+                "item_id"
+            ]) ??
+            getFirstValue(nestedIngredient, [
+                "id",
+                "inventoryItemId",
+                "inventory_item_id"
+            ]);
+
+        const inventoryItem = inventoryMap.get(
+            String(inventoryItemId ?? "")
+        );
+
+        const quantityValue = getFirstValue(ingredient, [
+            "quantity",
+            "requiredQuantity",
+            "required_quantity",
+            "quantityRequired",
+            "quantity_required",
+            "amount"
+        ]);
+
+        const stockValue =
+            getFirstValue(ingredient, [
+                "currentStock",
+                "current_stock",
+                "availableStock",
+                "available_stock",
+                "stock"
+            ]) ??
+            getFirstValue(nestedIngredient, [
+                "currentStock",
+                "current_stock",
+                "stock"
+            ]) ??
+            inventoryItem?.currentStock;
+
+        const activeValue =
+            getFirstValue(ingredient, [
+                "isActive",
+                "is_active"
+            ]) ??
+            getFirstValue(nestedIngredient, [
+                "isActive",
+                "is_active"
+            ]) ??
+            inventoryItem?.isActive;
+
+        return {
+            inventoryItemId: String(
+                inventoryItemId ?? ""
+            ),
+            name:
+                getFirstValue(ingredient, [
+                    "ingredientName",
+                    "ingredient_name",
+                    "inventoryItemName",
+                    "inventory_item_name",
+                    "itemName",
+                    "item_name",
+                    "name"
+                ]) ??
+                getFirstValue(nestedIngredient, ["name"]) ??
+                inventoryItem?.name ??
+                `Ingredient ${index + 1}`,
+            unit:
+                getFirstValue(ingredient, [
+                    "unit",
+                    "measurementUnit",
+                    "measurement_unit"
+                ]) ??
+                getFirstValue(nestedIngredient, ["unit"]) ??
+                inventoryItem?.unit ??
+                "",
+            quantity:
+                quantityValue === null ||
+                !Number.isFinite(Number(quantityValue))
+                    ? 0
+                    : Number(quantityValue),
+            currentStock:
+                stockValue === null ||
+                !Number.isFinite(Number(stockValue))
+                    ? null
+                    : Number(stockValue),
+            isActive:
+                activeValue === null
+                    ? true
+                    : toBoolean(activeValue)
+        };
+    }).filter((ingredient) => ingredient.quantity > 0);
+};
+
+const normalizeExtra = (extra, inventoryMap = new Map()) => ({
     id: String(extra.id),
     name: extra.name,
     price: Number(extra.price) || 0,
     isActive: toBoolean(extra.isActive ?? extra.is_active ?? true),
-    sortOrder: Number(extra.sortOrder ?? extra.sort_order ?? 0)
+    sortOrder: Number(extra.sortOrder ?? extra.sort_order ?? 0),
+    ingredients: normalizeRecipeIngredients(extra, inventoryMap)
 });
-
-const getFirstValue = (object, keys) => {
-    for (const key of keys) {
-        const value = object?.[key];
-
-        if (value !== undefined && value !== null && value !== "") {
-            return value;
-        }
-    }
-
-    return null;
-};
 
 const normalizeUnavailableIngredient = (ingredient, index) => {
     const nestedIngredient =
@@ -238,20 +452,7 @@ const getUnavailableIngredients = (source) => {
         return explicitList.map(normalizeUnavailableIngredient);
     }
 
-    const ingredientLists = [
-        source.recipe,
-        source.ingredients,
-        source.recipeIngredients,
-        source.recipe_ingredients,
-        source.details?.ingredients,
-        source.data?.ingredients
-    ];
-
-    const ingredientList = ingredientLists.find(Array.isArray);
-
-    if (!ingredientList) {
-        return [];
-    }
+    const ingredientList = getRecipeEntries(source);
 
     return ingredientList
         .map(normalizeUnavailableIngredient)
@@ -335,7 +536,7 @@ const getCartExtraIds = (item) => {
         ? item.extraIds
         : (item.extras || []).map((extra) => extra.id);
 
-    return ids.map(String).sort();
+    return [...new Set(ids.map(String))].sort();
 };
 
 const hasSameCartConfiguration = (first, second) => {
@@ -349,6 +550,232 @@ const hasSameCartConfiguration = (first, second) => {
     );
 };
 
+const getCartReservedUsage = (
+    cartItems,
+    products,
+    addOns,
+    excludedLineId = null
+) => {
+    const reservedUsage = new Map();
+
+    const productMap = new Map(
+        products.map((product) => [String(product.id), product])
+    );
+
+    const addOnMap = new Map(
+        addOns.map((extra) => [String(extra.id), extra])
+    );
+
+    const reserveIngredients = (ingredients, multiplier) => {
+        (ingredients || []).forEach((ingredient) => {
+            const inventoryItemId = String(
+                ingredient.inventoryItemId ?? ""
+            );
+
+            const quantity = Number(ingredient.quantity) * multiplier;
+
+            if (
+                !inventoryItemId ||
+                !Number.isFinite(quantity) ||
+                quantity <= 0
+            ) {
+                return;
+            }
+
+            reservedUsage.set(
+                inventoryItemId,
+                (reservedUsage.get(inventoryItemId) || 0) + quantity
+            );
+        });
+    };
+
+    cartItems.forEach((cartItem) => {
+        if (
+            excludedLineId &&
+            cartItem.id === excludedLineId
+        ) {
+            return;
+        }
+
+        const quantity = Math.max(0, Number(cartItem.quantity) || 0);
+
+        if (quantity === 0) {
+            return;
+        }
+
+        const product = productMap.get(
+            String(cartItem.menuItemId)
+        );
+
+        reserveIngredients(
+            product?.ingredients || cartItem.ingredients || [],
+            quantity
+        );
+
+        getCartExtraIds(cartItem).forEach((extraId) => {
+            const extra = addOnMap.get(extraId);
+
+            reserveIngredients(
+                extra?.ingredients || [],
+                quantity
+            );
+        });
+    });
+
+    return reservedUsage;
+};
+
+const getProductStockIssues = ({
+    product,
+    cartItems,
+    products,
+    addOns,
+    inventoryMap,
+    excludedLineId = null,
+    requestedQuantity = 1,
+    extraIds = []
+}) => {
+    if (!product) {
+        return [];
+    }
+
+    const reservedUsage = getCartReservedUsage(
+        cartItems,
+        products,
+        addOns,
+        excludedLineId
+    );
+
+    const requirements = new Map();
+
+    const addRequirements = (ingredients, multiplier) => {
+        (ingredients || []).forEach((ingredient, index) => {
+            const inventoryItemId = String(
+                ingredient.inventoryItemId ?? ""
+            );
+
+            const quantity =
+                Number(ingredient.quantity) * multiplier;
+
+            if (!Number.isFinite(quantity) || quantity <= 0) {
+                return;
+            }
+
+            const key = inventoryItemId ||
+                `unmatched:${ingredient.name || index}`;
+
+            const existing = requirements.get(key);
+
+            if (existing) {
+                existing.requiredQuantity += quantity;
+            } else {
+                requirements.set(key, {
+                    ingredient,
+                    requiredQuantity: quantity,
+                    inventoryItemId
+                });
+            }
+        });
+    };
+
+    const quantity = Math.max(1, Number(requestedQuantity) || 1);
+
+    addRequirements(
+        product.ingredients || [],
+        quantity
+    );
+
+    const addOnMap = new Map(
+        addOns.map((extra) => [String(extra.id), extra])
+    );
+
+    [...new Set(extraIds.map(String))].forEach((extraId) => {
+        const extra = addOnMap.get(extraId);
+
+        addRequirements(
+            extra?.ingredients || [],
+            quantity
+        );
+    });
+
+    const issues = [];
+
+    requirements.forEach((requirement) => {
+        const ingredient = requirement.ingredient;
+        const inventoryItemId = requirement.inventoryItemId;
+
+        const inventoryItem = inventoryItemId
+            ? inventoryMap.get(inventoryItemId)
+            : null;
+
+        const stockValue =
+            ingredient.currentStock ??
+            inventoryItem?.currentStock;
+
+        const currentStock =
+            stockValue === null || stockValue === undefined
+                ? null
+                : Number(stockValue);
+
+        const reservedQuantity = inventoryItemId
+            ? reservedUsage.get(inventoryItemId) || 0
+            : 0;
+
+        const remainingStock =
+            currentStock === null || !Number.isFinite(currentStock)
+                ? null
+                : Math.max(0, currentStock - reservedQuantity);
+
+        const isActive =
+            ingredient.isActive ??
+            inventoryItem?.isActive ??
+            true;
+
+        const stockCannotBeVerified =
+            !inventoryItemId ||
+            remainingStock === null;
+
+        const insufficientStock =
+            remainingStock !== null &&
+            remainingStock < requirement.requiredQuantity;
+
+        if (
+            !isActive ||
+            stockCannotBeVerified ||
+            insufficientStock
+        ) {
+            let reason = "";
+
+            if (!isActive) {
+                reason = "This ingredient is inactive.";
+            } else if (!inventoryItemId) {
+                reason = "This recipe ingredient is not linked to an inventory item.";
+            } else if (stockCannotBeVerified) {
+                reason = "The current inventory stock for this ingredient could not be verified. This item is blocked until its stock can be checked.";
+            } else {
+                reason = "There is not enough remaining stock after accounting for items already in the current order.";
+            }
+
+            issues.push({
+                id: inventoryItemId || ingredient.name,
+                name:
+                    ingredient.name ||
+                    inventoryItem?.name ||
+                    "Unknown ingredient",
+                currentStock: remainingStock,
+                requiredQuantity: requirement.requiredQuantity,
+                unit:
+                    ingredient.unit ||
+                    inventoryItem?.unit ||
+                    "",
+                reason
+            });
+        }
+    });
+
+    return issues;
+};
+
 const Order = () => {
     const cartLineCounter = useRef(1);
 
@@ -356,6 +783,7 @@ const Order = () => {
     const [categories, setCategories] = useState([]);
     const [tables, setTables] = useState([]);
     const [addOns, setAddOns] = useState([]);
+    const [inventoryItems, setInventoryItems] = useState([]);
     const [cart, setCart] = useState([]);
 
     const [searchTerm, setSearchTerm] = useState("");
@@ -363,6 +791,7 @@ const Order = () => {
     const [hideUnavailable, setHideUnavailable] = useState(false);
     const [orderType, setOrderType] = useState("dine_in");
     const [selectedTableId, setSelectedTableId] = useState("");
+    const [customerName, setCustomerName] = useState("");
 
     const [loading, setLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -382,6 +811,12 @@ const Order = () => {
     const [successfulPayment, setSuccessfulPayment] = useState(null);
     const [showSuccessfulPayment, setShowSuccessfulPayment] = useState(false);
 
+    const inventoryMap = useMemo(() => {
+        return new Map(
+            inventoryItems.map((item) => [String(item.id), item])
+        );
+    }, [inventoryItems]);
+
     const loadMenu = useCallback(async () => {
         setLoading(true);
         setError("");
@@ -391,7 +826,8 @@ const Order = () => {
                 categoryResponse,
                 menuResponse,
                 tableResponse,
-                addOnResponse
+                addOnResponse,
+                inventoryResponse
             ] = await Promise.all([
                 fetch(`${API_BASE_URL}/api/categories?type=menu`, {
                     credentials: "include"
@@ -404,19 +840,26 @@ const Order = () => {
                 }),
                 fetch(`${API_BASE_URL}/api/add-ons/available`, {
                     credentials: "include"
-                })
+                }),
+                fetch(`${API_BASE_URL}/api/inventory-items`, {
+                    credentials: "include"
+                }).catch(() => null)
             ]);
 
             const [
                 categoryPayload,
                 menuPayload,
                 tablePayload,
-                addOnPayload
+                addOnPayload,
+                inventoryPayload
             ] = await Promise.all([
                 categoryResponse.json().catch(() => ({})),
                 menuResponse.json().catch(() => ({})),
                 tableResponse.json().catch(() => ({})),
-                addOnResponse.json().catch(() => ({}))
+                addOnResponse.json().catch(() => ({})),
+                inventoryResponse
+                    ? inventoryResponse.json().catch(() => ({}))
+                    : Promise.resolve({})
             ]);
 
             if (!categoryResponse.ok || categoryPayload.success === false) {
@@ -444,9 +887,16 @@ const Order = () => {
 
             const rawProducts = getResponseList(menuPayload, "items");
             const rawTables = getResponseList(tablePayload, "tables");
+
             const rawAddOns =
                 addOnResponse.ok && addOnPayload.success !== false
                     ? getResponseList(addOnPayload, "addOns")
+                    : [];
+
+            const rawInventory =
+                inventoryResponse?.ok &&
+                inventoryPayload.success !== false
+                    ? getInventoryResponseList(inventoryPayload)
                     : [];
 
             if (!addOnResponse.ok || addOnPayload.success === false) {
@@ -454,6 +904,24 @@ const Order = () => {
                     addOnPayload.message || "Unable to load available add-ons."
                 );
             }
+
+            if (!inventoryResponse?.ok || inventoryPayload.success === false) {
+                console.error(
+                    inventoryPayload.message ||
+                    "Unable to load inventory stock for menu availability."
+                );
+            }
+
+            const normalizedInventory = rawInventory.map(
+                normalizeInventoryItem
+            );
+
+            const loadedInventoryMap = new Map(
+                normalizedInventory.map((item) => [
+                    String(item.id),
+                    item
+                ])
+            );
 
             const menuCategories = rawCategories
                 .filter((category) => {
@@ -501,12 +969,10 @@ const Order = () => {
                     item.is_available ??
                     true;
 
-                const unavailableIngredients =
-                    getUnavailableIngredients(item);
-
-                const isAvailable =
-                    toBoolean(availableValue) &&
-                    unavailableIngredients.length === 0;
+                const ingredients = normalizeRecipeIngredients(
+                    item,
+                    loadedInventoryMap
+                );
 
                 return {
                     id: String(item.id),
@@ -519,9 +985,11 @@ const Order = () => {
                     price: Number(item.price) || 0,
                     imagePath: item.imagePath ?? item.image_path ?? null,
                     tag: item.tag ?? null,
-                    isAvailable,
-                    unavailableIngredients,
-                    unavailableReason: getUnavailableReason(item)
+                    isMenuAvailable: toBoolean(availableValue),
+                    serverUnavailableIngredients:
+                        getUnavailableIngredients(item),
+                    unavailableReason: getUnavailableReason(item),
+                    ingredients
                 };
             });
 
@@ -545,7 +1013,12 @@ const Order = () => {
             setProducts(normalizedProducts);
             setCategories(categoryOptions);
             setTables(rawTables.map(normalizeTable));
-            setAddOns(rawAddOns.map(normalizeExtra));
+            setInventoryItems(normalizedInventory);
+            setAddOns(
+                rawAddOns.map((extra) =>
+                    normalizeExtra(extra, loadedInventoryMap)
+                )
+            );
         } catch (err) {
             setError(
                 err.message || "Unable to connect to the POS services."
@@ -577,8 +1050,39 @@ const Order = () => {
         loadMenu();
     }, [loadMenu]);
 
+    const productsWithAvailability = useMemo(() => {
+        return products.map((product) => {
+            const stockIssues = getProductStockIssues({
+                product,
+                cartItems: cart,
+                products,
+                addOns,
+                inventoryMap,
+                requestedQuantity: 1
+            });
+
+            const unavailableIngredients =
+                stockIssues.length > 0
+                    ? stockIssues
+                    : product.serverUnavailableIngredients;
+
+            return {
+                ...product,
+                isAvailable:
+                    product.isMenuAvailable &&
+                    unavailableIngredients.length === 0,
+                unavailableIngredients
+            };
+        });
+    }, [
+        products,
+        cart,
+        addOns,
+        inventoryMap
+    ]);
+
     const filteredProducts = useMemo(() => {
-        return products.filter((product) => {
+        return productsWithAvailability.filter((product) => {
             const matchesCategory =
                 selectedCategory === "all" ||
                 product.categoryKey === selectedCategory;
@@ -597,7 +1101,7 @@ const Order = () => {
             );
         });
     }, [
-        products,
+        productsWithAvailability,
         selectedCategory,
         searchTerm,
         hideUnavailable
@@ -641,7 +1145,7 @@ const Order = () => {
             variant: ingredientIssue ? "ingredient" : "item",
             resourceName: product.name,
             message: ingredientIssue
-                ? "This item cannot be prepared because one or more required ingredients are unavailable."
+                ? "This item cannot be prepared because one or more required ingredients are unavailable or their stock cannot be verified."
                 : "This menu item is currently unavailable and cannot be added to the order.",
             reason,
             unavailableIngredients: ingredients
@@ -685,6 +1189,7 @@ const Order = () => {
             categoryName: "Menu Item",
             price: Number(cartItem.price) || 0,
             imagePath: cartItem.imagePath || null,
+            ingredients: cartItem.ingredients || [],
             extras: cartItem.extras || []
         };
 
@@ -738,6 +1243,25 @@ const Order = () => {
         setError("");
     };
 
+    const showIngredientStockModal = (
+        productName,
+        unavailableIngredients,
+        requestedQuantity = 1
+    ) => {
+        setUnavailableModal({
+            variant: "ingredient",
+            title: "Insufficient ingredient stock",
+            resourceName: productName || "Menu item",
+            message:
+                requestedQuantity > 1
+                    ? `This quantity cannot be added because the remaining ingredient stock is not enough for ${requestedQuantity} servings.`
+                    : "This item cannot be added because one or more required ingredients are unavailable.",
+            reason:
+                "The system checks current inventory and stock already reserved by other items in the current order. An ingredient with unverified stock is also blocked.",
+            unavailableIngredients
+        });
+    };
+
     const addCustomizedItem = (customizedItem, editingLineId = null) => {
         const selectedExtras = (customizedItem.extras || []).map((extra) => ({
             id: String(extra.id),
@@ -751,16 +1275,69 @@ const Order = () => {
 
         const extraIds = [...new Set(suppliedExtraIds.map(String))];
 
+        const menuItemId = String(
+            customizedItem.id ?? customizedItem.menuItemId
+        );
+
+        const product = products.find(
+            (currentProduct) => currentProduct.id === menuItemId
+        );
+
+        const productForCheck = product || {
+            id: menuItemId,
+            name: customizedItem.name,
+            ingredients: customizedItem.ingredients || []
+        };
+
+        const requestedQuantity = Math.max(
+            1,
+            Number(customizedItem.quantity) || 1
+        );
+
+        if (product && !product.isMenuAvailable) {
+            setUnavailableModal({
+                variant: "item",
+                resourceName: product.name,
+                message: "This menu item is currently unavailable and cannot be added to the order.",
+                reason: product.unavailableReason || "",
+                unavailableIngredients: []
+            });
+
+            return;
+        }
+
+        const stockIssues = getProductStockIssues({
+            product: productForCheck,
+            cartItems: cart,
+            products,
+            addOns,
+            inventoryMap,
+            excludedLineId: editingLineId,
+            requestedQuantity,
+            extraIds
+        });
+
+        if (stockIssues.length > 0) {
+            showIngredientStockModal(
+                customizedItem.name || product?.name,
+                stockIssues,
+                requestedQuantity
+            );
+
+            return;
+        }
+
         const newLine = {
             id: editingLineId ||
                 `cart-${Date.now()}-${cartLineCounter.current++}`,
-            menuItemId: String(customizedItem.id ?? customizedItem.menuItemId),
+            menuItemId,
             name: customizedItem.name,
             price: Number(customizedItem.price) || 0,
             imagePath: customizedItem.imagePath || customizedItem.image || null,
-            quantity: Math.max(1, Number(customizedItem.quantity) || 1),
+            quantity: requestedQuantity,
             extras: selectedExtras,
             extraIds,
+            ingredients: productForCheck.ingredients || [],
             notes: String(customizedItem.notes || "").trim()
         };
 
@@ -823,17 +1400,63 @@ const Order = () => {
     const updateQuantity = (lineId, amount) => {
         if (isSubmitting) return;
 
-        setCart((currentCart) =>
-            currentCart
-                .map((item) => {
-                    if (item.id !== lineId) return item;
+        const currentItem = cart.find((item) => item.id === lineId);
 
-                    return {
-                        ...item,
-                        quantity: item.quantity + amount
-                    };
-                })
-                .filter((item) => item.quantity > 0)
+        if (!currentItem) return;
+
+        const newQuantity = currentItem.quantity + amount;
+
+        if (newQuantity <= 0) {
+            setCart((currentCart) =>
+                currentCart.filter((item) => item.id !== lineId)
+            );
+
+            return;
+        }
+
+        if (amount > 0) {
+            const product = products.find(
+                (currentProduct) =>
+                    currentProduct.id === String(currentItem.menuItemId)
+            );
+
+            const productForCheck = product || {
+                id: String(currentItem.menuItemId),
+                name: currentItem.name,
+                ingredients: currentItem.ingredients || []
+            };
+
+            const stockIssues = getProductStockIssues({
+                product: productForCheck,
+                cartItems: cart,
+                products,
+                addOns,
+                inventoryMap,
+                excludedLineId: lineId,
+                requestedQuantity: newQuantity,
+                extraIds: getCartExtraIds(currentItem)
+            });
+
+            if (stockIssues.length > 0) {
+                showIngredientStockModal(
+                    currentItem.name,
+                    stockIssues,
+                    newQuantity
+                );
+
+                return;
+            }
+        }
+
+        setCart((currentCart) =>
+            currentCart.map((item) => {
+                if (item.id !== lineId) return item;
+
+                return {
+                    ...item,
+                    quantity: item.quantity + amount
+                };
+            })
         );
     };
 
@@ -898,6 +1521,7 @@ const Order = () => {
                 },
                 body: JSON.stringify({
                     orderType,
+                    customerName: customerName.trim() || null,
                     tableId:
                         orderType === "dine_in"
                             ? selectedTableId
@@ -941,7 +1565,7 @@ const Order = () => {
                     orderType === "dine_in"
                         ? selectedTable?.name || "Dine-in"
                         : "Takeout",
-                customer: "Walk-in Customer",
+                customer: customerName.trim() || "Walk-in Customer",
                 status: savedOrder.status || "new",
                 paymentStatus: savedOrder.paymentStatus || "unpaid",
                 subtotal: Number(savedOrder.subtotal ?? total),
@@ -966,6 +1590,7 @@ const Order = () => {
 
             setCart([]);
             setSelectedTableId("");
+            setCustomerName("");
 
             setSuccessMessage(
                 openPaymentAfterSave
@@ -1145,6 +1770,7 @@ const Order = () => {
     const handleNewOrder = () => {
         setCart([]);
         setSelectedTableId("");
+        setCustomerName("");
         setSearchTerm("");
         setSelectedCategory("all");
         setSuccessMessage("");
@@ -1406,6 +2032,61 @@ const Order = () => {
                             </button>
                         </div>
 
+                        <div
+                            className="pos-customer-name-field"
+                            style={{
+                                marginTop: "16px",
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "7px"
+                            }}
+                        >
+                            <label
+                                htmlFor="pos-customer-name"
+                                style={{
+                                    fontSize: "13px",
+                                    fontWeight: 500,
+                                    color: "#444444"
+                                }}
+                            >
+                                Customer Name
+                                <span
+                                    style={{
+                                        marginLeft: "5px",
+                                        color: "#999999",
+                                        fontWeight: 400
+                                    }}
+                                >
+                                    (Optional)
+                                </span>
+                            </label>
+
+                            <input
+                                id="pos-customer-name"
+                                type="text"
+                                placeholder="Enter customer name"
+                                value={customerName}
+                                onChange={(event) =>
+                                    setCustomerName(event.target.value)
+                                }
+                                maxLength={100}
+                                disabled={isSubmitting}
+                                autoComplete="off"
+                                style={{
+                                    width: "100%",
+                                    height: "40px",
+                                    padding: "0 12px",
+                                    border: "1px solid #dddddd",
+                                    borderRadius: "6px",
+                                    outline: "none",
+                                    backgroundColor: "#ffffff",
+                                    color: "#333333",
+                                    fontSize: "13px",
+                                    boxSizing: "border-box"
+                                }}
+                            />
+                        </div>
+
                         {orderType === "dine_in" && (
                             <div className="pos-table-selection">
                                 <label>Table Number</label>
@@ -1543,6 +2224,8 @@ const Order = () => {
                                                         width: "30px",
                                                         height: "30px",
                                                         padding: 0,
+                                                        marginLeft: "auto",
+                                                        flexShrink: 0,
                                                         display: "inline-flex",
                                                         alignItems: "center",
                                                         justifyContent: "center",
@@ -1662,12 +2345,13 @@ const Order = () => {
                 item={selectedProduct}
                 editItem={editingCartItem}
                 addOns={addOns}
+                cartItems={cart}
                 table={
                     orderType === "dine_in"
                         ? selectedTable?.name || "No table selected"
                         : "Takeout"
                 }
-                customer="Walk-in Customer"
+                customer={customerName.trim() || "Walk-in Customer"}
                 onClose={closeExtrasModal}
                 onAddToOrder={addCustomizedItem}
             />

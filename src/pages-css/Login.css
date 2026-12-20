@@ -1,3 +1,4 @@
+
 .login-page {
     display: grid;
     grid-template-columns: 0.9fr 1.1fr;
@@ -173,6 +174,19 @@
     white-space: nowrap;
 }
 
+.login-error {
+    margin: -5px 0 0;
+    padding: 11px 13px;
+    border: 1px solid #fecdca;
+    border-radius: 8px;
+    background: #fef3f2;
+    color: #b42318;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+    animation: loginErrorAppear 0.25s ease both;
+}
+
 .login-button {
     display: flex;
     align-items: center;
@@ -190,8 +204,14 @@
     margin-top: 5px;
 }
 
-.login-button:hover {
+.login-button:hover:not(:disabled) {
     background: #ffc107;
+    color: #171717;
+}
+
+.login-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
 }
 
 .login-button span {
@@ -221,6 +241,7 @@
     padding: clamp(30px, 6vw, 80px);
     color: #fff;
 }
+
 .login-right-overlay {
     position: absolute;
     inset: 0;
@@ -248,7 +269,6 @@
     margin-bottom: 8px;
 }
 
-
 .login-right-content > p {
     max-width: 530px;
     color: rgba(255, 255, 255, 0.8);
@@ -270,6 +290,116 @@
 .login-image-author h4 {
     font-size: 22px;
     font-weight: 600;
+}
+
+.login-success-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    animation: loginOverlayFade 0.2s ease both;
+}
+
+.login-success-modal {
+    width: 100%;
+    max-width: 410px;
+    min-height: 310px;
+    padding: 52px 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    border-radius: 18px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.16);
+    animation: loginModalPop 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28) both;
+}
+
+.login-success-icon {
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #eaf6ed;
+    color: #47a447;
+    animation: loginSuccessIconPop 0.45s 0.12s cubic-bezier(0.18, 0.89, 0.32, 1.35) both;
+}
+
+.login-success-icon svg {
+    width: 39px;
+    height: 39px;
+}
+
+.login-success-modal h2 {
+    margin: 0 0 11px;
+    color: #252525;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.login-success-modal p {
+    margin: 0;
+    color: #888;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+@keyframes loginOverlayFade {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes loginModalPop {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.88);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes loginSuccessIconPop {
+    from {
+        opacity: 0;
+        transform: scale(0.4);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes loginErrorAppear {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 @media (max-width: 990px) {
@@ -310,7 +440,6 @@
         grid-template-columns: 1fr;
         overflow: visible;
     }
-   
 
     .login-left {
         min-height: 100vh;
@@ -384,5 +513,34 @@
 
     .login-right-content > p {
         font-size: 14px;
+    }
+
+    .login-success-modal {
+        min-height: 280px;
+        max-width: 100%;
+        padding: 40px 25px;
+    }
+
+    .login-success-icon {
+        width: 68px;
+        height: 68px;
+    }
+
+    .login-success-icon svg {
+        width: 35px;
+        height: 35px;
+    }
+
+    .login-success-modal h2 {
+        font-size: 22px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-success-overlay,
+    .login-success-modal,
+    .login-success-icon,
+    .login-error {
+        animation: none;
     }
 }

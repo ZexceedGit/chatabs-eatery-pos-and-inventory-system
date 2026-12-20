@@ -177,6 +177,8 @@
     color: #252525;
 }
 
+/* Featured article */
+
 .articles-expanded-page .articles-expanded-featured {
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
@@ -186,8 +188,11 @@
 
 .articles-expanded-page .articles-expanded-featured-image {
     position: relative;
+    align-self: center;
     width: 100%;
+    height: 390px;
     min-height: 390px;
+    max-height: 390px;
     display: block;
     padding: 0;
     overflow: hidden;
@@ -213,7 +218,7 @@
 .articles-expanded-page .articles-expanded-featured-placeholder {
     width: 100%;
     height: 100%;
-    min-height: 390px;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -303,6 +308,8 @@
     gap: 15px;
 }
 
+/* More stories */
+
 .articles-expanded-page .articles-expanded-previous {
     margin-top: 58px;
 }
@@ -355,6 +362,7 @@
     min-width: 0;
     display: grid;
     grid-template-columns: 205px minmax(0, 1fr);
+    align-items: start;
     gap: 23px;
     padding: 14px;
     background: #ffffff;
@@ -368,8 +376,8 @@
 
 .articles-expanded-page .articles-expanded-card-image {
     width: 100%;
-    min-height: 150px;
-    height: 100%;
+    height: 160px;
+    min-height: 160px;
     display: block;
     padding: 0;
     overflow: hidden;
@@ -381,7 +389,7 @@
 .articles-expanded-page .articles-expanded-card-image > img {
     width: 100%;
     height: 100%;
-    min-height: 150px;
+    min-height: 0;
     display: block;
     object-fit: cover;
     transition: transform 0.35s ease;
@@ -393,8 +401,8 @@
 
 .articles-expanded-page .articles-expanded-image-placeholder {
     width: 100%;
-    height: 100%;
-    min-height: 150px;
+    height: 160px;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -476,6 +484,8 @@
     display: flex;
     justify-content: flex-end;
 }
+
+/* Loading and empty states */
 
 .articles-expanded-page .articles-expanded-state {
     min-height: 280px;
@@ -879,11 +889,29 @@
 }
 
 .articles-expanded-page .articles-reader-related-content h3 {
-    min-height: 44px;
+    min-height: 45px;
+    max-height: 45px;
     margin: 9px 0 7px;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     color: #303030;
     font-size: 15px;
     line-height: 1.5;
+}
+
+.articles-expanded-page .articles-reader-related-content > p {
+    min-height: 54px;
+    max-height: 54px;
+    margin: 0 0 12px;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    color: #777777;
+    font-size: 11px;
+    line-height: 1.6;
 }
 
 .articles-expanded-page .articles-reader-related-content small {
@@ -911,26 +939,44 @@
     gap: 11px;
 }
 
-/* Responsive */
+/* Tablet */
 
 @media (max-width: 950px) {
     .articles-expanded-page .articles-expanded-featured {
         grid-template-columns: minmax(0, 1fr) minmax(280px, 0.9fr);
     }
 
-    .articles-expanded-page .articles-expanded-featured-image,
-    .articles-expanded-page .articles-expanded-featured-placeholder {
+    .articles-expanded-page .articles-expanded-featured-image {
+        height: 340px;
         min-height: 340px;
+        max-height: 340px;
+    }
+
+    .articles-expanded-page .articles-expanded-featured-placeholder {
+        height: 100%;
+        min-height: 0;
     }
 
     .articles-expanded-page .articles-expanded-card {
         grid-template-columns: 180px minmax(0, 1fr);
     }
 
+    .articles-expanded-page .articles-expanded-card-image,
+    .articles-expanded-page .articles-expanded-image-placeholder {
+        height: 150px;
+        min-height: 150px;
+    }
+
+    .articles-expanded-page .articles-expanded-card-image > img {
+        height: 150px;
+    }
+
     .articles-expanded-page .articles-reader-related-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* Mobile and small tablet */
 
 @media (max-width: 700px) {
     .articles-expanded-page {
@@ -976,11 +1022,16 @@
         grid-template-columns: 1fr;
     }
 
-    .articles-expanded-page .articles-expanded-featured-image,
-    .articles-expanded-page .articles-expanded-featured-placeholder {
-        min-height: 280px;
-        height: 55vw;
+    .articles-expanded-page .articles-expanded-featured-image {
+        align-self: stretch;
+        height: clamp(280px, 55vw, 370px);
+        min-height: clamp(280px, 55vw, 370px);
         max-height: 370px;
+    }
+
+    .articles-expanded-page .articles-expanded-featured-placeholder {
+        height: 100%;
+        min-height: 0;
     }
 
     .articles-expanded-page .articles-expanded-featured-content {
@@ -1002,9 +1053,13 @@
     }
 
     .articles-expanded-page .articles-expanded-card-image,
-    .articles-expanded-page .articles-expanded-card-image > img,
     .articles-expanded-page .articles-expanded-image-placeholder {
+        height: 130px;
         min-height: 130px;
+    }
+
+    .articles-expanded-page .articles-expanded-card-image > img {
+        height: 130px;
     }
 
     .articles-expanded-page .articles-expanded-card-body h3 {
@@ -1064,6 +1119,8 @@
     }
 }
 
+/* Small mobile */
+
 @media (max-width: 480px) {
     .articles-expanded-page {
         padding: 35px 17px 55px;
@@ -1088,9 +1145,15 @@
         font-size: 9px;
     }
 
-    .articles-expanded-page .articles-expanded-featured-image,
-    .articles-expanded-page .articles-expanded-featured-placeholder {
+    .articles-expanded-page .articles-expanded-featured-image {
+        height: 225px;
         min-height: 225px;
+        max-height: 225px;
+    }
+
+    .articles-expanded-page .articles-expanded-featured-placeholder {
+        height: 100%;
+        min-height: 0;
     }
 
     .articles-expanded-page .articles-expanded-featured-content {
@@ -1116,9 +1179,13 @@
     }
 
     .articles-expanded-page .articles-expanded-card-image,
-    .articles-expanded-page .articles-expanded-card-image > img,
     .articles-expanded-page .articles-expanded-image-placeholder {
+        height: 115px;
         min-height: 115px;
+    }
+
+    .articles-expanded-page .articles-expanded-card-image > img {
+        height: 115px;
     }
 
     .articles-expanded-page .articles-expanded-card-body {

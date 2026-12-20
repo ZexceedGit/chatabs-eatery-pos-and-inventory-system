@@ -1,3 +1,4 @@
+
 import {
   Router,
   type Request,
@@ -70,6 +71,8 @@ interface RecipeRow {
   ingredientName: string;
   unit: string;
   quantity: string | number;
+  currentStock: string | number | null;
+  isActive: boolean | number;
 }
 
 interface InsertResult {
@@ -676,7 +679,9 @@ const getMenuItem = async (
       CAST(ri.inventory_item_id AS CHAR) AS inventoryItemId,
       i.name AS ingredientName,
       i.unit,
-      ri.quantity_required AS quantity
+      ri.quantity_required AS quantity,
+      i.current_stock AS currentStock,
+      CAST(i.is_active AS UNSIGNED) AS isActive
     FROM recipe_ingredients ri
     INNER JOIN inventory_items i
       ON i.id = ri.inventory_item_id
@@ -767,7 +772,9 @@ const getAllMenuItems = async (): Promise<
       CAST(ri.inventory_item_id AS CHAR) AS inventoryItemId,
       i.name AS ingredientName,
       i.unit,
-      ri.quantity_required AS quantity
+      ri.quantity_required AS quantity,
+      i.current_stock AS currentStock,
+      CAST(i.is_active AS UNSIGNED) AS isActive
     FROM recipe_ingredients ri
     INNER JOIN inventory_items i
       ON i.id = ri.inventory_item_id
@@ -786,6 +793,8 @@ const getAllMenuItems = async (): Promise<
       ingredientName: recipe.ingredientName,
       unit: recipe.unit,
       quantity: recipe.quantity,
+      currentStock: recipe.currentStock,
+      isActive: recipe.isActive,
     });
 
     recipeMap.set(recipe.menuItemId, current);
@@ -840,6 +849,16 @@ const formatMenuItem = (
   ...item,
   price: Number(item.price),
   isAvailable: Boolean(item.isAvailable),
+  recipe: item.recipe.map((ingredient) => ({
+    ...ingredient,
+    quantity: Number(ingredient.quantity),
+    currentStock:
+      ingredient.currentStock === null ||
+      ingredient.currentStock === undefined
+        ? null
+        : Number(ingredient.currentStock),
+    isActive: Boolean(ingredient.isActive),
+  })),
   extras: item.extras.map((extra) => ({
     ...extra,
     price: Number(extra.price),

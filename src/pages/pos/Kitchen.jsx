@@ -421,6 +421,11 @@ const Kitchen = () => {
                   ? order.items
                   : [];
 
+                const customerName =
+                  typeof order.customerName === "string"
+                    ? order.customerName.trim()
+                    : "";
+
                 return (
                   <article
                     className={`pos-kitchen-ticket ${
@@ -443,9 +448,9 @@ const Kitchen = () => {
 
                       <span
                         className="pos-kitchen-ticket-number"
-                        title={`Order #${order.orderNumber || order.id}`}
+                        title={customerName || "Walk-in Customer"}
                       >
-                        #{order.orderNumber || order.id}
+                        {customerName || "Walk-in Customer"}
                       </span>
                     </div>
 
