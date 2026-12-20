@@ -791,6 +791,7 @@ const Order = () => {
     const [hideUnavailable, setHideUnavailable] = useState(false);
     const [orderType, setOrderType] = useState("dine_in");
     const [selectedTableId, setSelectedTableId] = useState("");
+    const [customerName, setCustomerName] = useState("");
 
     const [loading, setLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1520,6 +1521,7 @@ const Order = () => {
                 },
                 body: JSON.stringify({
                     orderType,
+                    customerName: customerName.trim() || null,
                     tableId:
                         orderType === "dine_in"
                             ? selectedTableId
@@ -1563,7 +1565,7 @@ const Order = () => {
                     orderType === "dine_in"
                         ? selectedTable?.name || "Dine-in"
                         : "Takeout",
-                customer: "Walk-in Customer",
+                customer: customerName.trim() || "Walk-in Customer",
                 status: savedOrder.status || "new",
                 paymentStatus: savedOrder.paymentStatus || "unpaid",
                 subtotal: Number(savedOrder.subtotal ?? total),
@@ -1588,6 +1590,7 @@ const Order = () => {
 
             setCart([]);
             setSelectedTableId("");
+            setCustomerName("");
 
             setSuccessMessage(
                 openPaymentAfterSave
@@ -1767,6 +1770,7 @@ const Order = () => {
     const handleNewOrder = () => {
         setCart([]);
         setSelectedTableId("");
+        setCustomerName("");
         setSearchTerm("");
         setSelectedCategory("all");
         setSuccessMessage("");
@@ -2028,6 +2032,61 @@ const Order = () => {
                             </button>
                         </div>
 
+                        <div
+                            className="pos-customer-name-field"
+                            style={{
+                                marginTop: "16px",
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "7px"
+                            }}
+                        >
+                            <label
+                                htmlFor="pos-customer-name"
+                                style={{
+                                    fontSize: "13px",
+                                    fontWeight: 500,
+                                    color: "#444444"
+                                }}
+                            >
+                                Customer Name
+                                <span
+                                    style={{
+                                        marginLeft: "5px",
+                                        color: "#999999",
+                                        fontWeight: 400
+                                    }}
+                                >
+                                    (Optional)
+                                </span>
+                            </label>
+
+                            <input
+                                id="pos-customer-name"
+                                type="text"
+                                placeholder="Enter customer name"
+                                value={customerName}
+                                onChange={(event) =>
+                                    setCustomerName(event.target.value)
+                                }
+                                maxLength={100}
+                                disabled={isSubmitting}
+                                autoComplete="off"
+                                style={{
+                                    width: "100%",
+                                    height: "40px",
+                                    padding: "0 12px",
+                                    border: "1px solid #dddddd",
+                                    borderRadius: "6px",
+                                    outline: "none",
+                                    backgroundColor: "#ffffff",
+                                    color: "#333333",
+                                    fontSize: "13px",
+                                    boxSizing: "border-box"
+                                }}
+                            />
+                        </div>
+
                         {orderType === "dine_in" && (
                             <div className="pos-table-selection">
                                 <label>Table Number</label>
@@ -2165,6 +2224,8 @@ const Order = () => {
                                                         width: "30px",
                                                         height: "30px",
                                                         padding: 0,
+                                                        marginLeft: "auto",
+                                                        flexShrink: 0,
                                                         display: "inline-flex",
                                                         alignItems: "center",
                                                         justifyContent: "center",
@@ -2290,7 +2351,7 @@ const Order = () => {
                         ? selectedTable?.name || "No table selected"
                         : "Takeout"
                 }
-                customer="Walk-in Customer"
+                customer={customerName.trim() || "Walk-in Customer"}
                 onClose={closeExtrasModal}
                 onAddToOrder={addCustomizedItem}
             />

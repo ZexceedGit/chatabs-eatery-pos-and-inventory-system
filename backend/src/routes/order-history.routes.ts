@@ -13,6 +13,7 @@ interface OrderHistoryRow {
   id: string;
   orderNumber: string;
   orderType: OrderType;
+  customerName: string | null;
   tableNumber: string | null;
   orderStatus: string;
   paymentStatus: string;
@@ -217,6 +218,7 @@ router.get("/", async (request: Request, response: Response) => {
         CAST(o.id AS CHAR) AS id,
         o.order_number AS orderNumber,
         o.order_type AS orderType,
+        o.customer_name AS customerName,
         rt.table_number AS tableNumber,
         o.status AS orderStatus,
         o.payment_status AS paymentStatus,
@@ -347,6 +349,7 @@ router.get("/", async (request: Request, response: Response) => {
       return {
         id: row.id,
         orderNumber: row.orderNumber,
+        customerName: row.customerName,
         source:
           row.orderType === "dine_in"
             ? formatTableSource(row.tableNumber)

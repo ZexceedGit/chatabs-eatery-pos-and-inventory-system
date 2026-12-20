@@ -24,6 +24,7 @@ interface ActiveOrderRow {
   id: string;
   orderNumber: string;
   orderType: OrderType;
+  customerName: string | null;
   tableId: string | null;
   orderStatus: OrderStatus;
   paymentStatus: PaymentStatus;
@@ -50,6 +51,7 @@ interface ActiveOrderResponse {
   id: string;
   orderNumber: string;
   type: OrderType;
+  customerName: string | null;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   subtotal: number;
@@ -197,6 +199,7 @@ const formatOrder = (
   id: row.id,
   orderNumber: row.orderNumber,
   type: row.orderType,
+  customerName: row.customerName,
   status: row.orderStatus,
   paymentStatus: row.paymentStatus,
   subtotal: Number(row.subtotal),
@@ -435,6 +438,7 @@ router.get("/", async (request, response) => {
         CAST(o.id AS CHAR) AS id,
         o.order_number AS orderNumber,
         o.order_type AS orderType,
+        o.customer_name AS customerName,
         CAST(o.table_id AS CHAR) AS tableId,
         o.status AS orderStatus,
         o.payment_status AS paymentStatus,

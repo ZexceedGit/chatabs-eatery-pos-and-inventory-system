@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import '../../pages-css/Tables.css';
 import POSBar from '../../components/POSBar/POSBar';
@@ -100,13 +101,15 @@ const getPaymentLabel = (order) => {
     return labels[status] || status.replaceAll('_', ' ');
 };
 
-const getOrderNumber = (order) => {
+const getCustomerName = (order) => {
     const value =
-        order.orderNumber ||
-        order.order_number ||
-        order.id;
+        order.customerName ||
+        order.customer_name ||
+        order.customer;
 
-    return value ? `#${value}` : 'Order';
+    return typeof value === 'string' && value.trim()
+        ? value.trim()
+        : 'Walk-in Customer';
 };
 
 const getOrderTimestamp = (order) => {
@@ -474,7 +477,7 @@ const Tables = () => {
                                             </strong>
 
                                             <span className="pos-serve-order-number">
-                                                {getOrderNumber(order)}
+                                                {getCustomerName(order)}
                                             </span>
                                         </div>
 
@@ -563,7 +566,7 @@ const Tables = () => {
                                                 className="pos-serve-mark-button"
                                                 onClick={() => handleMarkServed(order)}
                                                 disabled={isServing}
-                                                aria-label={`Mark ${getOrderNumber(order)} as served`}
+                                                aria-label={`Mark ${order.orderNumber || order.id} as served`}
                                             >
                                                 {isServing ? (
                                                     <span className="pos-serve-button-spinner" />

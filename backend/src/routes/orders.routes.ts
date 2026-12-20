@@ -1,3 +1,4 @@
+
 import { Router, type Request } from "express";
 import jwt from "jsonwebtoken";
 import { randomUUID } from "node:crypto";
@@ -31,7 +32,6 @@ interface AddOnRow {
   name: string;
   price: string | number;
 }
-
 
 interface RecipeUsageRow {
   menuItemId: string;
@@ -89,6 +89,7 @@ interface OrderItemInput {
 
 interface CreateOrderInput {
   orderType: OrderType;
+  customerName: string | null;
   tableId: string | null;
   notes: string | null;
   items: OrderItemInput[];
@@ -108,6 +109,7 @@ interface KitchenOrderRow {
   id: string;
   orderNumber: string;
   orderType: OrderType;
+  customerName: string | null;
   status: OrderStatus;
   createdAt: Date | string;
   tableNumber: string | null;
@@ -129,6 +131,7 @@ interface KitchenOrderResponse {
   id: string;
   orderNumber: string;
   orderType: OrderType;
+  customerName: string | null;
   source: string;
   status: OrderStatus;
   createdAt: Date | string;
@@ -239,6 +242,26 @@ const parseOrderInput = (
     input.orderType !== "delivery"
   ) {
     return { success: false, message: "Invalid order type." };
+  }
+
+  let customerName: string | null = null;
+
+  if (input.customerName !== undefined && input.customerName !== null) {
+    if (typeof input.customerName !== "string") {
+      return {
+        success: false,
+        message: "Customer name must be text.",
+      };
+    }
+
+    customerName = input.customerName.trim() || null;
+
+    if (customerName && customerName.length > 100) {
+      return {
+        success: false,
+        message: "Customer name cannot exceed 100 characters.",
+      };
+    }
   }
 
   let tableId: string | null = null;
@@ -395,6 +418,7 @@ const parseOrderInput = (
     success: true,
     data: {
       orderType: input.orderType,
+      customerName,
       tableId,
       notes,
       items,
@@ -611,6 +635,7 @@ router.get("/kitchen", async (request, response) => {
         CAST(co.id AS CHAR) AS id,
         co.order_number AS orderNumber,
         co.order_type AS orderType,
+        co.customer_name AS customerName,
         co.status AS status,
         co.created_at AS createdAt,
         rt.table_number AS tableNumber,
@@ -647,6 +672,7 @@ router.get("/kitchen", async (request, response) => {
           id: row.id,
           orderNumber: row.orderNumber,
           orderType: row.orderType,
+          customerName: row.customerName,
           source,
           status: row.status,
           createdAt: row.createdAt,
@@ -1541,6 +1567,7 @@ router.post("/", async (request, response) => {
       `INSERT INTO customer_orders (
         order_number,
         order_type,
+        customer_name,
         table_id,
         status,
         payment_status,
@@ -1549,10 +1576,11 @@ router.post("/", async (request, response) => {
         total,
         notes,
         created_by
-      ) VALUES (?, ?, ?, 'new', 'unpaid', ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, 'new', 'unpaid', ?, ?, ?, ?, ?)`,
       [
         orderNumber,
         data.orderType,
+        data.customerName,
         data.tableId,
         subtotal,
         discount,
@@ -1897,6 +1925,7 @@ router.post("/", async (request, response) => {
         id: orderId,
         orderNumber,
         orderType: data.orderType,
+        customerName: data.customerName,
         tableId: data.tableId,
         status: "new",
         paymentStatus: "unpaid",

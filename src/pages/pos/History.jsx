@@ -38,6 +38,17 @@ const currencyFormatter = new Intl.NumberFormat("en-PH", {
 const formatPrice = (amount) =>
     `₱${currencyFormatter.format(Number(amount) || 0)}`;
 
+const getCustomerName = (order) => {
+    const value =
+        order.customerName ??
+        order.customer_name ??
+        order.customer;
+
+    return typeof value === "string" && value.trim()
+        ? value.trim()
+        : "Walk-in Customer";
+};
+
 const getOrderDate = (value) => {
     const date = new Date(value);
 
@@ -281,6 +292,7 @@ const History = () => {
             .filter((order) => {
                 const searchableContent = [
                     order.orderNumber,
+                    getCustomerName(order),
                     order.source,
                     order.type,
                     order.payment,
@@ -429,7 +441,7 @@ const History = () => {
 
                             <input
                                 type="text"
-                                placeholder="Search order ID, item, or table..."
+                                placeholder="Search order ID, customer, item, or table..."
                                 value={searchTerm}
                                 onChange={(event) =>
                                     setSearchTerm(event.target.value)
@@ -665,12 +677,18 @@ const History = () => {
                                                 }}
                                                 tabIndex={0}
                                                 role="button"
-                                                aria-label={`View order ${order.orderNumber}`}
+                                                aria-label={`View order ${order.orderNumber} for ${getCustomerName(order)}`}
                                             >
                                                 <td>
-                                                    <span className="pos-history-order-id">
-                                                        {order.orderNumber}
-                                                    </span>
+                                                    <div className="pos-history-datetime">
+                                                        <span className="pos-history-order-id">
+                                                            {order.orderNumber}
+                                                        </span>
+
+                                                        <small>
+                                                            {getCustomerName(order)}
+                                                        </small>
+                                                    </div>
                                                 </td>
 
                                                 <td>
@@ -996,6 +1014,14 @@ const History = () => {
                                 </div>
 
                                 <div className="pos-history-receipt-meta">
+                                    <div>
+                                        <span>Customer</span>
+
+                                        <strong>
+                                            {getCustomerName(selectedOrder)}
+                                        </strong>
+                                    </div>
+
                                     <div>
                                         <span>
                                             <CalendarDays size={13} />
