@@ -1,23 +1,31 @@
-
 .stocks-layout {
+    --stocks-bg: #f6f6f3;
+    --stocks-surface: #ffffff;
+    --stocks-border: #e7e7e2;
+    --stocks-border-soft: #eeeeea;
+    --stocks-text: #252623;
+    --stocks-muted: #85867f;
+    --stocks-subtle: #a1a199;
+    --stocks-accent: #b79a4c;
     width: 100%;
     min-height: 100vh;
     display: flex;
-    background: #f6f6f3;
+    background: var(--stocks-bg);
+    color: var(--stocks-text);
 }
 
 .stocks-page {
     flex: 1;
     min-width: 0;
     min-height: 100vh;
-    padding: 32px clamp(20px, 2.8vw, 42px);
+    padding: 34px clamp(22px, 3vw, 46px);
     overflow-x: hidden;
-    background: #f6f6f3;
+    background: var(--stocks-bg);
 }
 
 .stocks-container {
     width: 100%;
-    max-width: 1450px;
+    max-width: 1480px;
     margin: 0 auto;
 }
 
@@ -25,14 +33,12 @@
     box-sizing: border-box;
 }
 
-/* HEADER */
-
 .stocks-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 22px;
-    margin-bottom: 27px;
+    margin-bottom: 26px;
 }
 
 .stocks-header-copy {
@@ -42,24 +48,24 @@
 .stocks-eyebrow {
     display: block;
     margin-bottom: 7px;
-    color: #9b8040;
+    color: #99834c;
     font-size: 9px;
     font-weight: 700;
-    letter-spacing: 1.4px;
+    letter-spacing: 1.35px;
 }
 
 .stocks-header h1 {
     margin: 0;
-    color: #26251f;
-    font-size: 28px;
+    color: var(--stocks-text);
+    font-size: clamp(27px, 2.2vw, 31px);
     font-weight: 700;
-    letter-spacing: -0.8px;
+    letter-spacing: -0.9px;
     line-height: 1.2;
 }
 
 .stocks-header p {
     margin: 7px 0 0;
-    color: #87847c;
+    color: var(--stocks-muted);
     font-size: 12px;
     line-height: 1.6;
 }
@@ -78,25 +84,25 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 0 13px;
-    border-radius: 6px;
+    padding: 0 14px;
+    border-radius: 7px;
     font-family: inherit;
     font-size: 11px;
     font-weight: 600;
     cursor: pointer;
-    transition: 0.18s ease;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .stocks-refresh-button {
     background: #fff;
-    border: 1px solid #e4e2db;
-    color: #66635b;
+    border: 1px solid #deded9;
+    color: #555650;
 }
 
 .stocks-refresh-button:hover:not(:disabled) {
-    background: #faf9f6;
-    border-color: #d1cdbf;
-    color: #333;
+    background: #f9f9f7;
+    border-color: #c9c9c2;
+    color: #222;
 }
 
 .stocks-refresh-button:disabled {
@@ -108,25 +114,24 @@
     animation: stocks-spin 1s linear infinite;
 }
 
+.stocks-add-button {
+    padding: 0 16px;
+    background: #252623;
+    border: 1px solid #5d5e57;
+    color: #fff;
+}
+
+.stocks-add-button:hover {
+    background: #3a3b36;
+    border-color: #6a6b63;
+    transform: translateY(-1px);
+}
+
 @keyframes stocks-spin {
     to {
         transform: rotate(360deg);
     }
 }
-
-.stocks-add-button {
-    padding: 0 16px;
-    background: #ffc107;
-    border: 1px solid #efb900;
-    color: #302609;
-}
-
-.stocks-add-button:hover {
-    background: #f0b900;
-    border-color: #dda900;
-}
-
-/* ERROR MESSAGE */
 
 .stocks-page-error {
     display: flex;
@@ -149,15 +154,16 @@
 }
 
 .stocks-page-error button {
-    padding: 5px 9px;
-    border: 1px solid #e9d6d1;
-    border-radius: 4px;
+    padding: 6px 10px;
+    border: 1px solid #dcdcd6;
+    border-radius: 5px;
     background: #fff;
-    color: #945148;
+    color: #62645c;
     font-family: inherit;
     font-size: 10px;
     font-weight: 600;
     cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease;
 }
 
 .stocks-page-error button:disabled {
@@ -165,31 +171,42 @@
     cursor: not-allowed;
 }
 
-/* DASHBOARD-INSPIRED SUMMARY CARDS */
-
 .stocks-overview {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 13px;
-    margin-bottom: 23px;
+    gap: 0;
+    margin-bottom: 27px;
+    overflow: hidden;
+    background: var(--stocks-surface);
+    border: 1px solid var(--stocks-border);
+    border-radius: 9px;
 }
 
 .stocks-overview-card {
     min-width: 0;
-    min-height: 106px;
+    min-height: 104px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 12px 15px;
-    background: #fff;
-    border: 1px solid #e7e7e7;
-    border-radius: 9px;
-    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    padding: 16px 20px;
+    background: transparent;
+    border: 0;
+    border-right: 1px solid var(--stocks-border-soft);
+    border-radius: 0;
+    box-shadow: none;
+    transition: background 0.18s ease;
 }
 
-.stocks-overview-card:hover {
-    border-color: #dcdcdc;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.025);
+.stocks-overview-card:last-child {
+    border-right: 0;
+}
+
+.stocks-overview-card:hover,
+.stocks-overview-highlight,
+.stocks-overview-highlight:hover {
+    background: #fbfbf9;
+    border-color: var(--stocks-border-soft);
+    box-shadow: none;
 }
 
 .stocks-overview-top {
@@ -200,68 +217,55 @@
 }
 
 .stocks-overview-icon {
-    width: 34px;
-    height: 34px;
+    width: auto;
+    height: auto;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    background: #f1f1f1;
-    border: 1px solid #e8e8e8;
-    border-radius: 8px;
-    color: #292929;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    color: #777971;
 }
 
-.stocks-overview-badge {
-    min-height: 22px;
+.stocks-overview-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.stocks-overview-badge,
+.stocks-overview-badge.total,
+.stocks-overview-badge.positive,
+.stocks-overview-badge.warning,
+.stocks-overview-badge.danger {
+    min-height: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0 8px;
-    border: 1px solid transparent;
-    border-radius: 30px;
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 0.3px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #92938c;
+    box-shadow: none;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0;
     white-space: nowrap;
-}
-
-.stocks-overview-badge.total {
-    background: #fff;
-    border-color: #e8e5dc;
-    color: #706a5d;
-}
-
-.stocks-overview-badge.positive {
-    background: #22c55e;
-    border-color: #18a84d;
-    color: #fff;
-    box-shadow: 0 2px 6px rgba(34, 197, 94, 0.13);
-}
-
-.stocks-overview-badge.warning {
-    background: #f5a900;
-    border-color: #e49a00;
-    color: #fff;
-    box-shadow: 0 2px 6px rgba(245, 169, 0, 0.14);
-}
-
-.stocks-overview-badge.danger {
-    background: #ef4444;
-    border-color: #dc3030;
-    color: #fff;
-    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.13);
 }
 
 .stocks-overview-content {
     min-width: 0;
-    margin-top: 8px;
+    margin-top: 13px;
 }
 
-.stocks-overview-label {
+.stocks-overview-label,
+.stocks-overview-highlight .stocks-overview-label {
     display: block;
     margin-bottom: 5px;
-    color: #555;
+    color: #71736c;
     font-size: 10px;
     font-weight: 600;
 }
@@ -271,74 +275,34 @@
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
-    gap: 5px 7px;
+    gap: 5px 8px;
 }
 
-.stocks-overview-value-row h2 {
+.stocks-overview-value-row h2,
+.stocks-overview-highlight .stocks-overview-value-row h2 {
     margin: 0;
-    color: #202020;
-    font-size: 25px;
+    color: #242520;
+    font-size: 26px;
     font-weight: 700;
-    letter-spacing: -0.7px;
+    letter-spacing: -0.8px;
     line-height: 1.05;
     font-variant-numeric: tabular-nums;
 }
 
-.stocks-overview-value-row > span {
-    color: #777;
+.stocks-overview-value-row > span,
+.stocks-overview-highlight .stocks-overview-value-row > span {
+    color: #969790;
     font-size: 9px;
     font-weight: 400;
     line-height: 1.4;
 }
 
-.stocks-overview-highlight {
-    background: linear-gradient(
-        125deg,
-        #ffe46b 0%,
-        #ffc844 48%,
-        #ff9f43 100%
-    );
-    border-color: #f6ba44;
-    box-shadow: 0 3px 10px rgba(242, 164, 49, 0.09);
-}
-
-.stocks-overview-highlight:hover {
-    border-color: #eea12f;
-    box-shadow: 0 5px 14px rgba(242, 164, 49, 0.17);
-}
-
-.stocks-overview-highlight .stocks-overview-icon {
-    background: rgba(255, 255, 255, 0.45);
-    border-color: rgba(255, 255, 255, 0.55);
-    color: #29200c;
-}
-
-.stocks-overview-highlight .stocks-overview-badge.total {
-    background: rgba(255, 255, 255, 0.45);
-    border-color: rgba(255, 255, 255, 0.45);
-    color: #49340e;
-}
-
-.stocks-overview-highlight .stocks-overview-label {
-    color: #49340e;
-}
-
-.stocks-overview-highlight .stocks-overview-value-row h2 {
-    color: #38270a;
-}
-
-.stocks-overview-highlight .stocks-overview-value-row > span {
-    color: #664719;
-}
-
-/* INVENTORY SECTION */
-
 .stocks-section {
     min-width: 0;
-    padding: 23px;
-    background: #fff;
-    border: 1px solid #e8e6df;
-    border-radius: 9px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
 }
 
 .stocks-section-header {
@@ -346,7 +310,7 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: 15px;
-    margin-bottom: 21px;
+    margin-bottom: 18px;
 }
 
 .stocks-section-header > div {
@@ -356,23 +320,23 @@
 .stocks-section-eyebrow {
     display: block;
     margin-bottom: 6px;
-    color: #a08a51;
+    color: #99834c;
     font-size: 9px;
     font-weight: 700;
-    letter-spacing: 1.2px;
+    letter-spacing: 1.1px;
 }
 
 .stocks-section-header h2 {
     margin: 0;
-    color: #292822;
-    font-size: 18px;
+    color: #292a25;
+    font-size: 17px;
     font-weight: 700;
-    letter-spacing: -0.35px;
+    letter-spacing: -0.3px;
 }
 
 .stocks-section-header p {
     margin: 6px 0 0;
-    color: #929087;
+    color: #92938c;
     font-size: 11px;
     line-height: 1.6;
 }
@@ -380,24 +344,22 @@
 .stocks-result-count {
     display: inline-flex;
     align-items: center;
-    min-height: 26px;
-    padding: 0 9px;
-    border: 1px solid #e9e7e0;
-    border-radius: 5px;
-    background: #faf9f6;
-    color: #77746b;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #888981;
     font-size: 10px;
-    font-weight: 550;
+    font-weight: 500;
     white-space: nowrap;
 }
-
-/* TOOLBAR */
 
 .stocks-toolbar {
     display: flex;
     align-items: center;
     gap: 9px;
-    margin-bottom: 16px;
+    margin-bottom: 13px;
 }
 
 .stocks-search {
@@ -407,17 +369,17 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 0 11px;
+    padding: 0 12px;
     background: #fff;
-    border: 1px solid #e5e3dc;
-    border-radius: 6px;
-    color: #99958b;
+    border: 1px solid #e3e3de;
+    border-radius: 7px;
+    color: #888a82;
     transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .stocks-search:focus-within {
-    border-color: #d6b54d;
-    box-shadow: 0 0 0 3px rgba(230, 183, 53, 0.08);
+    border-color: #c7ad66;
+    box-shadow: 0 0 0 3px rgba(199, 173, 102, 0.09);
 }
 
 .stocks-search input {
@@ -428,13 +390,13 @@
     background: transparent;
     border: none;
     outline: none;
-    color: #333;
+    color: #33352f;
     font-family: inherit;
     font-size: 11px;
 }
 
 .stocks-search input::placeholder {
-    color: #aaa79e;
+    color: #a2a39c;
 }
 
 .stocks-search button {
@@ -448,13 +410,13 @@
     background: transparent;
     border: none;
     border-radius: 4px;
-    color: #999;
+    color: #8d8e87;
     cursor: pointer;
 }
 
 .stocks-search button:hover {
-    background: #f2f1ed;
-    color: #444;
+    background: #f1f1ed;
+    color: #333;
 }
 
 .stocks-filter-select {
@@ -465,14 +427,14 @@
     gap: 8px;
     padding: 0 11px;
     background: #fff;
-    border: 1px solid #e5e3dc;
-    border-radius: 6px;
-    color: #96928a;
+    border: 1px solid #e3e3de;
+    border-radius: 7px;
+    color: #85877f;
     transition: border-color 0.18s ease;
 }
 
 .stocks-filter-select:focus-within {
-    border-color: #d6b54d;
+    border-color: #c7ad66;
 }
 
 .stocks-filter-select select {
@@ -483,7 +445,7 @@
     background: transparent;
     border: none;
     outline: none;
-    color: #5f5c54;
+    color: #5d5f58;
     font-family: inherit;
     font-size: 10px;
     cursor: pointer;
@@ -495,30 +457,46 @@
     align-items: center;
     justify-content: center;
     gap: 5px;
-    padding: 0 7px;
-    background: transparent;
-    border: none;
-    color: #8e7538;
+    padding: 0 10px;
+    background: #fff;
+    border: 1px solid #deded8;
+    border-radius: 6px;
+    color: #66685f;
     font-family: inherit;
     font-size: 10px;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .stocks-clear-filter:hover {
-    color: #654d16;
+    background: #f7f7f4;
+    border-color: #c9c9c2;
+    color: #33352f;
 }
-
-/* TABLE */
 
 .stocks-table-wrap {
     width: 100%;
     overflow-x: auto;
-    border: 1px solid #eae8e2;
-    border-radius: 7px;
+    background: #fff;
+    border: 1px solid #e7e7e2;
+    border-radius: 9px;
     scrollbar-width: thin;
-    scrollbar-color: #d8d4c8 transparent;
+    scrollbar-color: #d4d4ce transparent;
+}
+
+.stocks-table-wrap::-webkit-scrollbar {
+    height: 5px;
+}
+
+.stocks-table-wrap::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.stocks-table-wrap::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+    background: #d4d4ce;
 }
 
 .stocks-table {
@@ -529,39 +507,39 @@
 }
 
 .stocks-table thead {
-    background: #faf9f6;
+    background: #fafaf8;
 }
 
 .stocks-table th {
-    height: 43px;
-    padding: 0 15px;
-    border-bottom: 1px solid #eae8e2;
-    color: #89857b;
+    height: 42px;
+    padding: 0 16px;
+    border-bottom: 1px solid #eaeae5;
+    color: #898b83;
     font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.65px;
+    font-weight: 650;
+    letter-spacing: 0.6px;
     white-space: nowrap;
 }
 
 .stocks-table th:first-child {
-    padding-left: 18px;
+    padding-left: 19px;
 }
 
 .stocks-table td {
-    height: 72px;
-    padding: 11px 15px;
-    border-bottom: 1px solid #efeee9;
-    color: #55534c;
+    height: 70px;
+    padding: 11px 16px;
+    border-bottom: 1px solid #f0f0ed;
+    color: #555750;
     font-size: 11px;
     vertical-align: middle;
 }
 
 .stocks-table td:first-child {
-    padding-left: 18px;
+    padding-left: 19px;
 }
 
 .stocks-table tbody tr:last-child td {
-    border-bottom: none;
+    border-bottom: 0;
 }
 
 .stocks-table-row {
@@ -569,7 +547,7 @@
 }
 
 .stocks-table-row:hover {
-    background: #fdfcf9;
+    background: #fafaf8;
 }
 
 .stocks-actions-heading {
@@ -577,8 +555,6 @@
     text-align: right;
     padding-right: 18px !important;
 }
-
-/* ITEM INFORMATION */
 
 .stocks-table-item {
     min-width: 0;
@@ -588,22 +564,22 @@
 }
 
 .stocks-table-item-icon {
-    width: 40px;
-    height: 40px;
+    width: 39px;
+    height: 39px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     overflow: hidden;
-    background: #f6f5f1;
-    border: 1px solid #eae8e1;
+    background: #f4f4f1;
+    border: 1px solid #ededE8;
     border-radius: 7px;
-    color: #8c897f;
+    color: #888a82;
     object-fit: cover;
 }
 
 .stocks-table-placeholder {
-    background: #f8f7f3;
+    background: #f6f6f3;
 }
 
 .stocks-item-info {
@@ -616,7 +592,7 @@
 .stocks-item-info strong {
     display: block;
     overflow: hidden;
-    color: #33312b;
+    color: #30312c;
     font-size: 12px;
     font-weight: 650;
     text-overflow: ellipsis;
@@ -625,26 +601,24 @@
 
 .stocks-item-info > span {
     overflow: hidden;
-    color: #a09c92;
+    color: #9a9b94;
     font-size: 9px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .stocks-table-category {
-    display: inline-flex;
+    display: inline;
     align-items: center;
-    min-height: 24px;
-    padding: 0 8px;
-    border: 1px solid #eceae4;
-    border-radius: 4px;
-    background: #faf9f6;
-    color: #77746b;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #777970;
     font-size: 10px;
     white-space: nowrap;
 }
-
-/* STOCK QUANTITY */
 
 .stocks-stock-info {
     display: flex;
@@ -653,7 +627,7 @@
 }
 
 .stocks-stock-info > strong {
-    color: #33312c;
+    color: #33352f;
     font-size: 12px;
     font-weight: 650;
     white-space: nowrap;
@@ -661,18 +635,16 @@
 }
 
 .stocks-stock-info > strong > span {
-    color: #77746b;
+    color: #777970;
     font-size: 10px;
     font-weight: 500;
 }
 
 .stocks-stock-info small {
-    color: #a09b90;
+    color: #9a9b94;
     font-size: 9px;
     line-height: 1.3;
 }
-
-/* VIBRANT STOCK STATUS COLORS */
 
 .stocks-status {
     display: inline-flex;
@@ -681,8 +653,8 @@
     min-height: 25px;
     padding: 0 9px;
     border: 1px solid transparent;
-    border-radius: 5px;
-    font-size: 9px;
+    border-radius: 6px;
+    font-size: 10px;
     font-weight: 650;
     white-space: nowrap;
 }
@@ -692,34 +664,46 @@
     height: 7px;
     flex-shrink: 0;
     border-radius: 50%;
-    background: currentColor;
 }
 
 .stocks-status.in-stock {
-    background: #e5f9ed;
-    border-color: #a9e6bf;
-    color: #087c39;
+    background: #edf8f1;
+    border-color: #c8e8d2;
+    color: #18784b;
+}
+
+.stocks-status.in-stock > span {
+    background: #20a464;
+    box-shadow: 0 0 0 2px rgba(32, 164, 100, 0.12);
 }
 
 .stocks-status.low-stock {
-    background: #fff3cc;
-    border-color: #f2d36c;
-    color: #986000;
+    background: #fff7e5;
+    border-color: #f0dfb0;
+    color: #986500;
+}
+
+.stocks-status.low-stock > span {
+    background: #d99a16;
+    box-shadow: 0 0 0 2px rgba(217, 154, 22, 0.13);
 }
 
 .stocks-status.out-stock {
-    background: #ffe9e7;
-    border-color: #f2b7b0;
-    color: #c02f27;
+    background: #fff0ef;
+    border-color: #f1cdca;
+    color: #bd3e3e;
 }
 
-/* ACTION BUTTONS */
+.stocks-status.out-stock > span {
+    background: #e05252;
+    box-shadow: 0 0 0 2px rgba(224, 82, 82, 0.12);
+}
 
 .stocks-item-actions {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 5px;
+    gap: 3px;
 }
 
 .stocks-item-action {
@@ -730,70 +714,68 @@
     gap: 5px;
     padding: 0 8px;
     background: #fff;
-    border: 1px solid #e9e7e1;
+    border: 1px solid #deded8;
     border-radius: 5px;
-    color: #77746b;
+    color: #686a62;
     font-family: inherit;
     font-size: 9px;
-    font-weight: 550;
+    font-weight: 600;
     cursor: pointer;
-    transition: 0.16s ease;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .stocks-item-action:hover {
-    background: #faf7ee;
-    border-color: #e6d9b4;
-    color: #80671f;
+    background: #f7f7f4;
+    border-color: #c7c7c0;
+    color: #292a25;
 }
 
-/* EMPTY STATE */
-
 .stocks-empty {
-    min-height: 225px;
+    min-height: 220px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-direction: column;
     gap: 9px;
     padding: 25px;
-    color: #99968e;
+    color: #999b93;
     text-align: center;
 }
 
 .stocks-empty-icon {
-    width: 43px;
-    height: 43px;
+    width: auto;
+    height: auto;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 3px;
-    background: #f7f6f2;
-    border: 1px solid #eae8e1;
-    border-radius: 50%;
-    color: #928b78;
+    margin-bottom: 4px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    color: #969890;
 }
 
 .stocks-empty strong {
-    color: #424039;
+    color: #42443e;
     font-size: 12px;
     font-weight: 650;
 }
 
 .stocks-empty span {
     max-width: 330px;
-    color: #99968e;
+    color: #92948c;
     font-size: 10px;
     line-height: 1.6;
 }
 
 .stocks-empty button {
-    min-height: 29px;
-    margin-top: 3px;
-    padding: 0 10px;
+    min-height: 30px;
+    margin-top: 4px;
+    padding: 0 11px;
     background: #fff;
-    border: 1px solid #e5e1d5;
+    border: 1px solid #e1e1dc;
     border-radius: 5px;
-    color: #81703e;
+    color: #55574f;
     font-family: inherit;
     font-size: 10px;
     font-weight: 600;
@@ -801,10 +783,8 @@
 }
 
 .stocks-empty button:hover {
-    background: #faf8f1;
+    background: #f7f7f4;
 }
-
-/* PAGINATION */
 
 .stocks-pagination-footer {
     display: flex;
@@ -812,11 +792,11 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 13px;
-    margin-top: 16px;
+    margin-top: 15px;
 }
 
 .stocks-pagination-count {
-    color: #99958b;
+    color: #92948c;
     font-size: 10px;
     font-variant-numeric: tabular-nums;
 }
@@ -830,7 +810,7 @@
 .stocks-page-numbers {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
 }
 
 .stocks-page-button {
@@ -841,14 +821,14 @@
     justify-content: center;
     padding: 0 8px;
     background: #fff;
-    border: 1px solid #e7e4dc;
+    border: 1px solid #e3e3de;
     border-radius: 5px;
-    color: #69665e;
+    color: #666860;
     font-family: inherit;
     font-size: 10px;
     font-weight: 600;
     cursor: pointer;
-    transition: 0.16s ease;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .stocks-page-button.number {
@@ -856,15 +836,15 @@
 }
 
 .stocks-page-button:hover:not(:disabled):not(.active) {
-    background: #faf9f5;
-    border-color: #d8d2c4;
-    color: #333;
+    background: #f7f7f4;
+    border-color: #cecec7;
+    color: #30312c;
 }
 
 .stocks-page-button.active {
-    background: #fff8e5;
-    border-color: #e5b735;
-    color: #725717;
+    background: #292a25;
+    border-color: #292a25;
+    color: #fff;
     cursor: default;
 }
 
@@ -882,11 +862,9 @@
     width: 15px;
     display: inline-flex;
     justify-content: center;
-    color: #aaa69b;
+    color: #a2a39c;
     font-size: 11px;
 }
-
-/* MODAL OVERLAY */
 
 .stocks-modal-overlay {
     position: fixed;
@@ -896,9 +874,21 @@
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: rgba(28, 27, 23, 0.46);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
+    overflow-y: auto;
+    background: rgba(24, 25, 22, 0.43);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    scrollbar-width: thin;
+    scrollbar-color: #cfcfc8 transparent;
+}
+
+.stocks-modal-overlay::-webkit-scrollbar {
+    width: 5px;
+}
+
+.stocks-modal-overlay::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+    background: #cfcfc8;
 }
 
 .stocks-modal {
@@ -910,32 +900,25 @@
     flex-direction: column;
     overflow: hidden;
     background: #fff;
-    border: 1px solid #e8e5dc;
-    border-radius: 9px;
+    border: 1px solid #e5e5e0;
+    border-radius: 11px;
     box-shadow: 0 20px 65px rgba(0, 0, 0, 0.17);
-    animation: stocks-modal-in 0.2s ease;
+    animation: stocks-modal-in 0.22s ease;
 }
 
 .stocks-modal::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
-    height: 3px;
-    z-index: 1;
-    background: #e6b735;
+    display: none;
 }
 
 @keyframes stocks-modal-in {
     from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(9px) scale(0.99);
     }
 
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: translateY(0) scale(1);
     }
 }
 
@@ -944,47 +927,47 @@
     align-items: center;
     justify-content: space-between;
     gap: 15px;
-    padding: 21px 23px;
-    border-bottom: 1px solid #eeece6;
+    padding: 20px 23px;
+    border-bottom: 1px solid #ededE9;
     flex-shrink: 0;
 }
 
 .stocks-modal-header > div > span {
     display: block;
     margin-bottom: 6px;
-    color: #a18a4d;
+    color: #99834c;
     font-size: 9px;
     font-weight: 700;
-    letter-spacing: 1.2px;
+    letter-spacing: 1.1px;
 }
 
 .stocks-modal-header h2 {
     margin: 0;
-    color: #292822;
+    color: #292a25;
     font-size: 19px;
     font-weight: 700;
     letter-spacing: -0.4px;
 }
 
 .stocks-modal-close {
-    width: 33px;
-    height: 33px;
+    width: 34px;
+    height: 34px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     padding: 0;
-    background: #faf9f6;
-    border: 1px solid #e9e7e0;
-    border-radius: 5px;
-    color: #77746c;
+    background: #fff;
+    border: 1px solid #e7e7e2;
+    border-radius: 6px;
+    color: #73756d;
     cursor: pointer;
-    transition: 0.16s ease;
+    transition: background 0.16s ease, color 0.16s ease;
 }
 
 .stocks-modal-close:hover:not(:disabled) {
-    background: #f0eee8;
-    color: #222;
+    background: #f4f4f1;
+    color: #292a25;
 }
 
 .stocks-modal-close:disabled {
@@ -996,35 +979,43 @@
     padding: 22px 23px;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #d7d2c6 transparent;
+    scrollbar-color: #d1d1ca transparent;
 }
 
-/* DETAILS MODAL */
+.stocks-modal-body::-webkit-scrollbar {
+    width: 5px;
+}
+
+.stocks-modal-body::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+    background: #d1d1ca;
+}
 
 .stocks-details-top {
     display: flex;
     align-items: center;
     gap: 13px;
     min-width: 0;
-    margin-bottom: 19px;
-    padding: 14px;
-    background: #faf9f6;
-    border: 1px solid #ece9e0;
-    border-radius: 7px;
+    margin-bottom: 17px;
+    padding: 0 0 17px;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid #eeeeea;
+    border-radius: 0;
 }
 
 .stocks-details-icon {
-    width: 49px;
-    height: 49px;
+    width: 50px;
+    height: 50px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     overflow: hidden;
-    background: #f6f3e9;
-    border: 1px solid #ebe4d1;
+    background: #f3f3f0;
+    border: 1px solid #e8e8e3;
     border-radius: 7px;
-    color: #8e7842;
+    color: #85877f;
     object-fit: cover;
 }
 
@@ -1035,7 +1026,8 @@
 
 .stocks-details-name h3 {
     overflow: hidden;
-    color: #292822;
+    margin: 0;
+    color: #292a25;
     font-size: 14px;
     font-weight: 700;
     text-overflow: ellipsis;
@@ -1045,12 +1037,12 @@
 .stocks-details-name > span {
     display: block;
     margin-top: 5px;
-    color: #87837a;
+    color: #85877f;
     font-size: 10px;
 }
 
 .stocks-details-name .stocks-details-sku {
-    color: #a09b90;
+    color: #a0a199;
     font-size: 9px;
 }
 
@@ -1061,42 +1053,43 @@
 .stocks-details-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
-    margin-bottom: 19px;
+    gap: 0 20px;
+    margin-bottom: 18px;
 }
 
 .stocks-details-grid > div {
     min-width: 0;
-    min-height: 72px;
+    min-height: 65px;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 7px;
-    padding: 12px 13px;
-    background: #fff;
-    border: 1px solid #ebe9e3;
-    border-radius: 6px;
+    gap: 6px;
+    padding: 11px 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid #eeeeea;
+    border-radius: 0;
 }
 
 .stocks-details-grid > div > span {
-    color: #8d8980;
+    color: #898b83;
     font-size: 10px;
 }
 
 .stocks-details-grid > div > strong {
     overflow-wrap: anywhere;
-    color: #36342e;
+    color: #34362f;
     font-size: 12px;
     font-weight: 650;
 }
 
 .stocks-details-grid .stocks-detail-stock {
-    background: #fffaf0;
-    border-color: #eee4c9;
+    background: transparent;
+    border-color: #eeeeea;
 }
 
 .stocks-details-grid .stocks-detail-stock strong {
-    color: #826500;
+    color: #292a25;
     font-size: 17px;
 }
 
@@ -1105,7 +1098,7 @@
     justify-content: flex-end;
     gap: 8px;
     padding-top: 15px;
-    border-top: 1px solid #eeece6;
+    border-top: 1px solid #eeeeea;
 }
 
 .stocks-details-adjust,
@@ -1116,32 +1109,30 @@
     align-items: center;
     justify-content: center;
     gap: 7px;
-    padding: 0 13px;
-    border-radius: 5px;
+    padding: 0 14px;
+    border-radius: 6px;
     font-family: inherit;
     font-size: 10px;
     font-weight: 650;
     cursor: pointer;
-    transition: 0.16s ease;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .stocks-details-adjust {
     background: #fff;
-    border: 1px solid #e6e3d9;
-    color: #615d52;
+    border: 1px solid #e3e3de;
+    color: #5f6159;
 }
 
 .stocks-details-adjust:hover {
-    background: #f8f7f2;
-    border-color: #d8d1bd;
+    background: #f6f6f3;
+    border-color: #cecec7;
 }
-
-/* FORMS */
 
 .stocks-form {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 15px;
 }
 
 .stocks-form-field {
@@ -1156,43 +1147,43 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
-    color: #48463f;
+    color: #484a43;
     font-size: 10px;
     font-weight: 650;
 }
 
 .stocks-field-label > span {
-    color: #a09c92;
+    color: #999b93;
     font-size: 9px;
     font-weight: 400;
 }
 
 .stocks-input {
     width: 100%;
-    min-height: 40px;
-    padding: 0 11px;
+    min-height: 41px;
+    padding: 0 12px;
     background: #fff;
-    border: 1px solid #e5e3dc;
+    border: 1px solid #e3e3de;
     border-radius: 6px;
     outline: none;
-    color: #34322c;
+    color: #34362f;
     font-family: inherit;
     font-size: 11px;
     transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .stocks-input:focus {
-    border-color: #d5b44c;
-    box-shadow: 0 0 0 3px rgba(230, 183, 53, 0.08);
+    border-color: #c7ad66;
+    box-shadow: 0 0 0 3px rgba(199, 173, 102, 0.09);
 }
 
 .stocks-input::placeholder {
-    color: #aaa69d;
+    color: #a3a49d;
 }
 
 .stocks-input[readonly] {
-    background: #f7f6f2;
-    color: #77746c;
+    background: #f6f6f3;
+    color: #777970;
     cursor: default;
 }
 
@@ -1201,7 +1192,7 @@
 }
 
 .stocks-field-hint {
-    color: #9a968c;
+    color: #999b93;
     font-size: 9px;
     line-height: 1.5;
 }
@@ -1209,39 +1200,37 @@
 .stocks-form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 12px;
+    gap: 14px 13px;
 }
 
 .stocks-form-grid > .stocks-form-field {
     min-width: 0;
 }
 
-/* IMAGE UPLOAD */
-
 .stocks-image-upload {
     display: flex;
     align-items: center;
     gap: 13px;
     min-width: 0;
-    padding: 13px;
-    background: #faf9f6;
-    border: 1px solid #eae7df;
+    padding: 12px;
+    background: #fafaf8;
+    border: 1px dashed #dcdcd5;
     border-radius: 7px;
 }
 
 .stocks-upload-preview,
 .stocks-upload-placeholder {
-    width: 49px;
-    height: 49px;
+    width: 50px;
+    height: 50px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     overflow: hidden;
-    background: #f5f2e8;
-    border: 1px solid #e9e2cf;
+    background: #f1f1ed;
+    border: 1px solid #e5e5df;
     border-radius: 6px;
-    color: #8e7842;
+    color: #85877f;
     object-fit: cover;
 }
 
@@ -1256,7 +1245,7 @@
 .stocks-upload-info strong {
     max-width: 100%;
     overflow: hidden;
-    color: #444139;
+    color: #44463f;
     font-size: 10px;
     font-weight: 600;
     text-overflow: ellipsis;
@@ -1264,7 +1253,7 @@
 }
 
 .stocks-upload-info > span {
-    color: #9a968b;
+    color: #999b93;
     font-size: 9px;
 }
 
@@ -1272,20 +1261,20 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 25px;
+    min-height: 26px;
     margin-top: 2px;
-    padding: 0 9px;
+    padding: 0 10px;
     background: #fff;
-    border: 1px solid #e5e1d5;
-    border-radius: 4px;
-    color: #79642a;
+    border: 1px solid #e1e1db;
+    border-radius: 5px;
+    color: #5d5f57;
     font-size: 9px;
     font-weight: 600;
     cursor: pointer;
 }
 
 .stocks-file-button:hover {
-    background: #faf7eb;
+    background: #f2f2ee;
 }
 
 .stocks-hidden-file {
@@ -1298,16 +1287,15 @@
     clip-path: inset(50%);
 }
 
-/* STOCK ADJUSTMENT */
-
 .stocks-adjust-item {
     display: flex;
     align-items: center;
     gap: 11px;
-    padding: 12px;
-    background: #faf9f6;
-    border: 1px solid #eae7df;
-    border-radius: 7px;
+    padding: 0 0 14px;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid #eeeeea;
+    border-radius: 0;
 }
 
 .stocks-adjust-item > div:last-child {
@@ -1319,7 +1307,7 @@
 
 .stocks-adjust-item strong {
     overflow: hidden;
-    color: #37352f;
+    color: #373931;
     font-size: 12px;
     font-weight: 650;
     text-overflow: ellipsis;
@@ -1327,7 +1315,7 @@
 }
 
 .stocks-adjust-item span {
-    color: #8e8a80;
+    color: #8f9189;
     font-size: 10px;
 }
 
@@ -1344,38 +1332,36 @@
     justify-content: center;
     gap: 7px;
     background: #fff;
-    border: 1px solid #e5e3dc;
+    border: 1px solid #e3e3de;
     border-radius: 6px;
-    color: #77736a;
+    color: #777970;
     font-family: inherit;
     font-size: 10px;
     font-weight: 600;
     cursor: pointer;
-    transition: 0.16s ease;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .stocks-adjust-type button:hover {
-    background: #faf9f5;
+    background: #f7f7f4;
 }
 
 .stocks-adjust-type button.selected {
-    background: #fff8e5;
-    border-color: #e5cc81;
-    color: #85671c;
+    background: #f4f1e7;
+    border-color: #d5c89e;
+    color: #5e512e;
 }
 
 .stocks-form-error {
     margin: 0;
     padding: 10px 12px;
-    background: #fff7f5;
-    border: 1px solid #eddcd7;
+    background: #fff6f4;
+    border: 1px solid #efd9d5;
     border-radius: 6px;
     color: #a65349;
     font-size: 10px;
     line-height: 1.6;
 }
-
-/* MODAL FOOTER */
 
 .stocks-modal-actions {
     display: flex;
@@ -1384,28 +1370,28 @@
     gap: 8px;
     margin-top: 3px;
     padding-top: 15px;
-    border-top: 1px solid #eeece6;
+    border-top: 1px solid #eeeeea;
 }
 
 .stocks-modal-cancel {
     background: #fff;
-    border: 1px solid #e5e3dc;
-    color: #69665e;
+    border: 1px solid #e3e3de;
+    color: #62645c;
 }
 
 .stocks-modal-cancel:hover:not(:disabled) {
-    background: #f8f7f3;
+    background: #f6f6f3;
 }
 
 .stocks-modal-primary {
-    background: #ffc107;
-    border: 1px solid #efb900;
-    color: #302609;
+    background: #292a25;
+    border: 1px solid #5a5b54;
+    color: #fff;
 }
 
 .stocks-modal-primary:hover:not(:disabled) {
-    background: #f0b900;
-    border-color: #dda900;
+    background: #41423c;
+    border-color: #74756d;
 }
 
 .stocks-modal-primary:disabled,
@@ -1414,47 +1400,18 @@
     cursor: not-allowed;
 }
 
-/* TABLET */
-
 @media (max-width: 1050px) {
     .stocks-page {
-        padding-right: 23px;
-        padding-left: 23px;
-    }
-
-    .stocks-overview {
-        gap: 9px;
+        padding-right: 24px;
+        padding-left: 24px;
     }
 
     .stocks-overview-card {
-        padding: 11px;
-    }
-
-    .stocks-overview-icon {
-        width: 32px;
-        height: 32px;
-    }
-
-    .stocks-overview-badge {
-        min-height: 20px;
-        padding: 0 6px;
-        font-size: 7px;
-    }
-
-    .stocks-overview-label {
-        font-size: 9px;
+        padding: 15px 16px;
     }
 
     .stocks-overview-value-row h2 {
-        font-size: 23px;
-    }
-
-    .stocks-overview-value-row > span {
-        font-size: 8px;
-    }
-
-    .stocks-section {
-        padding: 19px;
+        font-size: 24px;
     }
 
     .stocks-toolbar {
@@ -1476,35 +1433,34 @@
     }
 
     .stocks-overview-card {
-        min-height: 106px;
-        padding: 12px 15px;
+        min-height: 100px;
+        padding: 14px 16px;
     }
 
-    .stocks-overview-icon {
-        width: 34px;
-        height: 34px;
+    .stocks-overview-card:nth-child(odd) {
+        border-right: 1px solid var(--stocks-border-soft);
     }
 
-    .stocks-overview-badge {
-        min-height: 22px;
-        padding: 0 8px;
-        font-size: 8px;
+    .stocks-overview-card:nth-child(-n + 2) {
+        border-bottom: 1px solid var(--stocks-border-soft);
     }
 
-    .stocks-overview-label {
-        font-size: 10px;
+    .stocks-overview-card:nth-child(even) {
+        border-right: 0;
+    }
+
+    .stocks-overview-card:nth-child(n + 3) {
+        border-bottom: 0;
     }
 
     .stocks-overview-value-row h2 {
-        font-size: 25px;
+        font-size: 24px;
     }
 
-    .stocks-overview-value-row > span {
-        font-size: 9px;
+    .stocks-section {
+        padding: 0;
     }
 }
-
-/* MOBILE */
 
 @media (max-width: 650px) {
     .stocks-layout {
@@ -1538,8 +1494,8 @@
     }
 
     .stocks-refresh-button {
-        width: 35px;
-        min-width: 35px;
+        width: 36px;
+        min-width: 36px;
         padding: 0;
         font-size: 0;
     }
@@ -1558,19 +1514,12 @@
 
     .stocks-overview {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 9px;
-        margin-bottom: 17px;
+        margin-bottom: 20px;
     }
 
     .stocks-overview-card {
-        min-height: 99px;
-        gap: 7px;
-        padding: 10px 11px;
-    }
-
-    .stocks-overview-icon {
-        width: 32px;
-        height: 32px;
+        min-height: 94px;
+        padding: 11px 12px;
     }
 
     .stocks-overview-icon svg {
@@ -1579,13 +1528,11 @@
     }
 
     .stocks-overview-badge {
-        min-height: 20px;
-        padding: 0 6px;
-        font-size: 7px;
+        font-size: 8px;
     }
 
     .stocks-overview-content {
-        margin-top: 6px;
+        margin-top: 9px;
     }
 
     .stocks-overview-label {
@@ -1597,7 +1544,7 @@
     }
 
     .stocks-overview-value-row h2 {
-        font-size: 23px;
+        font-size: 22px;
     }
 
     .stocks-overview-value-row > span {
@@ -1605,12 +1552,12 @@
     }
 
     .stocks-section {
-        padding: 15px;
+        padding: 0;
     }
 
     .stocks-section-header {
         align-items: flex-start;
-        margin-bottom: 16px;
+        margin-bottom: 14px;
     }
 
     .stocks-section-header h2 {
@@ -1623,15 +1570,13 @@
     }
 
     .stocks-result-count {
-        min-height: 24px;
-        padding: 0 7px;
         font-size: 9px;
     }
 
     .stocks-toolbar {
         align-items: stretch;
         gap: 8px;
-        margin-bottom: 13px;
+        margin-bottom: 12px;
     }
 
     .stocks-search {
@@ -1657,8 +1602,7 @@
 
     .stocks-table-wrap {
         overflow: visible;
-        border: none;
-        border-radius: 0;
+        border-radius: 8px;
     }
 
     .stocks-table {
@@ -1673,7 +1617,7 @@
 
     .stocks-table tbody {
         display: grid;
-        gap: 9px;
+        gap: 0;
     }
 
     .stocks-table-row {
@@ -1684,15 +1628,20 @@
             "category status"
             "actions actions";
         align-items: center;
-        gap: 10px 8px;
-        padding: 12px;
+        gap: 9px 8px;
+        padding: 13px 12px;
         background: #fff;
-        border: 1px solid #eae8e2;
-        border-radius: 7px;
+        border: 0;
+        border-bottom: 1px solid #eeeeea;
+        border-radius: 0;
+    }
+
+    .stocks-table tbody tr:last-child {
+        border-bottom: 0;
     }
 
     .stocks-table-row:hover {
-        background: #fff;
+        background: #fafaf8;
     }
 
     .stocks-table-row td {
@@ -1701,7 +1650,7 @@
         display: flex;
         align-items: center;
         padding: 0;
-        border: none;
+        border: 0;
     }
 
     .stocks-table-row td[data-label="Item"] {
@@ -1726,8 +1675,8 @@
     .stocks-table-row td[data-label="Actions"] {
         grid-area: actions;
         justify-content: flex-end;
-        padding-top: 9px;
-        border-top: 1px solid #efeee8;
+        padding-top: 7px;
+        border-top: 1px solid #f0f0ed;
     }
 
     .stocks-table-item {
@@ -1748,7 +1697,6 @@
     }
 
     .stocks-table-category {
-        min-height: 21px;
         font-size: 9px;
     }
 
@@ -1766,8 +1714,8 @@
 
     .stocks-status {
         min-height: 23px;
-        padding: 0 7px;
         gap: 5px;
+        padding: 0 7px;
         font-size: 8px;
     }
 
@@ -1779,7 +1727,7 @@
     .stocks-item-actions {
         width: 100%;
         justify-content: flex-end;
-        gap: 6px;
+        gap: 5px;
     }
 
     .stocks-item-action {
@@ -1793,7 +1741,7 @@
         display: block !important;
         padding: 0 !important;
         background: transparent !important;
-        border: none !important;
+        border: 0 !important;
     }
 
     .stocks-empty-row td {
@@ -1803,8 +1751,6 @@
 
     .stocks-empty {
         min-height: 190px;
-        border: 1px solid #eae8e2;
-        border-radius: 7px;
     }
 
     .stocks-pagination-footer {
@@ -1833,9 +1779,24 @@
         padding: 0 7px;
         font-size: 9px;
     }
-}
 
-/* SMALL MOBILE */
+    .stocks-modal-overlay {
+        align-items: center;
+        padding: 14px;
+    }
+
+    .stocks-modal {
+        max-height: calc(100vh - 28px);
+    }
+
+    .stocks-modal-header {
+        padding: 18px;
+    }
+
+    .stocks-modal-body {
+        padding: 18px;
+    }
+}
 
 @media (max-width: 420px) {
     .stocks-page {
@@ -1870,34 +1831,9 @@
         height: 14px;
     }
 
-    .stocks-section {
-        padding: 12px;
-    }
-
     .stocks-overview-card {
-        min-height: 96px;
-        gap: 6px;
-        padding: 9px;
-    }
-
-    .stocks-overview-icon {
-        width: 29px;
-        height: 29px;
-    }
-
-    .stocks-overview-icon svg {
-        width: 15px;
-        height: 15px;
-    }
-
-    .stocks-overview-badge {
-        min-height: 19px;
-        padding: 0 5px;
-        font-size: 6px;
-    }
-
-    .stocks-overview-label {
-        font-size: 8px;
+        min-height: 90px;
+        padding: 10px;
     }
 
     .stocks-overview-value-row h2 {
@@ -1910,7 +1846,7 @@
 
     .stocks-section-header {
         flex-direction: column;
-        gap: 8px;
+        gap: 7px;
     }
 
     .stocks-result-count {
@@ -1918,12 +1854,12 @@
     }
 
     .stocks-table-row {
-        padding: 10px;
-        gap: 9px 6px;
+        padding: 11px 10px;
+        gap: 8px 6px;
     }
 
     .stocks-item-actions {
-        gap: 5px;
+        gap: 4px;
     }
 
     .stocks-item-action {
@@ -1951,13 +1887,16 @@
         font-size: 18px;
     }
 
+    .stocks-details-top {
+        flex-wrap: wrap;
+    }
+
     .stocks-details-grid {
-        gap: 7px;
+        gap: 0 14px;
     }
 
     .stocks-details-grid > div {
-        min-height: 66px;
-        padding: 10px;
+        min-height: 62px;
     }
 
     .stocks-details-grid > div > strong {

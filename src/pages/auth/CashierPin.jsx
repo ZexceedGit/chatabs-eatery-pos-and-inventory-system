@@ -26,21 +26,43 @@ const CashierPin = ({ onLoginSuccess }) => {
     useEffect(() => {
         const fetchCashiers = async () => {
             try {
-                const response = await fetch(`${API_BASE_URL}/api/auth/cashiers`);
-                const data = await response.json();
+                const response = await fetch(
+                    `${API_BASE_URL}/api/auth/cashiers/available`,
+                    {
+                        method: 'GET',
+                        credentials: 'include',
+                    }
+                );
 
-                if (!response.ok) {
+                const data = await response.json().catch(() => null);
+
+                if (!response.ok || data?.success === false) {
                     throw new Error(
-                        data.message || 'Unable to load cashier accounts.'
+                        data?.message || 'Unable to load cashier accounts.'
                     );
                 }
 
-                const availableCashiers = data.cashiers || [];
+                if (!Array.isArray(data?.cashiers)) {
+                    throw new Error(
+                        'The server returned an invalid cashier account list.'
+                    );
+                }
+
+                const availableCashiers = data.cashiers
+                    .map((cashier) => ({
+                        id: String(cashier.id ?? ''),
+                        fullName: String(
+                            cashier.fullName ?? cashier.full_name ?? ''
+                        ).trim(),
+                    }))
+                    .filter((cashier) => cashier.id && cashier.fullName);
 
                 setCashiers(availableCashiers);
 
                 if (availableCashiers.length > 0) {
                     setSelectedCashierId(availableCashiers[0].id);
+                } else {
+                    setSelectedCashierId('');
                 }
             } catch (error) {
                 setError(
@@ -59,8 +81,10 @@ const CashierPin = ({ onLoginSuccess }) => {
     );
 
     const getInitials = (fullName) => {
-        return fullName
+        return String(fullName || '')
+            .trim()
             .split(/\s+/)
+            .filter(Boolean)
             .slice(0, 2)
             .map((part) => part.charAt(0))
             .join('')
@@ -119,10 +143,14 @@ const CashierPin = ({ onLoginSuccess }) => {
                 }),
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (!response.ok) {
-                throw new Error(data.message || 'PIN verification failed.');
+            if (!response.ok || data?.success === false) {
+                throw new Error(data?.message || 'PIN verification failed.');
+            }
+
+            if (!data?.user) {
+                throw new Error('The server returned an invalid login response.');
             }
 
             onLoginSuccess(data.user);
@@ -139,7 +167,6 @@ const CashierPin = ({ onLoginSuccess }) => {
 
     return (
         <div className="cashier-page">
-
             <div className="cashier-left">
                 <div className="cashier-overlay"></div>
 
@@ -148,9 +175,7 @@ const CashierPin = ({ onLoginSuccess }) => {
                 </div>
 
                 <div className="cashier-left-content">
-                    <h2>
-                        Good service starts at the counter.
-                    </h2>
+                    <h2>Good service starts at the counter.</h2>
 
                     <p>
                         Every great dining experience begins with
@@ -187,7 +212,6 @@ const CashierPin = ({ onLoginSuccess }) => {
             </div>
 
             <div className="cashier-right">
-
                 <div className="cashier-datetime">
                     <span>
                         {currentDate.toLocaleDateString(undefined, {
@@ -207,7 +231,6 @@ const CashierPin = ({ onLoginSuccess }) => {
                 </div>
 
                 <div className="cashier-content">
-
                     <div className="cashier-heading">
                         <span className="cashier-label">EMPLOYEE ACCESS</span>
                         <h1>Cashier sign in</h1>
@@ -217,12 +240,11 @@ const CashierPin = ({ onLoginSuccess }) => {
                     </div>
 
                     <div className="employee-selection">
-
                         {isLoading && (
                             <p>Loading cashier accounts...</p>
                         )}
 
-                        {!isLoading && cashiers.length === 0 && (
+                        {!isLoading && !error && cashiers.length === 0 && (
                             <p>No active cashier accounts found.</p>
                         )}
 
@@ -241,7 +263,6 @@ const CashierPin = ({ onLoginSuccess }) => {
                                 <p>{cashier.fullName}</p>
                             </button>
                         ))}
-
                     </div>
 
                     <div className="pin-section">
@@ -272,7 +293,6 @@ const CashierPin = ({ onLoginSuccess }) => {
                     )}
 
                     <div className="cashier-keypad">
-
                         {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((number) => (
                             <button
                                 key={number}
@@ -318,7 +338,6 @@ const CashierPin = ({ onLoginSuccess }) => {
                         >
                             ⌫
                         </button>
-
                     </div>
 
                     <button
@@ -334,16 +353,13 @@ const CashierPin = ({ onLoginSuccess }) => {
                         {isSubmitting ? 'Verifying...' : 'Sign In'}
                         <span>→</span>
                     </button>
-
                 </div>
 
                 <div className="cashier-footer">
                     <p>© 2026 Chatabs Eatery. All rights reserved.</p>
                     <span>POS SYSTEM · V1.0</span>
                 </div>
-
             </div>
-
         </div>
     );
 };
