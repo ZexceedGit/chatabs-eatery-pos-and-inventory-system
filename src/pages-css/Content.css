@@ -1,4 +1,3 @@
-
 .content-page {
     --content-bg: #f6f6f3;
     --content-surface: #ffffff;
@@ -72,7 +71,7 @@
     gap: 8px;
     margin-bottom: 9px;
     color: #99834c;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 1.1px;
 }
@@ -95,7 +94,7 @@
 .content-container .content-editor-heading p {
     margin: 7px 0 0;
     color: #85877f;
-    font-size: 11px;
+    font-size: 13px;
     line-height: 1.6;
 }
 
@@ -112,7 +111,7 @@
     border-radius: 7px;
     color: #fff;
     font-family: inherit;
-    font-size: 10px;
+    font-size: 11.5px;
     font-weight: 650;
     cursor: pointer;
     transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
@@ -174,7 +173,7 @@
     border-radius: 0;
     color: #85877f;
     font-family: inherit;
-    font-size: 10px;
+    font-size: 13px;
     font-weight: 550;
     white-space: nowrap;
     cursor: pointer;
@@ -205,7 +204,7 @@
     background: transparent;
     border-radius: 0;
     color: #a0a199;
-    font-size: 9px;
+    font-size: 10.5px;
     font-weight: 550;
 }
 
@@ -248,7 +247,7 @@
     outline: 0;
     color: #34362f;
     font-family: inherit;
-    font-size: 11px;
+    font-size: 12.5px;
 }
 
 .content-container .content-search input::placeholder {
@@ -292,7 +291,7 @@
     padding: 0 15px;
     border-bottom: 1px solid #eaeae5;
     color: #888a82;
-    font-size: 9px;
+    font-size: 10.5px;
     font-weight: 700;
     letter-spacing: 0.5px;
     white-space: nowrap;
@@ -313,7 +312,7 @@
     padding: 10px 15px;
     border-bottom: 1px solid #f0f0ec;
     color: #66685f;
-    font-size: 10px;
+    font-size: 12px;
     vertical-align: middle;
 }
 
@@ -380,7 +379,7 @@
 .content-container .content-table-title strong {
     overflow: hidden;
     color: #34362f;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 650;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -390,7 +389,7 @@
     max-width: 290px;
     overflow: hidden;
     color: #999b93;
-    font-size: 9px;
+    font-size: 11.5px;
     line-height: 1.5;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -405,7 +404,7 @@
     border: 1px solid #eee3c9;
     border-radius: 5px;
     color: #8d7134;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
     white-space: nowrap;
 }
@@ -415,7 +414,7 @@
     align-items: center;
     gap: 6px;
     color: #85877f;
-    font-size: 10px;
+    font-size: 11.5px;
     white-space: nowrap;
 }
 
@@ -429,7 +428,7 @@
     padding: 0 8px;
     border: 1px solid transparent;
     border-radius: 5px;
-    font-size: 9px;
+    font-size: 10.5px;
     font-weight: 650;
     white-space: nowrap;
 }
@@ -497,13 +496,13 @@
 
 .content-container .content-empty strong {
     color: #41433d;
-    font-size: 12px;
+    font-size: 14.5px;
     font-weight: 700;
 }
 
 .content-container .content-empty span {
     color: #92948c;
-    font-size: 10px;
+    font-size: 12.5px;
     line-height: 1.6;
 }
 
@@ -515,7 +514,7 @@
     background: #fafaf8;
     border-top: 1px solid #eaeae5;
     color: #92948c;
-    font-size: 10px;
+    font-size: 11.5px;
 }
 
 /* Article editor header */
@@ -538,7 +537,7 @@
     border: 0;
     color: #8d7130;
     font-family: inherit;
-    font-size: 10px;
+    font-size: 11.5px;
     font-weight: 650;
     cursor: pointer;
     transition: color 0.15s ease;
@@ -568,7 +567,7 @@
     border-radius: 6px;
     color: #66685f;
     font-family: inherit;
-    font-size: 10px;
+    font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
     transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
@@ -622,7 +621,7 @@
 
 .content-container .content-field label {
     color: #484a43;
-    font-size: 10px;
+    font-size: 12.5px;
     font-weight: 650;
 }
 
@@ -637,7 +636,7 @@
     outline: 0;
     color: #34362f;
     font-family: inherit;
-    font-size: 10px;
+    font-size: 12.5px;
     line-height: 1.6;
     transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -681,13 +680,13 @@
     right: 11px;
     bottom: 11px;
     color: #a0a199;
-    font-size: 9px;
+    font-size: 10.5px;
     pointer-events: none;
 }
 
 .content-container .content-editor-hint {
     color: #999b93;
-    font-size: 9px;
+    font-size: 11.5px;
     line-height: 1.55;
 }
 
@@ -704,13 +703,13 @@
 .content-container .content-sidebar-title h3 {
     margin: 0;
     color: #34362f;
-    font-size: 12px;
+    font-size: 14.5px;
     font-weight: 700;
 }
 
 .content-container .content-sidebar-title > span {
     color: #999b93;
-    font-size: 9px;
+    font-size: 11.5px;
 }
 
 /* Cover image */
@@ -755,7 +754,7 @@
     border-radius: 5px;
     color: #66685f;
     font-family: inherit;
-    font-size: 10px;
+    font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
     transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
@@ -780,7 +779,7 @@
     border: 0;
     color: #a06a60;
     font-family: inherit;
-    font-size: 9px;
+    font-size: 10.5px;
     font-weight: 550;
     cursor: pointer;
     transition: color 0.16s ease;
@@ -793,14 +792,14 @@
 .content-container .content-upload-hint {
     margin: 9px 0 0;
     color: #999b93;
-    font-size: 9px;
+    font-size: 11.5px;
     line-height: 1.55;
 }
 
 .content-container .content-image-error {
     margin: 8px 0 0;
     color: #b7473e;
-    font-size: 9px;
+    font-size: 11px;
     line-height: 1.5;
 }
 
@@ -825,12 +824,12 @@
     align-items: center;
     gap: 7px;
     color: #85877f;
-    font-size: 10px;
+    font-size: 12px;
 }
 
 .content-container .content-publish-info > strong {
     color: #66685f;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 650;
 }
 
@@ -851,7 +850,7 @@
     gap: 7px;
     border-radius: 6px;
     font-family: inherit;
-    font-size: 10px;
+    font-size: 11.5px;
     font-weight: 650;
     cursor: pointer;
     transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
@@ -888,7 +887,7 @@
 .content-container .content-publish-hint {
     margin: 11px 0 0;
     color: #999b93;
-    font-size: 9px;
+    font-size: 11.5px;
     line-height: 1.6;
 }
 
@@ -899,7 +898,7 @@
     border: 1px solid #efd3ce;
     border-radius: 5px;
     color: #ae4940;
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.5;
 }
 
@@ -962,7 +961,7 @@
 }
 
 .content-page .content-preview-modal-header strong {
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 650;
 }
 
@@ -1031,14 +1030,14 @@
     border: 1px solid #eee3c9;
     border-radius: 5px;
     color: #8d7134;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 650;
 }
 
 .content-page .content-preview-article h1 {
     margin: 14px 0 10px;
     color: #252621;
-    font-size: clamp(23px, 3vw, 29px);
+    font-size: clamp(25px, 3vw, 31px);
     font-weight: 700;
     line-height: 1.3;
     letter-spacing: -0.65px;
@@ -1047,7 +1046,7 @@
 .content-page .content-preview-excerpt {
     margin: 0;
     color: #777970;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.75;
 }
 
@@ -1060,7 +1059,7 @@
     padding-bottom: 15px;
     border-bottom: 1px solid #eeeee9;
     color: #999b93;
-    font-size: 10px;
+    font-size: 11.5px;
 }
 
 .content-page .content-preview-meta span {
@@ -1071,7 +1070,7 @@
 
 .content-page .content-preview-body {
     color: #505249;
-    font-size: 11px;
+    font-size: 13.5px;
     line-height: 1.95;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -1090,7 +1089,7 @@
 
 .content-page .content-preview-footer span {
     color: #92948c;
-    font-size: 10px;
+    font-size: 11.5px;
 }
 
 .content-page .content-preview-footer button {
@@ -1101,7 +1100,7 @@
     border-radius: 5px;
     color: #62645c;
     font-family: inherit;
-    font-size: 10px;
+    font-size: 11.5px;
     font-weight: 650;
     cursor: pointer;
     transition: background 0.16s ease, border-color 0.16s ease;
@@ -1221,7 +1220,7 @@
     }
 
     .content-container .content-table-title strong {
-        font-size: 11px;
+        font-size: 13px;
         line-height: 1.4;
         white-space: normal;
     }
@@ -1239,7 +1238,7 @@
         content: "Category";
         margin-right: 8px;
         color: #92948c;
-        font-size: 9px;
+        font-size: 11px;
         font-weight: 550;
     }
 
@@ -1251,7 +1250,7 @@
         content: "Modified";
         margin-right: 8px;
         color: #92948c;
-        font-size: 9px;
+        font-size: 11px;
         font-weight: 550;
     }
 
@@ -1327,14 +1326,14 @@
 
     .content-container .content-header p,
     .content-container .content-editor-heading p {
-        font-size: 10px;
+        font-size: 12.5px;
     }
 
     .content-container .content-create-button {
         min-height: 36px;
         gap: 5px;
         padding: 0 10px;
-        font-size: 9px;
+        font-size: 11px;
     }
 
     .content-container .content-create-button svg {
@@ -1368,7 +1367,7 @@
     .content-container .content-filters button {
         min-height: 38px;
         flex-shrink: 0;
-        font-size: 9px;
+        font-size: 12.5px;
     }
 
     .content-container .content-search {
@@ -1382,7 +1381,7 @@
     .content-container .content-table-footer {
         min-height: 40px;
         padding: 0 12px;
-        font-size: 9px;
+        font-size: 11.5px;
     }
 
     .content-container .content-editor-header {
@@ -1443,11 +1442,11 @@
     }
 
     .content-page .content-preview-excerpt {
-        font-size: 11px;
+        font-size: 12.5px;
     }
 
     .content-page .content-preview-body {
-        font-size: 10px;
+        font-size: 13px;
     }
 
     .content-page .content-preview-footer {
@@ -1473,14 +1472,14 @@
 
     .content-container .content-header p {
         max-width: 220px;
-        font-size: 9px;
+        font-size: 11.5px;
     }
 
     .content-container .content-create-button {
         min-height: 34px;
         gap: 4px;
         padding: 0 8px;
-        font-size: 8px;
+        font-size: 10.5px;
     }
 
     .content-container .content-filters {
@@ -1489,13 +1488,13 @@
 
     .content-container .content-filters button {
         min-height: 36px;
-        font-size: 8px;
+        font-size: 11.5px;
     }
 
     .content-container .content-filters button span {
         min-width: 15px;
         height: 15px;
-        font-size: 8px;
+        font-size: 10px;
     }
 
     .content-container .content-table tbody {
@@ -1513,16 +1512,16 @@
     }
 
     .content-container .content-table-title strong {
-        font-size: 10px;
+        font-size: 12.5px;
     }
 
     .content-container .content-table-title span {
-        font-size: 8px;
+        font-size: 10.5px;
     }
 
     .content-container .content-category {
         padding: 4px 6px;
-        font-size: 8px;
+        font-size: 10.5px;
     }
 
     .content-container .content-actions {
@@ -1555,17 +1554,17 @@
     }
 
     .content-page .content-preview-article h1 {
-        font-size: 19px;
+        font-size: 22px;
     }
 
     .content-page .content-preview-body {
-        font-size: 10px;
+        font-size: 12.5px;
         line-height: 1.8;
     }
 
     .content-page .content-preview-meta {
         gap: 9px;
-        font-size: 9px;
+        font-size: 10.5px;
     }
 
     .content-page .content-preview-footer {
