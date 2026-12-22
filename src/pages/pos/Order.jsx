@@ -2460,11 +2460,6 @@ const Order = () => {
                     setShowSuccessfulPayment(false);
                     handleNewOrder();
                 }}
-                onEmailReceipt={() => {
-                    setSuccessMessage(
-                        "Email receipt delivery is not connected yet."
-                    );
-                }}
             />
         </div>
     );

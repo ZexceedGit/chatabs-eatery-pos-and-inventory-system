@@ -1,10 +1,8 @@
-
 import { useState } from "react";
 import {
   X,
   Check,
   Printer,
-  Mail,
   ShoppingBag,
   ReceiptText,
   Banknote,
@@ -66,7 +64,6 @@ const SuccessfulPaymentModal = ({
   payment,
   onClose,
   onNewOrder,
-  onEmailReceipt,
 }) => {
   const [internalOpen, setInternalOpen] = useState(true);
   const [isPrinting, setIsPrinting] = useState(false);
@@ -259,10 +256,6 @@ const SuccessfulPaymentModal = ({
     }
   };
 
-  const handleEmail = () => {
-    onEmailReceipt?.({ order, payment });
-  };
-
   const handleNewOrder = () => {
     onNewOrder?.();
     handleClose();
@@ -330,36 +323,52 @@ const SuccessfulPaymentModal = ({
             </div>
           </div>
 
-          <div className="successful-payment-actions">
+          <div
+            className="successful-payment-actions"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1.15fr 1fr",
+              gap: "10px",
+              width: "100%",
+              marginTop: "22px",
+            }}
+          >
             <button
               type="button"
               className="successful-payment-print"
               onClick={handlePrint}
               disabled={isPrinting}
+              style={{
+                width: "100%",
+                minHeight: "44px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                margin: 0,
+              }}
             >
               <Printer size={17} />
               {isPrinting ? "Printing..." : "Print Receipt"}
             </button>
 
-            <div className="successful-payment-secondary-actions">
-              <button
-                type="button"
-                className="successful-payment-email"
-                onClick={handleEmail}
-              >
-                <Mail size={15} />
-                Email Receipt
-              </button>
-
-              <button
-                type="button"
-                className="successful-payment-new-order"
-                onClick={handleNewOrder}
-              >
-                <ShoppingBag size={15} />
-                New Order
-              </button>
-            </div>
+            <button
+              type="button"
+              className="successful-payment-new-order"
+              onClick={handleNewOrder}
+              style={{
+                width: "100%",
+                minHeight: "44px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                margin: 0,
+              }}
+            >
+              <ShoppingBag size={15} />
+              New Order
+            </button>
           </div>
         </div>
 
