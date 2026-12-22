@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "../../pages-css/Order.css";
 import POSBar from "../../components/POSBar/POSBar";
@@ -805,6 +806,9 @@ const Order = () => {
 
     const [paymentOrder, setPaymentOrder] = useState(null);
     const [showPaymentModal, setShowPaymentModal] = useState(false);
+    const hasRecordedPaymentRef = useRef(false);
+    const [isCancellingPayment, setIsCancellingPayment] = useState(false);
+    const [paymentCancelError, setPaymentCancelError] = useState("");
 
     const [successfulOrder, setSuccessfulOrder] = useState(null);
     const [successfulPayment, setSuccessfulPayment] = useState(null);
@@ -1558,7 +1562,9 @@ const Order = () => {
                     orderType === "dine_in"
                         ? selectedTable?.name || "Dine-in"
                         : "Takeout",
+                tableId: orderType === "dine_in" ? selectedTableId : null,
                 customer: customerName.trim() || "Walk-in Customer",
+                customerName: customerName.trim(),
                 status: savedOrder.status || "new",
                 paymentStatus: savedOrder.paymentStatus || "unpaid",
                 subtotal: Number(savedOrder.subtotal ?? total),
@@ -1576,8 +1582,10 @@ const Order = () => {
                     price: item.price,
                     quantity: item.quantity,
                     imagePath: item.imagePath || null,
-                    extras: item.extras,
-                    notes: item.notes
+                    extras: item.extras || [],
+                    extraIds: item.extraIds || (item.extras || []).map((extra) => String(extra.id)),
+                    ingredients: item.ingredients || [],
+                    notes: item.notes || ""
                 }))
             };
 
@@ -1592,6 +1600,9 @@ const Order = () => {
             );
 
             if (openPaymentAfterSave) {
+                hasRecordedPaymentRef.current = false;
+                setIsCancellingPayment(false);
+                setPaymentCancelError("");
                 setPaymentOrder(orderForPayment);
                 setShowPaymentModal(true);
             }
@@ -1699,6 +1710,7 @@ const Order = () => {
             );
         }
 
+        hasRecordedPaymentRef.current = true;
         setSuccessMessage(payload.message || "Payment recorded successfully.");
         await refreshTables();
 
@@ -1747,8 +1759,10 @@ const Order = () => {
             guests: receiptGuests
         });
 
+        hasRecordedPaymentRef.current = false;
         setShowPaymentModal(false);
         setPaymentOrder(null);
+        setPaymentCancelError("");
         setShowSuccessfulPayment(true);
 
         await refreshTables();
@@ -1757,7 +1771,85 @@ const Order = () => {
     const closePaymentModal = () => {
         setShowPaymentModal(false);
         setPaymentOrder(null);
+        setPaymentCancelError("");
+        setIsCancellingPayment(false);
         refreshTables();
+    };
+
+    const cancelPaymentModal = async () => {
+        if (!paymentOrder?.id) {
+            closePaymentModal();
+            return;
+        }
+
+        if (hasRecordedPaymentRef.current) {
+            setSuccessMessage(
+                "The payment window was closed. A payment has already been recorded, so the order remains active in the kitchen queue."
+            );
+            closePaymentModal();
+            return;
+        }
+
+        setIsCancellingPayment(true);
+        setPaymentCancelError("");
+
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/orders/${paymentOrder.id}/cancel`,
+                {
+                    method: "PATCH",
+                    credentials: "include"
+                }
+            );
+
+            const payload = await response.json().catch(() => ({}));
+
+            if (!response.ok || payload.success === false) {
+                throw new Error(
+                    payload.message || "Unable to cancel this order."
+                );
+            }
+
+            const restoredItems = (paymentOrder.items || []).map((item) => ({
+                id: item.id || `cart-${Date.now()}-${cartLineCounter.current++}`,
+                menuItemId: String(item.menuItemId),
+                name: item.name,
+                price: Number(item.price) || 0,
+                imagePath: item.imagePath || null,
+                quantity: Math.max(1, Number(item.quantity) || 1),
+                extras: Array.isArray(item.extras) ? item.extras : [],
+                extraIds: Array.isArray(item.extraIds)
+                    ? item.extraIds.map(String)
+                    : (item.extras || []).map((extra) => String(extra.id)),
+                ingredients: Array.isArray(item.ingredients)
+                    ? item.ingredients
+                    : products.find(
+                        (product) => product.id === String(item.menuItemId)
+                    )?.ingredients || [],
+                notes: item.notes || ""
+            }));
+
+            setCart(restoredItems);
+            setOrderType(paymentOrder.orderType || "dine_in");
+            setSelectedTableId(paymentOrder.tableId ? String(paymentOrder.tableId) : "");
+            setCustomerName(paymentOrder.customerName || "");
+            setShowPaymentModal(false);
+            setPaymentOrder(null);
+            hasRecordedPaymentRef.current = false;
+            setPaymentCancelError("");
+            setError("");
+            setSuccessMessage(
+                `Order ${paymentOrder.orderNumber} was cancelled. Its items have been restored to your cart.`
+            );
+
+            await Promise.all([loadMenu(), refreshTables()]);
+        } catch (err) {
+            setPaymentCancelError(
+                err.message || "Unable to cancel this order. Refresh and try again."
+            );
+        } finally {
+            setIsCancellingPayment(false);
+        }
     };
 
     const handleNewOrder = () => {
@@ -1986,6 +2078,7 @@ const Order = () => {
                     </div>
 
                     <aside className="pos-order-panel">
+
                         <div className="pos-order-type">
                             <button
                                 type="button"
@@ -2351,6 +2444,9 @@ const Order = () => {
                 table={paymentOrder?.table}
                 customer={paymentOrder?.customer}
                 onClose={closePaymentModal}
+                onCancel={cancelPaymentModal}
+                isCancelling={isCancellingPayment}
+                cancelError={paymentCancelError}
                 onMarkPaid={handleGuestPayment}
                 onAllPaid={handleAllGuestsPaid}
             />

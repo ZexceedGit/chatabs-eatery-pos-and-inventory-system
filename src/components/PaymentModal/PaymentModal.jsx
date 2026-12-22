@@ -122,6 +122,9 @@ const PaymentModal = ({
   table,
   customer,
   onClose,
+  onCancel,
+  isCancelling = false,
+  cancelError = "",
   onMarkPaid,
   onAllPaid,
 }) => {
@@ -218,10 +221,16 @@ const PaymentModal = ({
     activeAmountDue > 0 &&
     paymentIsValid &&
     (hasOtherUnpaidGuests || allItemsAllocated) &&
-    !paymentSubmitting;
+    !paymentSubmitting &&
+    !isCancelling;
 
   const handleClose = () => {
-    if (paymentSubmitting) return;
+    if (paymentSubmitting || isCancelling) return;
+
+    if (typeof onCancel === "function") {
+      onCancel();
+      return;
+    }
 
     if (onClose) {
       onClose();
@@ -381,13 +390,20 @@ const PaymentModal = ({
       );
 
       if (allGuestsPaid && allItemsAllocated) {
-        await onAllPaid?.({
-          order,
-          guests: updatedGuests,
-          total: orderTotal,
-        });
+        if (typeof onAllPaid === "function") {
+          await onAllPaid({
+            order,
+            guests: updatedGuests,
+            total: orderTotal,
+          });
+        } else {
+          if (onClose) {
+            onClose();
+          } else {
+            setInternalOpen(false);
+          }
+        }
 
-        handleClose();
         return;
       }
 
@@ -421,7 +437,7 @@ const PaymentModal = ({
     <div
       className="pos-payment-overlay"
       onClick={(event) => {
-        if (event.target === event.currentTarget) handleClose();
+        if (event.target === event.currentTarget && !isCancelling) handleClose();
       }}
     >
       <section
@@ -439,7 +455,7 @@ const PaymentModal = ({
             className="pos-payment-close"
             onClick={handleClose}
             aria-label="Close payment"
-            disabled={paymentSubmitting}
+            disabled={paymentSubmitting || isCancelling}
           >
             <X size={19} />
           </button>
@@ -570,7 +586,7 @@ const PaymentModal = ({
                   setShowSplitPayment((current) => !current)
                 }
                 aria-expanded={showSplitPayment}
-                disabled={paymentSubmitting}
+                disabled={paymentSubmitting || isCancelling}
               >
                 <span className="pos-payment-split-toggle-label">
                   <Users size={16} />
@@ -601,7 +617,7 @@ const PaymentModal = ({
                     type="button"
                     className="pos-payment-add-guest"
                     onClick={addGuest}
-                    disabled={!canAddGuest || paymentSubmitting}
+                    disabled={!canAddGuest || paymentSubmitting || isCancelling}
                   >
                     <Plus size={15} />
                     Add Guest
@@ -618,12 +634,12 @@ const PaymentModal = ({
                           activeGuestId === guest.id ? "active" : ""
                         } ${guest.paid ? "paid" : ""}`}
                         onClick={() => {
-                          if (!paymentSubmitting) {
+                          if (!paymentSubmitting && !isCancelling) {
                             setActiveGuestId(guest.id);
                             setPaymentError("");
                           }
                         }}
-                        disabled={paymentSubmitting}
+                        disabled={paymentSubmitting || isCancelling}
                       >
                         {`Guest ${index + 1}`}
                         {guest.paid && <CheckCircle2 size={13} />}
@@ -705,6 +721,7 @@ const PaymentModal = ({
                             disabled={
                               activeGuest.paid ||
                               paymentSubmitting ||
+                              isCancelling ||
                               assignedQuantity <= 0
                             }
                             aria-label={`Remove ${item.name}`}
@@ -722,6 +739,7 @@ const PaymentModal = ({
                             disabled={
                               activeGuest.paid ||
                               paymentSubmitting ||
+                              isCancelling ||
                               availableQuantity <= 0
                             }
                             aria-label={`Add ${item.name}`}
@@ -767,7 +785,7 @@ const PaymentModal = ({
                     activeGuest.method === "Cash" ? "active" : ""
                   }`}
                   onClick={() => updateActiveGuest("method", "Cash")}
-                  disabled={activeGuest.paid || paymentSubmitting}
+                  disabled={activeGuest.paid || paymentSubmitting || isCancelling}
                 >
                   <Banknote size={18} />
                   <span>Cash</span>
@@ -785,7 +803,7 @@ const PaymentModal = ({
                     activeGuest.method === "GCash" ? "active" : ""
                   }`}
                   onClick={() => updateActiveGuest("method", "GCash")}
-                  disabled={activeGuest.paid || paymentSubmitting}
+                  disabled={activeGuest.paid || paymentSubmitting || isCancelling}
                 >
                   <Wallet size={18} />
                   <span>GCash</span>
@@ -821,7 +839,7 @@ const PaymentModal = ({
                           event.target.value
                         )
                       }
-                      disabled={activeGuest.paid || paymentSubmitting}
+                      disabled={activeGuest.paid || paymentSubmitting || isCancelling}
                     />
                   </div>
 
@@ -832,6 +850,7 @@ const PaymentModal = ({
                     disabled={
                       activeGuest.paid ||
                       paymentSubmitting ||
+                      isCancelling ||
                       activeAmountDue <= 0
                     }
                   >
@@ -872,7 +891,7 @@ const PaymentModal = ({
                     onChange={(event) =>
                       updateActiveGuest("reference", event.target.value)
                     }
-                    disabled={activeGuest.paid || paymentSubmitting}
+                    disabled={activeGuest.paid || paymentSubmitting || isCancelling}
                   />
                 </div>
 
@@ -883,9 +902,9 @@ const PaymentModal = ({
               </div>
             )}
 
-            {paymentError && (
+            {(paymentError || cancelError) && (
               <p className="pos-payment-validation">
-                {paymentError}
+                {paymentError || cancelError}
               </p>
             )}
 
@@ -894,9 +913,9 @@ const PaymentModal = ({
                 type="button"
                 className="pos-payment-cancel"
                 onClick={handleClose}
-                disabled={paymentSubmitting}
+                disabled={paymentSubmitting || isCancelling}
               >
-                Cancel
+                {isCancelling ? "Cancelling..." : "Cancel"}
               </button>
 
               <button
