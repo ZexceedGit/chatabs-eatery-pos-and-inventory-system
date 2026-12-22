@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "../../pages-css/Order.css";
 import POSBar from "../../components/POSBar/POSBar";
@@ -1126,12 +1125,6 @@ const Order = () => {
         return total + (Number(item.price || 0) + extrasTotal) * item.quantity;
     }, 0);
 
-    const formatDate = new Intl.DateTimeFormat("en-PH", {
-        weekday: "long",
-        month: "long",
-        day: "numeric",
-        year: "numeric"
-    }).format(new Date());
 
     const openUnavailableModal = (product) => {
         const ingredients = product.unavailableIngredients || [];
@@ -1784,12 +1777,6 @@ const Order = () => {
             <POSBar />
 
             <main className="pos-order-page">
-                <header className="pos-order-header">
-                    <div className="pos-order-heading">
-                        <h1>Orders</h1>
-                        <p>{formatDate} · POS order entry</p>
-                    </div>
-                </header>
 
                 {successMessage && (
                     <div
@@ -1999,17 +1986,6 @@ const Order = () => {
                     </div>
 
                     <aside className="pos-order-panel">
-                        <div className="pos-cart-header">
-                            <div>
-                                <h2>Current Order</h2>
-                                <p>New customer order</p>
-                            </div>
-
-                            <div className="pos-cart-icon">
-                                <ShoppingBag size={20} />
-                            </div>
-                        </div>
-
                         <div className="pos-order-type">
                             <button
                                 type="button"
