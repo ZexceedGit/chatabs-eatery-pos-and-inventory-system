@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     X,
     Minus,
@@ -417,6 +417,8 @@ const ExtrasModal = ({
     const [stockStatus, setStockStatus] = useState("idle");
     const [stockError, setStockError] = useState("");
 
+    const selectAllCheckboxRef = useRef(null);
+
     const visible = isOpen ?? internalOpen;
     const isEditing = Boolean(editItem);
 
@@ -695,6 +697,39 @@ const ExtrasModal = ({
         };
     };
 
+    const selectableExtras =
+        stockStatus === "loaded"
+            ? availableExtras.filter(
+                (extra) =>
+                    calculateStockIssues(
+                        [extra],
+                        quantity,
+                        reservedUsage
+                    ).length === 0
+            )
+            : [];
+
+    const selectedSelectableCount = selectableExtras.filter((extra) =>
+        selectedExtras.some(
+            (selected) => String(selected.id) === String(extra.id)
+        )
+    ).length;
+
+    const allSelectableSelected =
+        selectableExtras.length > 0 &&
+        selectedSelectableCount === selectableExtras.length;
+
+    const someSelectableSelected =
+        selectedSelectableCount > 0 &&
+        !allSelectableSelected;
+
+    useEffect(() => {
+        if (selectAllCheckboxRef.current) {
+            selectAllCheckboxRef.current.indeterminate =
+                someSelectableSelected;
+        }
+    }, [someSelectableSelected]);
+
     if (!visible || !item) return null;
 
     const handleClose = () => {
@@ -736,6 +771,48 @@ const ExtrasModal = ({
                 price: Number(extra.price || 0)
             }
         ]);
+    };
+
+    const toggleAllExtras = () => {
+        if (
+            stockStatus !== "loaded" ||
+            selectableExtras.length === 0
+        ) {
+            return;
+        }
+
+        const selectableIds = new Set(
+            selectableExtras.map((extra) => String(extra.id))
+        );
+
+        if (allSelectableSelected) {
+            setSelectedExtras((current) =>
+                current.filter(
+                    (extra) => !selectableIds.has(String(extra.id))
+                )
+            );
+
+            return;
+        }
+
+        setSelectedExtras((current) => {
+            const selectedMap = new Map(
+                current.map((extra) => [
+                    String(extra.id),
+                    extra
+                ])
+            );
+
+            selectableExtras.forEach((extra) => {
+                selectedMap.set(String(extra.id), {
+                    id: String(extra.id),
+                    name: extra.name,
+                    price: Number(extra.price || 0)
+                });
+            });
+
+            return Array.from(selectedMap.values());
+        });
     };
 
     const canAddToOrder =
@@ -858,6 +935,54 @@ const ExtrasModal = ({
                                 <span>{stockError}</span>
                             </div>
                         )}
+
+                        {stockStatus === "loaded" &&
+                            availableExtras.length > 0 && (
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        justifyContent: "flex-end",
+                                        alignItems: "center",
+                                        padding: "0 2px 10px"
+                                    }}
+                                >
+                                    <label
+                                        style={{
+                                            display: "inline-flex",
+                                            alignItems: "center",
+                                            gap: "7px",
+                                            color: "#777",
+                                            fontSize: "11px",
+                                            fontWeight: 550,
+                                            cursor: selectableExtras.length
+                                                ? "pointer"
+                                                : "not-allowed"
+                                        }}
+                                    >
+                                        <span>Select all</span>
+
+                                        <input
+                                            ref={selectAllCheckboxRef}
+                                            type="checkbox"
+                                            checked={allSelectableSelected}
+                                            disabled={
+                                                selectableExtras.length === 0
+                                            }
+                                            onChange={toggleAllExtras}
+                                            aria-label="Select all available add-ons"
+                                            style={{
+                                                width: "14px",
+                                                height: "14px",
+                                                margin: 0,
+                                                accentColor: "#d6a400",
+                                                cursor: selectableExtras.length
+                                                    ? "pointer"
+                                                    : "not-allowed"
+                                            }}
+                                        />
+                                    </label>
+                                </div>
+                            )}
 
                         {availableExtras.length > 0 ? (
                             availableExtras.map((extra) => {

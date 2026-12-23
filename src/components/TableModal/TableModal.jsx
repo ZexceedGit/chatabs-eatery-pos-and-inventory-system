@@ -50,14 +50,25 @@ const parseBoolean = (value) => {
     if (typeof value === "string") {
         const normalized = value.trim().toLowerCase();
 
-        if (["true", "1", "yes", "available", "open", "vacant"].includes(normalized)) {
+        if (
+            ["true", "1", "yes", "available", "open", "vacant"].includes(
+                normalized
+            )
+        ) {
             return true;
         }
 
         if (
-            ["false", "0", "no", "occupied", "reserved", "unavailable", "busy", "inactive"].includes(
-                normalized
-            )
+            [
+                "false",
+                "0",
+                "no",
+                "occupied",
+                "reserved",
+                "unavailable",
+                "busy",
+                "inactive"
+            ].includes(normalized)
         ) {
             return false;
         }
@@ -103,44 +114,6 @@ const isTableSelectable = (table) => {
     ].includes(status);
 };
 
-const isTableOccupied = (table) => {
-    if (!table) return false;
-
-    const status = getTableStatus(table);
-
-    if (
-        ["occupied", "busy", "in_use", "in use"].includes(status)
-    ) {
-        return true;
-    }
-
-    const occupied = parseBoolean(
-        table.isOccupied ?? table.is_occupied
-    );
-
-    if (occupied === true) return true;
-
-    const availability = parseBoolean(
-        table.isAvailable ??
-        table.is_available ??
-        table.available
-    );
-
-    return availability === false;
-};
-
-const getTableStateLabel = (table) => {
-    if (getTableStatus(table) === "reserved") {
-        return "Reserved";
-    }
-
-    if (!isTableSelectable(table)) {
-        return "Unavailable";
-    }
-
-    return isTableOccupied(table) ? "Occupied" : "Available";
-};
-
 const TableModal = ({
     isOpen,
     tables = [],
@@ -159,7 +132,9 @@ const TableModal = ({
 
     useEffect(() => {
         if (isOpen) {
-            setActiveTableId(getSelectionIdentifier(selectedTableId));
+            setActiveTableId(
+                getSelectionIdentifier(selectedTableId)
+            );
         }
     }, [isOpen, selectedTableId]);
 
@@ -185,11 +160,18 @@ const TableModal = ({
 
     if (!isOpen) return null;
 
-    const selectedTable = tableList.find(
-        (table, index) =>
-            getTableIdentifier(table, index) === activeTableId &&
-            isTableSelectable(table)
+    const selectableTables = tableList
+        .map((table, index) => ({
+            table,
+            id: getTableIdentifier(table, index)
+        }))
+        .filter(({ table }) => isTableSelectable(table));
+
+    const selectedEntry = selectableTables.find(
+        ({ id }) => id === activeTableId
     );
+
+    const selectedTable = selectedEntry?.table ?? null;
 
     const handleConfirm = () => {
         if (!selectedTable) return;
@@ -197,6 +179,8 @@ const TableModal = ({
         onConfirm?.(selectedTable);
         onClose?.();
     };
+
+    const tableCount = selectableTables.length;
 
     return (
         <div
@@ -211,91 +195,124 @@ const TableModal = ({
                 onClick={(event) => event.stopPropagation()}
             >
                 <header className="chatabs-table-modal-header">
-                    <h2 id="chatabs-table-modal-title">
-                        Choose a Table
-                    </h2>
+                    <div className="chatabs-table-modal-heading">
+                        <span className="chatabs-table-modal-eyebrow">
+                            DINE-IN
+                        </span>
 
-                    <button
-                        type="button"
-                        className="chatabs-table-modal-close"
-                        onClick={onClose}
-                        aria-label="Close table selection"
-                    >
-                        <X size={18} />
-                    </button>
+                        <h2 id="chatabs-table-modal-title">
+                            Choose a table
+                        </h2>
+
+                        <p>
+                            Select where this order will be served.
+                        </p>
+                    </div>
+
+                    <div className="chatabs-table-header-actions">
+                        <span className="chatabs-table-count">
+                            {tableCount} {tableCount === 1 ? "table" : "tables"}
+                        </span>
+
+                        <button
+                            type="button"
+                            className="chatabs-table-modal-close"
+                            onClick={onClose}
+                            aria-label="Close table selection"
+                        >
+                            <X size={18} />
+                        </button>
+                    </div>
                 </header>
 
                 <div className="chatabs-table-modal-body">
-                    {tableList.length > 0 ? (
+                    {selectableTables.length > 0 ? (
                         <div className="chatabs-table-grid">
-                            {tableList.map((table, index) => {
-                                const tableId = getTableIdentifier(table, index);
-                                const selectable = isTableSelectable(table);
-                                const occupied = isTableOccupied(table);
-                                const selected = activeTableId === tableId;
-                                const statusLabel = getTableStateLabel(table);
+                            {selectableTables.map(({ table, id }) => {
+                                const selected = activeTableId === id;
 
                                 return (
                                     <button
                                         type="button"
-                                        key={tableId}
+                                        key={id}
                                         className={[
                                             "chatabs-table-option",
-                                            occupied ? "occupied" : "available",
-                                            selected ? "selected" : "",
-                                            !selectable ? "disabled" : ""
+                                            selected ? "selected" : ""
                                         ].filter(Boolean).join(" ")}
-                                        disabled={!selectable}
-                                        onClick={() => setActiveTableId(tableId)}
+                                        onClick={() => setActiveTableId(id)}
                                         aria-pressed={selected}
+                                        aria-label={`Select ${getTableName(table)}`}
                                     >
                                         <span className="chatabs-table-option-name">
                                             {getTableName(table)}
                                         </span>
 
-                                        <span className="chatabs-table-option-status">
-                                            <span
-                                                className={`chatabs-table-status-dot ${
-                                                    occupied ? "occupied" : "available"
-                                                }`}
-                                            />
-
-                                            {statusLabel}
+                                        <span className="chatabs-table-option-indicator">
+                                            {selected && (
+                                                <Check
+                                                    size={13}
+                                                    strokeWidth={2.6}
+                                                />
+                                            )}
                                         </span>
-
-                                        {selected && (
-                                            <span className="chatabs-table-option-check">
-                                                <Check size={12} strokeWidth={2.5} />
-                                            </span>
-                                        )}
                                     </button>
                                 );
                             })}
                         </div>
                     ) : (
                         <div className="chatabs-table-empty">
-                            No tables found.
+                            <strong>No tables available</strong>
+                            <span>
+                                There are currently no tables to select.
+                            </span>
                         </div>
                     )}
                 </div>
 
                 <footer className="chatabs-table-modal-footer">
-                    <button
-                        type="button"
-                        className="chatabs-table-cancel-button"
-                        onClick={onClose}
+                    <div
+                        className={[
+                            "chatabs-table-selection",
+                            selectedTable ? "has-selection" : "is-empty"
+                        ].join(" ")}
                     >
-                        Cancel
-                    </button>
+                        <span className="chatabs-table-selection-indicator">
+                            {selectedTable && <Check size={12} strokeWidth={2.7} />}
+                        </span>
 
-                    <button
-                        type="button"
-                        className="chatabs-table-confirm-button"
-                        disabled={!selectedTable}
-                        onClick={handleConfirm}
-                    >
-                        Use Table
-                    </button>
+                        <div className="chatabs-table-selection-content">
+                            <span className="chatabs-table-selection-label">
+                                {selectedTable
+                                    ? "Selected for this order"
+                                    : "Your selection"}
+                            </span>
+
+                            <strong>
+                                {selectedTable
+                                    ? getTableName(selectedTable)
+                                    : "Choose a table"}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div className="chatabs-table-modal-actions">
+                        <button
+                            type="button"
+                            className="chatabs-table-cancel-button"
+                            onClick={onClose}
+                        >
+                            Cancel
+                        </button>
+
+                        <button
+                            type="button"
+                            className="chatabs-table-confirm-button"
+                            disabled={!selectedTable}
+                            onClick={handleConfirm}
+                        >
+                            Use Table
+                        </button>
+                    </div>
                 </footer>
             </section>
         </div>

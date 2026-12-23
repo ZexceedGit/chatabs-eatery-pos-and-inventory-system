@@ -1,4 +1,3 @@
-
 .pos-kitchen-layout {
     width: 100%;
     min-height: 100vh;
@@ -13,7 +12,7 @@
     flex: 1;
     min-width: 0;
     height: 100%;
-    padding: 24px clamp(20px, 2.8vw, 40px);
+    padding: 26px clamp(20px, 2.8vw, 40px);
     overflow-y: auto;
     overflow-x: hidden;
     box-sizing: border-box;
@@ -24,29 +23,33 @@
     align-items: center;
     justify-content: space-between;
     gap: 20px;
-    margin-bottom: 18px;
+    margin-bottom: 27px;
 }
 
-.pos-kitchen-eyebrow {
-    color: #a47a00;
-    font-size: 8px;
-    font-weight: 750;
-    letter-spacing: 1.5px;
+.pos-kitchen-heading {
+    min-width: 0;
 }
 
 .pos-kitchen-header h1 {
-    margin: 4px 0 0;
-    color: #222222;
-    font-size: 25px;
+    margin: 5px 0 0;
+    color: #222;
+    font-size: 26px;
     font-weight: 700;
-    letter-spacing: -0.6px;
+    letter-spacing: -0.7px;
 }
 
 .pos-kitchen-header p {
-    margin: 4px 0 0;
-    color: #888888;
-    font-size: 11px;
-    line-height: 1.4;
+    margin: 5px 0 0;
+    color: #888;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.pos-kitchen-header-actions {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .pos-kitchen-refresh {
@@ -58,8 +61,8 @@
     gap: 8px;
     border: 1px solid #e5e5e5;
     border-radius: 8px;
-    background: #ffffff;
-    color: #555555;
+    background: #fff;
+    color: #555;
     font-family: inherit;
     font-size: 11px;
     font-weight: 550;
@@ -68,8 +71,8 @@
 }
 
 .pos-kitchen-refresh:hover {
-    border-color: #ffc107;
-    background: #fffaf0;
+    border-color: #d9c47c;
+    background: #fffdf7;
     color: #775900;
 }
 
@@ -88,130 +91,152 @@
     }
 }
 
-.pos-kitchen-toolbar {
-    min-height: 55px;
-    margin-bottom: 17px;
-    padding: 8px 13px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 15px;
-    border: 1px solid #e8e8e8;
-    border-radius: 9px;
-    background: #ffffff;
-    box-sizing: border-box;
-}
-
-.pos-kitchen-toolbar-title {
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.pos-kitchen-toolbar-icon {
-    width: 34px;
-    height: 34px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid #f3df9d;
-    border-radius: 7px;
-    background: #fff8df;
-    color: #997000;
-}
-
-.pos-kitchen-toolbar-copy {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.pos-kitchen-toolbar-title h2 {
-    margin: 0;
-    color: #303030;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.pos-kitchen-toolbar-copy > span {
-    color: #999999;
-    font-size: 9px;
-}
-
-.pos-kitchen-toolbar-count {
-    min-width: 27px;
-    height: 27px;
-    padding: 0 7px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid #f0d77e;
-    border-radius: 7px;
-    background: #fff8df;
-    color: #826000;
-    box-sizing: border-box;
-}
-
-.pos-kitchen-toolbar-count strong {
-    font-size: 12px;
-    font-weight: 800;
-}
-
-.pos-kitchen-notice,
 .pos-kitchen-error {
-    margin-bottom: 14px;
+    margin-bottom: 17px;
     padding: 11px 13px;
     display: flex;
     align-items: center;
     gap: 10px;
+    border: 1px solid #efd4d0;
     border-radius: 8px;
+    background: #fff8f7;
+    color: #a9473e;
     font-size: 11px;
 }
 
-.pos-kitchen-notice {
-    border: 1px solid #dcebe1;
-    background: #f3faf5;
-    color: #397c54;
-}
-
-.pos-kitchen-error {
-    border: 1px solid #efd4d0;
-    background: #fff8f7;
-    color: #a9473e;
-}
-
-.pos-kitchen-notice span,
 .pos-kitchen-error span {
     flex: 1;
     min-width: 0;
-}
-
-.pos-kitchen-notice button {
-    width: 28px;
-    height: 28px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
 }
 
 .pos-kitchen-error button {
     padding: 7px 11px;
     border: 1px solid #e5b5b0;
     border-radius: 6px;
-    background: #ffffff;
+    background: #fff;
     color: #9c3931;
     font-family: inherit;
     font-size: 11px;
     cursor: pointer;
+}
+
+.pos-kitchen-filter-toolbar {
+    width: 100%;
+    min-width: 0;
+    min-height: 70px;
+    margin: -7px 0 19px;
+    padding: 11px 13px 11px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    border: 1px solid #e7e7e2;
+    border-radius: 10px;
+    background: #fff;
+    box-sizing: border-box;
+}
+
+.pos-kitchen-filter-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pos-kitchen-filter-label {
+    color: #66665f;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.65px;
+}
+
+.pos-kitchen-filter-description {
+    color: #85857d;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.pos-kitchen-tabs {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    border: 1px solid #e6e6e3;
+    border-radius: 9px;
+    background: #f5f5f5;
+    box-sizing: border-box;
+}
+
+.pos-kitchen-tab {
+    position: relative;
+    min-width: 102px;
+    min-height: 39px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: #777770;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        color 0.18s ease,
+        background 0.18s ease,
+        border-color 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.pos-kitchen-tab:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.72);
+    color: #383832;
+}
+
+.pos-kitchen-tab.active {
+    border-color: #ead99f;
+    background: #fff9e8;
+    color: #332a13;
+    box-shadow: 0 1px 3px rgba(59, 48, 17, 0.07);
+}
+
+.pos-kitchen-tab-label {
+    line-height: 1;
+}
+
+.pos-kitchen-tab-count {
+    min-width: 23px;
+    height: 21px;
+    padding: 0 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e8e8e3;
+    border-radius: 5px;
+    background: #fff;
+    color: #77776f;
+    font-size: 10px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    box-sizing: border-box;
+}
+
+.pos-kitchen-tab.active .pos-kitchen-tab-count {
+    border-color: #edcf69;
+    background: #ffc107;
+    color: #342800;
+}
+
+.pos-kitchen-tab:focus-visible {
+    outline: 2px solid #d6a400;
+    outline-offset: 2px;
 }
 
 .pos-kitchen-rail-section {
@@ -228,10 +253,26 @@
     gap: 17px;
     overflow-x: auto;
     overflow-y: hidden;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     scroll-snap-type: x proximity;
     scrollbar-width: thin;
     scrollbar-color: #d0d0d0 transparent;
+    cursor: grab;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.pos-kitchen-ticket-rail:focus-visible {
+    outline: 2px solid #d6a400;
+    outline-offset: 3px;
+    border-radius: 7px;
+}
+
+.pos-kitchen-ticket-rail.is-dragging {
+    cursor: grabbing;
+    scroll-snap-type: none;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
 .pos-kitchen-ticket-rail::-webkit-scrollbar {
@@ -264,27 +305,29 @@
     display: flex;
     flex-direction: column;
     align-self: stretch;
-    border: 1px solid #e3e3e3;
-    border-top: 3px solid #e4e4e4;
-    border-radius: 9px 9px 3px 3px;
-    background: #ffffff;
-    box-shadow: 0 3px 9px rgba(0, 0, 0, 0.035);
+    border: 1px solid #e4e4e1;
+    border-top: 3px solid #ffc107;
+    border-radius: 9px 9px 4px 4px;
+    background: #fff;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.035);
     box-sizing: border-box;
     scroll-snap-align: start;
+    overflow: hidden;
     transition:
-        border-color 0.2s ease,
-        box-shadow 0.2s ease,
-        transform 0.2s ease;
+        opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.2s ease;
 }
 
-.pos-kitchen-ticket-first {
-    border-top-color: #ffc107;
-}
-
-.pos-kitchen-ticket:hover {
-    border-color: #e7cd76;
+.pos-kitchen-ticket:hover:not(.pos-kitchen-ticket-exiting) {
     box-shadow: 0 7px 20px rgba(0, 0, 0, 0.055);
     transform: translateY(-2px);
+}
+
+.pos-kitchen-ticket-exiting {
+    opacity: 0;
+    transform: translate3d(-20px, 0, 0) scale(0.985);
+    pointer-events: none;
 }
 
 .pos-kitchen-ticket-top {
@@ -293,7 +336,7 @@
     align-items: center;
     justify-content: space-between;
     padding-bottom: 13px;
-    border-bottom: 1px dashed #dddddd;
+    border-bottom: 1px dashed #ddd;
 }
 
 .pos-kitchen-ticket-label {
@@ -324,7 +367,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    color: #999999;
+    color: #999;
 }
 
 .pos-kitchen-ticket-source svg {
@@ -342,56 +385,86 @@
     white-space: nowrap;
 }
 
-.pos-kitchen-ticket-number {
+.pos-kitchen-ticket-customer {
     flex: 0 1 auto;
     max-width: 48%;
     overflow: hidden;
-    color: #aaaaaa;
-    font-size: 9px;
-    font-weight: 600;
+    color: #888;
+    font-size: 10px;
+    font-weight: 550;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .pos-kitchen-ticket-elapsed {
     flex-shrink: 0;
-    min-height: 37px;
-    padding: 7px 10px;
+    min-height: 39px;
+    padding: 7px 11px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    border: 1px solid #f3df9d;
-    border-radius: 6px;
-    background: #fffaf0;
+    gap: 8px;
+    border: 1px solid;
+    border-radius: 7px;
     box-sizing: border-box;
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
 }
 
-.pos-kitchen-ticket-elapsed span {
-    color: #997400;
-    font-size: 8px;
-    font-weight: 750;
-    letter-spacing: 1px;
+.pos-kitchen-wait-indicator {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.pos-kitchen-wait-label {
+    flex: 1;
+    color: inherit;
+    font-size: 10px;
+    font-weight: 600;
 }
 
 .pos-kitchen-ticket-elapsed strong {
-    color: #795900;
-    font-size: 13px;
-    font-weight: 800;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.pos-kitchen-wait-fresh {
+    border-color: #dceade;
+    background: #f2f8f2;
+    color: #4b8657;
+}
+
+.pos-kitchen-wait-warning {
+    border-color: #eee2c4;
+    background: #fcf8ed;
+    color: #a17b2c;
+}
+
+.pos-kitchen-wait-delayed {
+    border-color: #efd8d5;
+    background: #fcf2f1;
+    color: #b2524b;
 }
 
 .pos-kitchen-ticket-divider {
     flex-shrink: 0;
     margin: 14px 0 11px;
     padding-bottom: 9px;
-    border-bottom: 1px dashed #dddddd;
+    border-bottom: 1px dashed #ddd;
 }
 
 .pos-kitchen-ticket-divider span {
-    color: #888888;
-    font-size: 8px;
+    color: #888;
+    font-size: 9px;
     font-weight: 750;
-    letter-spacing: 1.2px;
+    letter-spacing: 1px;
 }
 
 .pos-kitchen-ticket-items {
@@ -438,12 +511,12 @@
     align-items: flex-start;
     gap: 10px;
     border: 0;
+    border-radius: 5px;
     background: transparent;
     color: inherit;
     font-family: inherit;
     text-align: left;
     cursor: pointer;
-    border-radius: 5px;
     transition: background 0.18s ease;
 }
 
@@ -470,7 +543,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 5px;
-    background: #f1f1f1;
+    background: #f1f1f0;
     color: #292929;
     font-size: 14px;
     font-weight: 850;
@@ -486,7 +559,7 @@
     padding-top: 4px;
     color: #292929;
     font-size: 15px;
-    font-weight: 750;
+    font-weight: 700;
     line-height: 1.4;
     overflow-wrap: anywhere;
     text-decoration: none;
@@ -516,12 +589,10 @@
 }
 
 .pos-kitchen-ticket-item-row-checked .pos-kitchen-ticket-item-name {
-    color: #999999;
+    color: #999;
     text-decoration: line-through;
     opacity: 0.8;
 }
-
-/* SPECIAL INSTRUCTIONS */
 
 .pos-kitchen-ticket-instructions {
     margin: 9px 0 0 52px;
@@ -584,7 +655,7 @@
 
 .pos-kitchen-no-items {
     padding: 8px 0;
-    color: #999999;
+    color: #999;
     font-size: 11px;
 }
 
@@ -621,8 +692,6 @@
     right: -7px;
     border-right: 0;
 }
-
-/* MAIN ORDER COMPLETION BUTTON */
 
 .pos-kitchen-done {
     width: 100%;
@@ -674,7 +743,129 @@
     box-shadow: none;
 }
 
-/* TICKET COMPLETION FEEDBACK */
+.pos-kitchen-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(20, 20, 20, 0.42);
+    backdrop-filter: blur(3px);
+    animation: pos-kitchen-modal-overlay-in 0.18s ease;
+}
+
+.pos-kitchen-confirm-modal {
+    position: relative;
+    width: 100%;
+    max-width: 390px;
+    padding: 30px;
+    background: #fff;
+    border: 1px solid #e8e8e5;
+    border-radius: 13px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.16);
+    text-align: center;
+    animation: pos-kitchen-modal-in 0.2s ease;
+}
+
+.pos-kitchen-confirm-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 31px;
+    height: 31px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e9e9e6;
+    border-radius: 7px;
+    background: #fff;
+    color: #777;
+    cursor: pointer;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
+}
+
+.pos-kitchen-confirm-close:hover {
+    background: #f5f5f3;
+    color: #292929;
+}
+
+.pos-kitchen-confirm-icon {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #f0dfac;
+    border-radius: 50%;
+    background: #fff8df;
+    color: #987000;
+}
+
+.pos-kitchen-confirm-modal h2 {
+    margin: 0;
+    color: #292929;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+}
+
+.pos-kitchen-confirm-modal > p {
+    max-width: 290px;
+    margin: 9px auto 22px;
+    color: #858585;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.pos-kitchen-confirm-modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 9px;
+}
+
+.pos-kitchen-confirm-modal-actions button {
+    min-height: 41px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    cursor: pointer;
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.pos-kitchen-confirm-modal-cancel {
+    border: 1px solid #e1e1de;
+    background: #fff;
+    color: #666;
+}
+
+.pos-kitchen-confirm-modal-cancel:hover {
+    background: #f6f6f4;
+    border-color: #d4d4d0;
+}
+
+.pos-kitchen-confirm-modal-submit {
+    border: 1px solid #e3ac00;
+    background: #ffc107;
+    color: #292000;
+}
+
+.pos-kitchen-confirm-modal-submit:hover {
+    border-color: #d49f00;
+    background: #f2b600;
+}
 
 .pos-kitchen-completion-overlay {
     position: absolute;
@@ -688,7 +879,7 @@
     border-radius: inherit;
     background: rgba(248, 252, 248, 0.94);
     backdrop-filter: blur(3px);
-    animation: pos-kitchen-completion-in 0.22s ease both;
+    animation: pos-kitchen-completion-in 0.25s ease both;
 }
 
 .pos-kitchen-completion-icon {
@@ -702,7 +893,7 @@
     border-radius: 50%;
     background: #e5f2e7;
     color: #54845e;
-    animation: pos-kitchen-check-in 0.3s ease both;
+    animation: pos-kitchen-check-in 0.35s ease both;
 }
 
 .pos-kitchen-completion-overlay strong {
@@ -739,6 +930,28 @@
     }
 }
 
+@keyframes pos-kitchen-modal-overlay-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes pos-kitchen-modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(7px) scale(0.99);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
 .pos-kitchen-empty {
     min-height: 240px;
     padding: 25px;
@@ -749,28 +962,71 @@
     gap: 10px;
     border: 1px dashed #dcdcdc;
     border-radius: 10px;
-    background: #ffffff;
-    color: #999999;
+    background: #fff;
+    color: #999;
     text-align: center;
     box-sizing: border-box;
 }
 
 .pos-kitchen-empty strong {
-    color: #444444;
+    color: #444;
     font-size: 14px;
     font-weight: 700;
 }
 
 .pos-kitchen-empty span {
     max-width: 340px;
-    color: #999999;
+    color: #999;
     font-size: 11px;
     line-height: 1.6;
 }
 
 .pos-kitchen-empty-board {
-    min-height: 360px;
-    background: rgba(255, 255, 255, 0.75);
+    width: 100%;
+    min-height: max(360px, calc(100vh - 180px));
+    margin: 0 auto;
+    padding: 25px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.pos-kitchen-empty-board img {
+    display: block;
+    width: 170px;
+    height: 170px;
+    max-width: 100%;
+    margin-bottom: -32px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.pos-kitchen-empty-board strong {
+    width: 100%;
+    margin: 0;
+    color: #444;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+}
+
+.pos-kitchen-empty-board span {
+    width: min(360px, 100%);
+    max-width: 360px;
+    margin: 0 auto;
+    color: #999;
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
 }
 
 .pos-kitchen-empty-icon {
@@ -785,9 +1041,18 @@
     color: #997000;
 }
 
+.pos-kitchen-filter-empty {
+    min-height: 240px;
+    border-style: dashed;
+}
+
 @media (max-width: 800px) {
     .pos-kitchen-page {
         padding: 20px 17px;
+    }
+
+    .pos-kitchen-filter-toolbar {
+        margin-bottom: 17px;
     }
 
     .pos-kitchen-ticket {
@@ -803,6 +1068,7 @@
 
     .pos-kitchen-header {
         align-items: flex-start;
+        gap: 12px;
     }
 
     .pos-kitchen-header h1 {
@@ -814,15 +1080,49 @@
         font-size: 10px;
     }
 
-    .pos-kitchen-toolbar {
-        min-height: 51px;
-        padding: 8px 11px;
+    .pos-kitchen-header-actions {
+        gap: 7px;
     }
 
-    .pos-kitchen-toolbar-copy > span {
-        font-size: 8px;
+    .pos-kitchen-refresh {
+        min-height: 35px;
+        padding: 0 9px;
+        gap: 6px;
+        font-size: 10px;
     }
 
+    .pos-kitchen-filter-toolbar {
+        margin-top: -3px;
+        margin-bottom: 15px;
+        padding: 11px;
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .pos-kitchen-filter-copy {
+        gap: 3px;
+    }
+
+    .pos-kitchen-tabs {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .pos-kitchen-tab {
+        min-width: 0;
+        min-height: 38px;
+        padding: 0 6px;
+        gap: 6px;
+        font-size: 10.5px;
+    }
+
+    .pos-kitchen-tab-count {
+        min-width: 20px;
+        height: 19px;
+        font-size: 9px;
+    }
     .pos-kitchen-ticket {
         flex-basis: min(290px, 84vw);
         width: min(290px, 84vw);
@@ -834,5 +1134,62 @@
     .pos-kitchen-ticket-tear {
         margin-right: -17px;
         margin-left: -17px;
+    }
+
+    .pos-kitchen-empty-board {
+        min-height: max(320px, calc(100vh - 160px));
+        padding: 18px 10px;
+        gap: 6px;
+    }
+}
+
+@media (max-width: 380px) {
+    .pos-kitchen-header {
+        flex-wrap: wrap;
+    }
+
+    .pos-kitchen-header-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .pos-kitchen-filter-toolbar {
+        padding: 10px;
+    }
+
+    .pos-kitchen-tab {
+        gap: 4px;
+        padding: 0 4px;
+        font-size: 10px;
+    }
+
+    .pos-kitchen-tab-count {
+        min-width: 18px;
+        height: 18px;
+        padding: 0 3px;
+        font-size: 8px;
+    }
+}
+
+@media (max-width: 420px) {
+    .pos-kitchen-confirm-modal {
+        padding: 27px 20px 21px;
+    }
+
+    .pos-kitchen-confirm-modal-actions {
+        grid-template-columns: 1fr 1.2fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pos-kitchen-spinning,
+    .pos-kitchen-ticket,
+    .pos-kitchen-completion-overlay,
+    .pos-kitchen-completion-icon,
+    .pos-kitchen-confirm-overlay,
+    .pos-kitchen-confirm-modal,
+    .pos-kitchen-tab {
+        animation: none;
+        transition: none;
     }
 }

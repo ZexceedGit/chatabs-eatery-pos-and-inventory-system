@@ -3,246 +3,378 @@
     inset: 0;
     z-index: 1000;
     padding: 16px;
-    background: rgba(20, 20, 20, 0.42);
     display: flex;
     align-items: center;
     justify-content: center;
+    box-sizing: border-box;
+    background: rgba(20, 20, 20, 0.42);
     backdrop-filter: blur(3px);
     animation: chatabs-table-overlay-in 0.18s ease;
-    box-sizing: border-box;
 }
 
 .chatabs-table-modal {
     width: 100%;
-    max-width: 420px;
-    max-height: min(520px, 90vh);
+    max-width: 510px;
+    max-height: min(650px, 90vh);
     display: flex;
     flex-direction: column;
-    background: #ffffff;
-    border: 1px solid #ededed;
-    border-radius: 12px;
-    box-shadow: 0 16px 50px rgba(0, 0, 0, 0.14);
     overflow: hidden;
-    animation: chatabs-table-modal-in 0.2s ease;
+    background: #fff;
+    border: 1px solid #e8e8e5;
+    border-radius: 15px;
+    box-shadow: 0 22px 65px rgba(0, 0, 0, 0.16);
+    animation: chatabs-table-modal-in 0.22s ease;
 }
 
 .chatabs-table-modal-header {
     flex-shrink: 0;
-    min-height: 59px;
-    padding: 0 18px;
+    min-height: 105px;
+    padding: 23px 25px 21px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    border-bottom: 1px solid #eeeeee;
+    gap: 15px;
+    background: #fff;
+    border-bottom: 1px solid #eeeeeb;
 }
 
-.chatabs-table-modal-header h2 {
+.chatabs-table-modal-heading {
+    min-width: 0;
+}
+
+.chatabs-table-modal-eyebrow {
+    display: block;
+    margin-bottom: 7px;
+    color: #a08029;
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: 1.15px;
+}
+
+.chatabs-table-modal-heading h2 {
     margin: 0;
-    color: #222222;
-    font-size: 17px;
+    color: #242424;
+    font-size: 20px;
     font-weight: 700;
+    letter-spacing: -0.55px;
+}
+
+.chatabs-table-modal-heading p {
+    margin-top: 6px;
+    color: #888;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.chatabs-table-header-actions {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.chatabs-table-count {
+    padding: 6px 10px;
+    background: #f6f6f4;
+    border: 1px solid #ecece9;
+    border-radius: 6px;
+    color: #70706d;
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
 }
 
 .chatabs-table-modal-close {
-    width: 31px;
-    height: 31px;
+    width: 34px;
+    height: 34px;
     flex-shrink: 0;
     padding: 0;
-    border: none;
-    border-radius: 7px;
-    background: #f5f5f5;
-    color: #777777;
     display: flex;
     align-items: center;
     justify-content: center;
+    border: 1px solid #e9e9e6;
+    border-radius: 8px;
+    background: #fff;
+    color: #777;
     cursor: pointer;
-    transition: background 0.18s ease;
+    transition:
+        background 0.16s ease,
+        border-color 0.16s ease,
+        color 0.16s ease;
 }
 
 .chatabs-table-modal-close:hover {
-    background: #eaeaea;
+    background: #f5f5f3;
+    border-color: #dededb;
+    color: #292929;
 }
 
 .chatabs-table-modal-body {
-    min-height: 120px;
-    padding: 17px;
+    min-height: 150px;
+    padding: 23px 25px;
     overflow-y: auto;
+    background: #fafaf9;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: #d8d8d8 transparent;
+    scrollbar-color: #d8d8d5 transparent;
 }
 
 .chatabs-table-modal-body::-webkit-scrollbar {
     width: 5px;
 }
 
+.chatabs-table-modal-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
 .chatabs-table-modal-body::-webkit-scrollbar-thumb {
-    background: #d8d8d8;
+    background: #d8d8d5;
     border-radius: 10px;
 }
 
 .chatabs-table-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    gap: 12px;
 }
 
 .chatabs-table-option {
     position: relative;
     min-width: 0;
-    min-height: 82px;
-    padding: 12px 8px;
-    border: 1px solid #e8e8e8;
-    border-radius: 9px;
-    background: #ffffff;
+    min-height: 91px;
+    padding: 17px 12px 14px;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 9px;
-    box-sizing: border-box;
-    transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
-}
-
-.chatabs-table-option.available,
-.chatabs-table-option.occupied {
+    background: #fff;
+    border: 1px solid #e7e7e3;
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(20, 20, 20, 0.025);
     cursor: pointer;
+    box-sizing: border-box;
+    text-align: center;
+    transition:
+        background 0.18s ease,
+        border-color 0.18s ease,
+        box-shadow 0.18s ease,
+        transform 0.18s ease;
 }
 
-.chatabs-table-option.available:hover,
-.chatabs-table-option.occupied:hover {
-    border-color: #d9bd70;
-    background: #fffdf7;
-    transform: translateY(-1px);
+.chatabs-table-option:hover:not(.selected) {
+    background: #fff;
+    border-color: #d1c69f;
+    box-shadow: 0 5px 14px rgba(30, 30, 20, 0.055);
+    transform: translateY(-2px);
 }
 
 .chatabs-table-option.selected {
-    border-color: #e4bb43;
-    background: #fff9e9;
-    box-shadow: 0 0 0 1px rgba(229, 189, 67, 0.14);
-}
-
-.chatabs-table-option.occupied:not(.selected) {
-    background: #faf9f6;
-}
-
-.chatabs-table-option.disabled {
-    background: #f5f5f5;
-    opacity: 0.55;
-    cursor: not-allowed;
+    background: #fffdf7;
+    border-color: #e3bb4d;
+    box-shadow:
+        0 0 0 1px rgba(227, 187, 77, 0.18),
+        0 4px 12px rgba(40, 35, 15, 0.045);
 }
 
 .chatabs-table-option:focus-visible {
-    outline: 2px solid #ffc107;
-    outline-offset: 2px;
+    outline: 2px solid #e9b914;
+    outline-offset: 3px;
 }
 
 .chatabs-table-option-name {
-    max-width: 100%;
+    max-width: calc(100% - 19px);
     overflow: hidden;
-    color: #252525;
+    color: #303030;
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 650;
+    line-height: 1.4;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.chatabs-table-option-status {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: #858585;
-    font-size: 10px;
-    font-weight: 500;
+.chatabs-table-option.selected .chatabs-table-option-name {
+    color: #262116;
 }
 
-.chatabs-table-status-dot {
-    width: 7px;
-    height: 7px;
-    flex-shrink: 0;
-    border-radius: 50%;
-}
-
-.chatabs-table-status-dot.available {
-    background: #55a66a;
-}
-
-.chatabs-table-status-dot.occupied {
-    background: #d4a332;
-}
-
-.chatabs-table-option-check {
+.chatabs-table-option-indicator {
     position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: #ffc107;
-    color: #222222;
+    top: 12px;
+    right: 11px;
+    width: 20px;
+    height: 20px;
     display: flex;
     align-items: center;
     justify-content: center;
+    border: 1px solid #e9e9e5;
+    border-radius: 50%;
+    background: #fff;
+    color: #292313;
+    transition:
+        background 0.16s ease,
+        border-color 0.16s ease;
+}
+
+.chatabs-table-option.selected .chatabs-table-option-indicator {
+    background: #ffc107;
+    border-color: #ffc107;
 }
 
 .chatabs-table-empty {
-    min-height: 140px;
+    min-height: 180px;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    color: #999999;
-    font-size: 12px;
+    gap: 7px;
     text-align: center;
+}
+
+.chatabs-table-empty strong {
+    color: #444;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.chatabs-table-empty span {
+    color: #999;
+    font-size: 11px;
 }
 
 .chatabs-table-modal-footer {
     flex-shrink: 0;
-    padding: 13px 18px;
-    border-top: 1px solid #eeeeee;
+    min-height: 82px;
+    padding: 13px 25px;
     display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    background: #ffffff;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    background: #fff;
+    border-top: 1px solid #eeeeeb;
+}
+
+.chatabs-table-selection {
+    min-width: 0;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 6px 12px 6px 9px;
+    background: #fafaf8;
+    border: 1px solid #eeeeea;
+    border-radius: 8px;
+    transition:
+        background 0.18s ease,
+        border-color 0.18s ease;
+}
+
+.chatabs-table-selection.has-selection {
+    background: #fffdf7;
+    border-color: #eee4c6;
+}
+
+.chatabs-table-selection-indicator {
+    width: 27px;
+    height: 27px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e4e4df;
+    border-radius: 7px;
+    background: #fff;
+    color: #a08132;
+}
+
+.chatabs-table-selection.has-selection .chatabs-table-selection-indicator {
+    background: #ffc107;
+    border-color: #ffc107;
+    color: #292313;
+}
+
+.chatabs-table-selection-content {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.chatabs-table-selection-label {
+    color: #999;
+    font-size: 9px;
+    font-weight: 550;
+    line-height: 1.2;
+}
+
+.chatabs-table-selection-content > strong {
+    overflow: hidden;
+    color: #333;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chatabs-table-selection.is-empty .chatabs-table-selection-content > strong {
+    color: #999;
+    font-weight: 500;
+}
+
+.chatabs-table-modal-actions {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 9px;
 }
 
 .chatabs-table-cancel-button,
 .chatabs-table-confirm-button {
-    min-height: 37px;
-    padding: 0 15px;
-    border-radius: 7px;
+    min-height: 40px;
+    padding: 0 17px;
+    border-radius: 8px;
     font-family: inherit;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 650;
     cursor: pointer;
-    transition: background 0.18s ease, border-color 0.18s ease;
+    transition:
+        background 0.16s ease,
+        border-color 0.16s ease,
+        color 0.16s ease,
+        transform 0.16s ease;
 }
 
 .chatabs-table-cancel-button {
-    border: 1px solid #e1e1e1;
-    background: #ffffff;
-    color: #666666;
+    border: 1px solid #e3e3df;
+    background: #fff;
+    color: #666;
 }
 
 .chatabs-table-cancel-button:hover {
-    background: #f7f7f7;
+    background: #f7f7f5;
+    border-color: #d5d5d1;
 }
 
 .chatabs-table-confirm-button {
     border: 1px solid #ffc107;
     background: #ffc107;
-    color: #171717;
+    color: #292313;
+    box-shadow: 0 2px 4px rgba(180, 135, 0, 0.08);
 }
 
 .chatabs-table-confirm-button:hover:not(:disabled) {
     border-color: #edb500;
     background: #edb500;
+    transform: translateY(-1px);
+}
+
+.chatabs-table-confirm-button:active:not(:disabled) {
+    transform: translateY(0);
 }
 
 .chatabs-table-confirm-button:disabled {
-    border-color: #e5e5e5;
-    background: #eeeeee;
-    color: #aaaaaa;
+    border-color: #e5e5e2;
+    background: #eeeeec;
+    color: #aaa;
+    box-shadow: none;
     cursor: not-allowed;
 }
 
@@ -259,12 +391,12 @@
 @keyframes chatabs-table-modal-in {
     from {
         opacity: 0;
-        transform: translateY(7px);
+        transform: translateY(8px) scale(0.99);
     }
 
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: translateY(0) scale(1);
     }
 }
 
@@ -274,15 +406,90 @@
     }
 
     .chatabs-table-modal {
-        max-width: 400px;
+        max-width: 430px;
+    }
+
+    .chatabs-table-modal-header {
+        min-height: 95px;
+        padding: 19px 17px;
+    }
+
+    .chatabs-table-modal-heading h2 {
+        font-size: 18px;
+    }
+
+    .chatabs-table-modal-heading p {
+        font-size: 11px;
+    }
+
+    .chatabs-table-header-actions {
+        gap: 8px;
+    }
+
+    .chatabs-table-count {
+        padding: 5px 7px;
+        font-size: 9px;
+    }
+
+    .chatabs-table-modal-body {
+        padding: 17px;
     }
 
     .chatabs-table-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 9px;
+        gap: 10px;
     }
 
-    .chatabs-table-modal-body {
-        padding: 15px;
+    .chatabs-table-option {
+        min-height: 86px;
+    }
+
+    .chatabs-table-modal-footer {
+        padding: 13px 17px;
+    }
+
+    .chatabs-table-selection {
+        gap: 8px;
+        padding-right: 8px;
+    }
+
+    .chatabs-table-modal-actions {
+        gap: 7px;
+    }
+
+    .chatabs-table-cancel-button,
+    .chatabs-table-confirm-button {
+        padding: 0 13px;
+    }
+}
+
+@media (max-width: 360px) {
+    .chatabs-table-modal-footer {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 11px;
+    }
+
+    .chatabs-table-selection {
+        min-height: 48px;
+    }
+
+    .chatabs-table-modal-actions {
+        width: 100%;
+    }
+
+    .chatabs-table-modal-actions button {
+        flex: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chatabs-table-modal-overlay,
+    .chatabs-table-modal,
+    .chatabs-table-option,
+    .chatabs-table-modal-close,
+    .chatabs-table-modal-actions button {
+        animation: none;
+        transition: none;
     }
 }

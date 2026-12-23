@@ -4,10 +4,6 @@ import {
   Check,
   Printer,
   ShoppingBag,
-  ReceiptText,
-  Banknote,
-  Wallet,
-  CreditCard,
 } from "lucide-react";
 import "./SuccessfulPaymentModal.css";
 
@@ -75,7 +71,9 @@ const SuccessfulPaymentModal = ({
   const items = order.items || [];
   const subtotal = getSubtotal(order);
   const discount = Number(order.discount || 0);
-  const total = Number(payment?.total ?? order.total ?? subtotal - discount);
+  const total = Number(
+    payment?.total ?? order.total ?? subtotal - discount
+  );
 
   const guests = payment?.guests || [];
 
@@ -92,25 +90,24 @@ const SuccessfulPaymentModal = ({
 
   const amountPaid = Number(
     payment?.amountPaid ??
-    guests.reduce(
-      (sum, guest) => sum + getGuestAmountDue(guest, items),
-      0
-    )
+      guests.reduce(
+        (sum, guest) => sum + getGuestAmountDue(guest, items),
+        0
+      )
   );
 
   const change = Number(
     payment?.change ??
-    guests.reduce((sum, guest) => {
-      if (guest.method !== "Cash") return sum;
+      guests.reduce((sum, guest) => {
+        if (guest.method !== "Cash") return sum;
 
-      const due = getGuestAmountDue(guest, items);
-      const received = Number(guest.amountReceived || 0);
+        const due = getGuestAmountDue(guest, items);
+        const received = Number(guest.amountReceived || 0);
 
-      return sum + Math.max(0, received - due);
-    }, 0)
+        return sum + Math.max(0, received - due);
+      }, 0)
   );
 
-  const previouslyPaid = Number(payment?.previouslyPaid || 0);
   const paymentStatus = payment?.status || "Paid";
 
   const handleClose = () => {
@@ -130,13 +127,9 @@ const SuccessfulPaymentModal = ({
 
     const normalizedType = String(rawType).toUpperCase();
 
-    if (normalizedType.includes("TAKE")) {
-      return "TAKE OUT";
-    }
-
-    if (normalizedType.includes("DINE")) {
-      return "DINE IN";
-    }
+    if (normalizedType.includes("TAKE")) return "TAKE OUT";
+    if (normalizedType.includes("DINE")) return "DINE IN";
+    if (normalizedType.includes("DELIVERY")) return "DELIVERY";
 
     return order.table ? "DINE IN" : "TAKE OUT";
   };
@@ -151,18 +144,47 @@ const SuccessfulPaymentModal = ({
     return (
       order.table.name ??
       order.table.tableNumber ??
+      order.table.table_number ??
       order.table.number ??
       ""
     );
   };
 
+  const getCustomerName = () =>
+    order.customerName ||
+    order.customer_name ||
+    order.customer?.name ||
+    "";
+
+  const orderType = getOrderType();
+  const tableName = getTableName();
+  const customerName = getCustomerName();
+
+  const orderNumber = String(
+    order.orderNumber || order.id || "New Order"
+  );
+
+  const displayOrderNumber =
+    orderNumber === "New Order" || orderNumber.startsWith("#")
+      ? orderNumber
+      : `#${orderNumber}`;
+
+  const orderTypeLabel =
+    orderType === "DINE IN" && tableName
+      ? `${orderType} · ${tableName}`
+      : orderType;
+
+  const orderDate = order.date || payment?.date || "";
+  const orderTime = order.time || payment?.time || "";
+  const orderDateTime = [orderDate, orderTime]
+    .filter(Boolean)
+    .join(" · ");
+
   const buildPrintPayload = () => {
     const payments = guests.length
       ? guests.map((guest, index) => {
           const due = getGuestAmountDue(guest, items);
-          const received = Number(
-            guest.amountReceived ?? due
-          );
+          const received = Number(guest.amountReceived ?? due);
 
           return {
             label: guest.label || `Guest ${index + 1}`,
@@ -179,23 +201,21 @@ const SuccessfulPaymentModal = ({
             amount: amountPaid,
             amountReceived: Number(
               payment?.cashReceived ??
-              payment?.cash ??
-              (paymentMethod === "Cash"
-                ? amountPaid + change
-                : amountPaid)
+                payment?.cash ??
+                (paymentMethod === "Cash"
+                  ? amountPaid + change
+                  : amountPaid)
             ),
             reference: payment?.reference || "",
           },
         ];
 
     return {
-      orderNumber: String(
-        order.orderNumber || order.id || "New Order"
-      ),
-      orderType: getOrderType(),
-      table: getTableName(),
-      date: order.date || payment?.date || "",
-      time: order.time || payment?.time || "",
+      orderNumber,
+      orderType,
+      table: tableName,
+      date: orderDate,
+      time: orderTime,
       cashier:
         order.cashierName ||
         payment?.cashier ||
@@ -261,16 +281,6 @@ const SuccessfulPaymentModal = ({
     handleClose();
   };
 
-  const PaymentIcon =
-    paymentMethod === "Cash"
-      ? Banknote
-      : paymentMethod === "GCash"
-        ? Wallet
-        : CreditCard;
-
-  const orderDate = order.date || payment?.date || "—";
-  const orderTime = order.time || payment?.time || "—";
-
   return (
     <div className="successful-payment-overlay">
       <section
@@ -290,7 +300,7 @@ const SuccessfulPaymentModal = ({
 
         <div className="successful-payment-left">
           <div className="successful-payment-success-icon">
-            <Check size={36} strokeWidth={2.8} />
+            <Check size={34} strokeWidth={2.7} />
           </div>
 
           <span className="successful-payment-success-label">
@@ -311,6 +321,7 @@ const SuccessfulPaymentModal = ({
                 <span>Amount Paid</span>
                 <small>Payment applied to order</small>
               </div>
+
               <strong>{formatPrice(amountPaid)}</strong>
             </div>
 
@@ -319,255 +330,131 @@ const SuccessfulPaymentModal = ({
                 <span>Change</span>
                 <small>Return to customer</small>
               </div>
+
               <strong>{formatPrice(change)}</strong>
             </div>
           </div>
 
-          <div
-            className="successful-payment-actions"
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1.15fr 1fr",
-              gap: "10px",
-              width: "100%",
-              marginTop: "22px",
-            }}
-          >
+          <div className="successful-payment-actions">
+            <button
+              type="button"
+              className="successful-payment-new-order"
+              onClick={handleNewOrder}
+            >
+              <ShoppingBag size={16} />
+              New Order
+            </button>
+
             <button
               type="button"
               className="successful-payment-print"
               onClick={handlePrint}
               disabled={isPrinting}
-              style={{
-                width: "100%",
-                minHeight: "44px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px",
-                margin: 0,
-              }}
             >
-              <Printer size={17} />
+              <Printer size={16} />
               {isPrinting ? "Printing..." : "Print Receipt"}
-            </button>
-
-            <button
-              type="button"
-              className="successful-payment-new-order"
-              onClick={handleNewOrder}
-              style={{
-                width: "100%",
-                minHeight: "44px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px",
-                margin: 0,
-              }}
-            >
-              <ShoppingBag size={15} />
-              New Order
             </button>
           </div>
         </div>
 
         <div className="successful-payment-right">
-          <div className="successful-payment-receipt-heading">
-            <div>
-              <h3>Receipt</h3>
-              <p>Transaction summary</p>
+          <div className="successful-payment-review">
+            <div className="successful-payment-details-heading">
+              <h3>Order Details</h3>
             </div>
 
-            <ReceiptText size={20} />
-          </div>
+            <div className="successful-payment-order-details">
+              <div className="successful-payment-overview">
+                <div className="successful-payment-overview-main">
+                  <strong>{displayOrderNumber}</strong>
 
-          <div className="successful-payment-receipt">
-            <div className="successful-payment-receipt-brand">
-              <div className="successful-payment-receipt-logo">
-                <ReceiptText size={23} />
-              </div>
-
-              <h3>CHATABS</h3>
-              <span>OFFICIAL SALES RECEIPT</span>
-              <small>Thank you for your order!</small>
-            </div>
-
-            <div className="successful-payment-receipt-meta">
-              <div>
-                <span>ORDER ID</span>
-                <strong>{order.orderNumber || order.id || "New Order"}</strong>
-              </div>
-
-              <div>
-                <span>DATE &amp; TIME</span>
-                <strong>
-                  {orderDate} · {orderTime}
-                </strong>
-              </div>
-
-              {order.table && (
-                <div>
-                  <span>ORDER TYPE</span>
-                  <strong>{order.table}</strong>
+                  <span className="successful-payment-type">
+                    {orderTypeLabel}
+                  </span>
                 </div>
-              )}
-            </div>
 
-            <div className="successful-payment-receipt-divider" />
+                {(customerName || orderDateTime) && (
+                  <div className="successful-payment-overview-meta">
+                    {customerName && <span>{customerName}</span>}
 
-            <div className="successful-payment-receipt-items-heading">
-              <span>ITEM DESCRIPTION</span>
-              <span>AMOUNT</span>
-            </div>
-
-            <div className="successful-payment-receipt-items">
-              {items.map((item, index) => (
-                <div
-                  className="successful-payment-receipt-item"
-                  key={getItemKey(item, index)}
-                >
-                  <div className="successful-payment-receipt-item-main">
-                    <div>
-                      <h4>{item.name}</h4>
-                      <span>
-                        {getQuantity(item)} × {formatPrice(item.price)}
+                    {customerName && orderDateTime && (
+                      <span className="successful-payment-meta-dot">
+                        ·
                       </span>
-                    </div>
+                    )}
 
-                    <strong>{formatPrice(getItemTotal(item))}</strong>
+                    {orderDateTime && <span>{orderDateTime}</span>}
                   </div>
-
-                  {item.extras?.length > 0 && (
-                    <div className="successful-payment-receipt-extras">
-                      {item.extras.map((extra, extraIndex) => (
-                        <div key={`${extra.name}-${extraIndex}`}>
-                          <span>{extra.name}</span>
-                          <span>
-                            {Number(extra.price) > 0
-                              ? `+ ${formatPrice(
-                                  Number(extra.price) *
-                                    getQuantity(item)
-                                )}`
-                              : "Free"}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {item.notes && (
-                    <p className="successful-payment-receipt-note">
-                      Note: {item.notes}
-                    </p>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <div className="successful-payment-receipt-divider" />
-
-            <div className="successful-payment-receipt-totals">
-              <div>
-                <span>Subtotal</span>
-                <strong>{formatPrice(subtotal)}</strong>
+                )}
               </div>
 
-              {discount > 0 && (
-                <div>
-                  <span>Discount</span>
-                  <strong>- {formatPrice(discount)}</strong>
-                </div>
-              )}
-
-              <div className="successful-payment-receipt-grand-total">
-                <span>Total</span>
-                <strong>{formatPrice(total)}</strong>
+              <div className="successful-payment-items-heading">
+                <span>Items</span>
+                <span>Amount</span>
               </div>
-            </div>
 
-            <div className="successful-payment-receipt-divider" />
+              <div className="successful-payment-items">
+                {items.map((item, index) => {
+                  const extras = (item.extras || [])
+                    .map((extra) => extra.name)
+                    .filter(Boolean);
 
-            <div className="successful-payment-receipt-payment">
-              <h4>PAYMENT DETAILS</h4>
-
-              {guests.length > 1 ? (
-                guests.map((guest, index) => {
-                  const guestDue = getGuestAmountDue(guest, items);
+                  const itemName = item.servingSize
+                    ? `${item.name} (${item.servingSize})`
+                    : item.name || "Unnamed item";
 
                   return (
                     <div
-                      className="successful-payment-receipt-guest"
-                      key={guest.id ?? index}
+                      className="successful-payment-item"
+                      key={getItemKey(item, index)}
                     >
-                      <span>
-                        {guest.label || `Guest ${index + 1}`} ·{" "}
-                        {guest.method || "Cash"}
-                      </span>
-                      <strong>{formatPrice(guestDue)}</strong>
+                      <div className="successful-payment-item-main">
+                        <div>
+                          <h4>{itemName}</h4>
+
+                          <span>
+                            {getQuantity(item)} ×{" "}
+                            {formatPrice(getItemUnitTotal(item))}
+                          </span>
+                        </div>
+
+                        <strong>{formatPrice(getItemTotal(item))}</strong>
+                      </div>
+
+                      {extras.length > 0 && (
+                        <p className="successful-payment-item-extras">
+                          Add-ons: {extras.join(", ")}
+                        </p>
+                      )}
+
+                      {item.notes && (
+                        <p className="successful-payment-item-note">
+                          Note: {item.notes}
+                        </p>
+                      )}
                     </div>
                   );
-                })
-              ) : (
-                <div>
-                  <span>Payment Method</span>
-                  <strong>
-                    <PaymentIcon
-                      size={12}
-                      style={{
-                        display: "inline",
-                        verticalAlign: "middle",
-                        marginRight: "5px",
-                      }}
-                    />
-                    {paymentMethod}
-                  </strong>
-                </div>
-              )}
-
-              {previouslyPaid > 0 && (
-                <div>
-                  <span>Previously Paid</span>
-                  <strong>{formatPrice(previouslyPaid)}</strong>
-                </div>
-              )}
-
-              <div>
-                <span>Payment Status</span>
-                <span className="successful-payment-receipt-paid">
-                  <span className="successful-payment-receipt-check">
-                    <Check size={10} />
-                  </span>
-                  {paymentStatus}
-                </span>
+                })}
               </div>
 
-              {guests.some((guest) => guest.reference) && (
-                <div>
-                  <span>GCash Reference</span>
-                  <strong>
-                    {guests
-                      .filter((guest) => guest.reference)
-                      .map((guest) => guest.reference)
-                      .join(", ")}
-                  </strong>
+              <div className="successful-payment-total-section">
+                {discount > 0 && (
+                  <div className="successful-payment-discount">
+                    <span>Discount</span>
+                    <strong>- {formatPrice(discount)}</strong>
+                  </div>
+                )}
+
+                <div className="successful-payment-grand-total">
+                  <span>Total</span>
+                  <strong>{formatPrice(total)}</strong>
                 </div>
-              )}
-
-              <div>
-                <span>Amount Paid</span>
-                <strong>{formatPrice(amountPaid)}</strong>
               </div>
 
-              <div>
-                <span>Change</span>
-                <strong>{formatPrice(change)}</strong>
+              <div className="successful-payment-payment-method">
+                <span>Paid with</span>
+                <strong>{paymentMethod}</strong>
               </div>
-            </div>
-
-            <div className="successful-payment-receipt-footer">
-              <span>THANK YOU FOR DINING WITH US!</span>
-              <small>CHATABS · POS TRANSACTION RECORD</small>
             </div>
           </div>
         </div>
