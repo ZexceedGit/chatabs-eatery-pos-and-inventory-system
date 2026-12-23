@@ -1,5 +1,5 @@
-
 import { useCallback, useEffect, useRef, useState } from "react";
+import caughtUpImage from "../../assets/images/caughtup.png";
 import "../../pages-css/Kitchen.css";
 import POSBar from "../../components/POSBar/POSBar";
 import {
@@ -9,7 +9,6 @@ import {
   Check,
   RefreshCw,
   AlertCircle,
-  ChefHat,
   X,
   CheckCircle2,
 } from "lucide-react";
@@ -306,7 +305,6 @@ const parseKitchenInstructions = (rawNotes) => {
       }
     }
   } catch {
-    // Continue parsing legacy plain-text instructions.
   }
 
   let currentSection = "fallback";
@@ -741,13 +739,10 @@ const Kitchen = () => {
       <main className="pos-kitchen-page">
         <header className="pos-kitchen-header">
           <div className="pos-kitchen-heading">
-            <span className="pos-kitchen-eyebrow">
-              KITCHEN DISPLAY SYSTEM
-            </span>
+          
 
             <h1>Kitchen</h1>
 
-            <p>Incoming orders for preparation.</p>
           </div>
 
           <div className="pos-kitchen-header-actions">
@@ -1052,16 +1047,28 @@ const Kitchen = () => {
               })}
             </div>
           ) : (
-            <div className="pos-kitchen-empty pos-kitchen-empty-board">
-              <div className="pos-kitchen-empty-icon">
-                <ChefHat size={28} />
-              </div>
+            <div
+              className="pos-kitchen-empty pos-kitchen-empty-board"
+              style={{ gap: "6px" }}
+            >
+              <img
+                src={caughtUpImage}
+                alt=""
+                aria-hidden="true"
+                style={{
+                  display: "block",
+                  width: "150px",
+                  height: "150px",
+                  maxWidth: "100%",
+                  objectFit: "contain",
+                  flexShrink: 0,
+                }}
+              />
 
               <strong>All caught up!</strong>
 
               <span>
-                There are no pending kitchen orders right now.
-                New orders will appear here automatically.
+                No pending orders. New orders will appear here.
               </span>
             </div>
           )}

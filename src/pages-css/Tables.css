@@ -19,7 +19,7 @@
 
 .pos-tables-page .pos-serve-header {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: 24px;
     margin-bottom: 28px;
@@ -27,15 +27,6 @@
 
 .pos-tables-page .pos-serve-heading {
     min-width: 0;
-}
-
-.pos-tables-page .pos-serve-eyebrow {
-    display: block;
-    margin-bottom: 8px;
-    color: #a18a4d;
-    font-size: 10px;
-    font-weight: 750;
-    letter-spacing: 1.3px;
 }
 
 .pos-tables-page .pos-serve-heading h1 {
@@ -47,14 +38,9 @@
     line-height: 1.15;
 }
 
-.pos-tables-page .pos-serve-heading p {
-    margin: 8px 0 0;
-    color: #858585;
-    font-size: 13px;
-    line-height: 1.5;
-}
-
 .pos-tables-page .pos-serve-header-actions {
+    align-self: center;
+    margin-top: 0;
     display: flex;
     align-items: center;
     gap: 20px;
@@ -398,50 +384,50 @@
 }
 
 .pos-tables-page .pos-serve-empty {
-    min-height: 310px;
-    padding: 40px 24px;
-    border: 1px solid #e7e7e7;
-    border-radius: 10px;
-    background: #ffffff;
+    width: 100%;
+    min-height: max(300px, calc(100vh - 250px));
+    padding: 32px 20px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 6px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
     text-align: center;
     box-sizing: border-box;
 }
 
-.pos-tables-page .pos-serve-empty-mark {
-    width: 42px;
-    height: 42px;
-    margin-bottom: 14px;
-    border: 1px solid #e7e7e7;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.pos-tables-page .pos-serve-empty-mark span {
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: #d9c98f;
+.pos-tables-page .pos-serve-empty-image {
+    display: block;
+    width: 170px;
+    height: 170px;
+    max-width: 100%;
+    margin-bottom: -32px;
+    object-fit: contain;
+    flex-shrink: 0;
 }
 
 .pos-tables-page .pos-serve-empty h2 {
+    width: 100%;
     margin: 0;
     color: #333333;
     font-size: 16px;
     font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
 }
 
 .pos-tables-page .pos-serve-empty p {
+    width: min(360px, 100%);
     max-width: 360px;
-    margin: 7px 0 0;
+    margin: 0 auto;
     color: #929292;
     font-size: 12px;
-    line-height: 1.6;
+    line-height: 1.5;
+    text-align: center;
 }
 
 .pos-tables-page .pos-serve-error {
@@ -576,6 +562,7 @@
 
     .pos-tables-page .pos-serve-header-actions {
         width: 100%;
+        margin-top: 0;
         justify-content: space-between;
     }
 
@@ -609,5 +596,25 @@
     .pos-tables-page .pos-serve-error {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .pos-tables-page .pos-serve-empty {
+        min-height: max(260px, calc(100vh - 280px));
+        padding: 30px 12px;
+        gap: 6px;
+    }
+
+    .pos-tables-page .pos-serve-empty-image {
+        width: 160px;
+        height: 160px;
+        margin-bottom: -30px;
+    }
+
+    .pos-tables-page .pos-serve-empty h2 {
+        font-size: 16px;
+    }
+
+    .pos-tables-page .pos-serve-empty p {
+        font-size: 12px;
     }
 }

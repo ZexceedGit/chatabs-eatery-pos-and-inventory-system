@@ -881,8 +881,51 @@
 }
 
 .pos-kitchen-empty-board {
-    min-height: 360px;
-    background: rgba(255, 255, 255, 0.75);
+    width: 100%;
+    min-height: max(360px, calc(100vh - 180px));
+    margin: 0 auto;
+    padding: 25px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.pos-kitchen-empty-board img {
+    display: block;
+    width: 170px;
+    height: 170px;
+    max-width: 100%;
+    margin-bottom: -32px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.pos-kitchen-empty-board strong {
+    width: 100%;
+    margin: 0;
+    color: #444;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+}
+
+.pos-kitchen-empty-board span {
+    width: min(360px, 100%);
+    max-width: 360px;
+    margin: 0 auto;
+    color: #999;
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
 }
 
 .pos-kitchen-empty-icon {
@@ -959,6 +1002,12 @@
     .pos-kitchen-ticket-tear {
         margin-right: -17px;
         margin-left: -17px;
+    }
+
+    .pos-kitchen-empty-board {
+        min-height: max(320px, calc(100vh - 160px));
+        padding: 18px 10px;
+        gap: 6px;
     }
 }
 

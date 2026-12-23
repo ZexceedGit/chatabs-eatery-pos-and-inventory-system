@@ -1,4 +1,3 @@
-
 .pos-bar-slot {
     --pos-bar-width: 92px;
     position: relative;
@@ -339,28 +338,28 @@
 
 @media (max-height: 650px) {
     .pos-bar {
-        padding-top: 8px;
-        padding-bottom: 8px;
+        padding-top: 10px;
+        padding-bottom: 10px;
     }
 
     .pos-bar .pos-bar-logo {
-        margin-bottom: 10px;
+        margin-bottom: 12px;
     }
 
     .pos-bar .pos-bar-nav {
-        gap: 4px;
+        gap: 6px;
     }
 
     .pos-bar .pos-bar-divider {
-        margin: 6px auto;
+        margin: 7px auto;
     }
 
     .pos-bar .pos-bar-bottom {
-        padding-top: 4px;
+        padding-top: 6px;
     }
 
     .pos-bar .pos-bar-bottom .pos-bar-divider {
-        margin: 4px auto 7px;
+        margin: 6px auto 9px;
     }
 }
 
