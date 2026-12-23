@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import "../../pages-css/Kitchen.css";
 import POSBar from "../../components/POSBar/POSBar";
@@ -10,11 +11,15 @@ import {
   AlertCircle,
   ChefHat,
   X,
+  CheckCircle2,
 } from "lucide-react";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL ||
   `${window.location.protocol}//${window.location.hostname}:3000`;
+
+const COMPLETED_ORDERS_STORAGE_KEY = "chatabs-kitchen-completed-orders";
+const MAX_COMPLETED_ORDERS = 6;
 
 const getSourceIcon = (order) => {
   if (order.orderType === "dine_in") return Table2;
@@ -26,6 +31,81 @@ const getSourceLabel = (order) => {
   if (order.orderType === "dine_in") return "Dine-in";
   if (order.orderType === "delivery") return "Delivery";
   return "Takeout";
+};
+
+const getKitchenCustomerName = (order) => {
+  const value =
+    order.customerName ??
+    order.customer_name ??
+    order.customer;
+
+  return typeof value === "string" && value.trim()
+    ? value.trim()
+    : "Walk-in Customer";
+};
+
+const getCompletedTime = (timestamp) => {
+  if (!timestamp) return "";
+
+  const date = new Date(timestamp);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  return new Intl.DateTimeFormat("en-PH", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(date);
+};
+
+const getCompletedDisplayLimit = () => {
+  if (typeof window === "undefined") return 5;
+
+  return Math.max(
+    1,
+    Math.min(
+      MAX_COMPLETED_ORDERS,
+      Math.floor((window.innerHeight - 170) / 125)
+    )
+  );
+};
+
+const parseStoredCompletedOrders = (value) => {
+  try {
+    const parsed =
+      typeof value === "string"
+        ? JSON.parse(value)
+        : value;
+
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed
+      .filter(
+        (order) =>
+          order &&
+          order.id !== undefined &&
+          order.id !== null
+      )
+      .slice(0, MAX_COMPLETED_ORDERS);
+  } catch {
+    return [];
+  }
+};
+
+const loadCompletedOrders = () => {
+  try {
+    if (typeof window === "undefined") return [];
+
+    const saved = window.localStorage.getItem(
+      COMPLETED_ORDERS_STORAGE_KEY
+    );
+
+    return saved
+      ? parseStoredCompletedOrders(saved)
+      : [];
+  } catch {
+    return [];
+  }
 };
 
 const formatQuantity = (quantity) => {
@@ -115,6 +195,46 @@ const splitExtraItems = (value) => {
   return items;
 };
 
+const addInstructionText = (value, target) => {
+  if (typeof value === "string") {
+    const lines = value.split(/\r?\n/).map((line) => line.trim());
+    target.push(...lines.filter(Boolean));
+    return;
+  }
+
+  if (Array.isArray(value)) {
+    value.forEach((entry) => addInstructionText(entry, target));
+    return;
+  }
+
+  if (value && typeof value === "object") {
+    addInstructionText(
+      value.text ?? value.value ?? value.note ?? "",
+      target
+    );
+  }
+};
+
+const normalizeExtras = (value) => {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .map((extra) => {
+      if (typeof extra === "string") return extra.trim();
+
+      if (!extra || typeof extra !== "object") return "";
+
+      return String(
+        extra.name ??
+        extra.label ??
+        extra.addOnName ??
+        extra.add_on_name ??
+        ""
+      ).trim();
+    })
+    .filter(Boolean);
+};
+
 const parseKitchenInstructions = (rawNotes) => {
   const instructions = {
     extras: [],
@@ -124,8 +244,73 @@ const parseKitchenInstructions = (rawNotes) => {
 
   if (!rawNotes) return instructions;
 
+  if (
+    typeof rawNotes === "object" &&
+    !Array.isArray(rawNotes)
+  ) {
+    const hasStructuredFields =
+      "extras" in rawNotes ||
+      "notes" in rawNotes ||
+      "note" in rawNotes ||
+      "kitchenNote" in rawNotes ||
+      "kitchen_note" in rawNotes;
+
+    if (hasStructuredFields) {
+      instructions.extras = normalizeExtras(rawNotes.extras);
+
+      addInstructionText(
+        rawNotes.notes ??
+        rawNotes.note ??
+        rawNotes.kitchenNote ??
+        rawNotes.kitchen_note ??
+        "",
+        instructions.note
+      );
+
+      return instructions;
+    }
+  }
+
+  const rawValue = String(rawNotes).trim();
+
+  if (!rawValue) return instructions;
+
+  try {
+    const parsed = JSON.parse(rawValue);
+
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      !Array.isArray(parsed)
+    ) {
+      const hasStructuredFields =
+        "extras" in parsed ||
+        "notes" in parsed ||
+        "note" in parsed ||
+        "kitchenNote" in parsed ||
+        "kitchen_note" in parsed;
+
+      if (hasStructuredFields) {
+        instructions.extras = normalizeExtras(parsed.extras);
+
+        addInstructionText(
+          parsed.notes ??
+          parsed.note ??
+          parsed.kitchenNote ??
+          parsed.kitchen_note ??
+          "",
+          instructions.note
+        );
+
+        return instructions;
+      }
+    }
+  } catch {
+    // Continue parsing legacy plain-text instructions.
+  }
+
   let currentSection = "fallback";
-  const lines = String(rawNotes).split(/\r?\n/);
+  const lines = rawValue.split(/\r?\n/);
 
   for (const line of lines) {
     const trimmedLine = line.trim();
@@ -174,6 +359,13 @@ const Kitchen = () => {
   const [confirmingOrderId, setConfirmingOrderId] = useState(null);
   const [completedOrderId, setCompletedOrderId] = useState(null);
   const [exitingOrderIds, setExitingOrderIds] = useState({});
+  const [completedOrders, setCompletedOrders] = useState(
+    loadCompletedOrders
+  );
+  const [completedPanelOpen, setCompletedPanelOpen] = useState(false);
+  const [completedDisplayLimit, setCompletedDisplayLimit] = useState(
+    getCompletedDisplayLimit
+  );
   const [error, setError] = useState("");
   const [currentTime, setCurrentTime] = useState(() => Date.now());
 
@@ -199,10 +391,9 @@ const Kitchen = () => {
 
       const activeOrders = (
         Array.isArray(result.orders) ? result.orders : []
-      )
-        .filter((order) =>
-          ["new", "preparing"].includes(order.status)
-        );
+      ).filter((order) =>
+        ["new", "preparing"].includes(order.status)
+      );
 
       const activeIds = new Set(
         activeOrders.map((order) => String(order.id))
@@ -272,11 +463,59 @@ const Kitchen = () => {
   }, []);
 
   useEffect(() => {
-    if (!confirmingOrderId) return;
+    try {
+      window.localStorage.setItem(
+        COMPLETED_ORDERS_STORAGE_KEY,
+        JSON.stringify(completedOrders)
+      );
+    } catch (storageError) {
+      console.error(
+        "Unable to save completed kitchen orders:",
+        storageError
+      );
+    }
+  }, [completedOrders]);
+
+  useEffect(() => {
+    const handleStorageChange = (event) => {
+      if (event.key !== COMPLETED_ORDERS_STORAGE_KEY) return;
+
+      setCompletedOrders(
+        parseStoredCompletedOrders(event.newValue || "[]")
+      );
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+
+    return () => {
+      window.removeEventListener("storage", handleStorageChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setCompletedDisplayLimit(getCompletedDisplayLimit());
+    };
+
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!confirmingOrderId && !completedPanelOpen) return;
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
+      if (event.key !== "Escape") return;
+
+      if (confirmingOrderId) {
         setConfirmingOrderId(null);
+      }
+
+      if (completedPanelOpen) {
+        setCompletedPanelOpen(false);
       }
     };
 
@@ -285,7 +524,18 @@ const Kitchen = () => {
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [confirmingOrderId]);
+  }, [confirmingOrderId, completedPanelOpen]);
+
+  useEffect(() => {
+    if (!completedPanelOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [completedPanelOpen]);
 
   const toggleItemChecked = (orderId, itemKey) => {
     setCheckedItems((current) => {
@@ -372,7 +622,7 @@ const Kitchen = () => {
       }));
 
       await new Promise((resolve) => {
-        window.setTimeout(resolve, 480);
+        window.setTimeout(resolve, 700);
       });
 
       completedSuccessfully = true;
@@ -397,6 +647,21 @@ const Kitchen = () => {
     }
 
     if (completedSuccessfully) {
+      setCompletedOrders((current) => {
+        const updated = [
+          {
+            ...order,
+            completedAt: Date.now(),
+          },
+          ...current.filter(
+            (completedOrder) =>
+              String(completedOrder.id) !== String(order.id)
+          ),
+        ];
+
+        return updated.slice(0, MAX_COMPLETED_ORDERS);
+      });
+
       setOrders((current) => {
         const updated = current.filter(
           (currentOrder) =>
@@ -426,6 +691,49 @@ const Kitchen = () => {
     (order) => String(order.id) === String(confirmingOrderId)
   );
 
+  const visibleCompletedOrders = completedOrders.slice(
+    0,
+    completedDisplayLimit
+  );
+
+  const completedPanelStyles = {
+    position: "fixed",
+    top: 0,
+    right: 0,
+    zIndex: 1101,
+    width: "min(360px, 100vw)",
+    height: "100vh",
+    height: "100dvh",
+    maxHeight: "100dvh",
+    display: "flex",
+    flexDirection: "column",
+    background: "#ffffff",
+    borderLeft: "1px solid #e8e6e0",
+    boxShadow: "-12px 0 35px rgba(0, 0, 0, 0.09)",
+    transform: completedPanelOpen ? "translateX(0)" : "translateX(100%)",
+    visibility: completedPanelOpen ? "visible" : "hidden",
+    transition: "transform 0.25s ease, visibility 0.25s ease",
+    boxSizing: "border-box",
+  };
+
+  const completedPanelButtonStyle = {
+    minHeight: "38px",
+    padding: "0 11px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "7px",
+    border: "1px solid #deded9",
+    borderRadius: "8px",
+    background: "#ffffff",
+    color: "#44443f",
+    fontFamily: "inherit",
+    fontSize: "11px",
+    fontWeight: 650,
+    cursor: "pointer",
+    transition: "background 0.2s ease, border-color 0.2s ease",
+  };
+
   return (
     <div className="pos-kitchen-layout">
       <POSBar />
@@ -450,6 +758,37 @@ const Kitchen = () => {
               <strong>{orders.length}</strong>
               <span>ACTIVE</span>
             </div>
+
+            <button
+              type="button"
+              className="pos-kitchen-completed-toggle"
+              style={completedPanelButtonStyle}
+              onClick={() => setCompletedPanelOpen((current) => !current)}
+              aria-expanded={completedPanelOpen}
+              aria-controls="pos-kitchen-completed-panel"
+            >
+              <CheckCircle2 size={15} />
+              <span>Completed</span>
+
+              <span
+                style={{
+                  minWidth: "20px",
+                  height: "20px",
+                  padding: "0 5px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: "6px",
+                  background: "#f3f2ee",
+                  color: "#55554f",
+                  fontSize: "10px",
+                  fontWeight: 750,
+                  boxSizing: "border-box",
+                }}
+              >
+                {completedOrders.length}
+              </span>
+            </button>
 
             <button
               type="button"
@@ -501,10 +840,7 @@ const Kitchen = () => {
                   ? order.items
                   : [];
 
-                const customerName =
-                  typeof order.customerName === "string"
-                    ? order.customerName.trim()
-                    : "";
+                const customerName = getKitchenCustomerName(order);
 
                 const waitingState = getWaitingTimeState(
                   order.createdAt,
@@ -539,9 +875,9 @@ const Kitchen = () => {
 
                       <span
                         className="pos-kitchen-ticket-customer"
-                        title={customerName || "Walk-in Customer"}
+                        title={customerName}
                       >
-                        {customerName || "Walk-in Customer"}
+                        {customerName}
                       </span>
                     </div>
 
@@ -594,7 +930,7 @@ const Kitchen = () => {
                               onClick={() =>
                                 toggleItemChecked(order.id, itemKey)
                               }
-                              disabled={isProcessing}
+                              disabled={isProcessing || isExiting}
                               aria-pressed={isItemChecked}
                               aria-label={`${
                                 isItemChecked ? "Unmark" : "Mark"
@@ -731,6 +1067,443 @@ const Kitchen = () => {
           )}
         </section>
       </main>
+
+      <button
+        type="button"
+        aria-label="Close completed orders panel"
+        onClick={() => setCompletedPanelOpen(false)}
+        tabIndex={completedPanelOpen ? 0 : -1}
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 1100,
+          border: 0,
+          padding: 0,
+          background: "rgba(25, 25, 25, 0.28)",
+          opacity: completedPanelOpen ? 1 : 0,
+          visibility: completedPanelOpen ? "visible" : "hidden",
+          pointerEvents: completedPanelOpen ? "auto" : "none",
+          transition: "opacity 0.25s ease, visibility 0.25s ease",
+          cursor: "pointer",
+        }}
+      />
+
+      <aside
+        id="pos-kitchen-completed-panel"
+        className="pos-kitchen-completed-panel"
+        style={completedPanelStyles}
+        aria-hidden={!completedPanelOpen}
+        inert={!completedPanelOpen}
+      >
+        <div
+          style={{
+            minHeight: "76px",
+            padding: "15px 18px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+            borderBottom: "1px solid #eeeeea",
+            boxSizing: "border-box",
+          }}
+        >
+          <div style={{ minWidth: 0 }}>
+            <h2
+              style={{
+                margin: 0,
+                color: "#30302d",
+                fontSize: "16px",
+                fontWeight: 700,
+                letterSpacing: "-0.3px",
+              }}
+            >
+              Completed Orders
+            </h2>
+
+            <p
+              style={{
+                margin: "4px 0 0",
+                color: "#92928a",
+                fontSize: "10px",
+              }}
+            >
+              Your most recent kitchen completions
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setCompletedPanelOpen(false)}
+            aria-label="Close completed orders"
+            style={{
+              width: "32px",
+              height: "32px",
+              flexShrink: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              border: "1px solid #e9e9e5",
+              borderRadius: "8px",
+              background: "#ffffff",
+              color: "#66665f",
+              cursor: "pointer",
+            }}
+          >
+            <X size={17} />
+          </button>
+        </div>
+
+        <div
+          style={{
+            minHeight: 0,
+            flex: 1,
+            padding: "12px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "8px",
+            overflowX: "hidden",
+            overflowY: "auto",
+            overscrollBehavior: "contain",
+            scrollbarWidth: "thin",
+            scrollbarColor: "#dedbd3 transparent",
+            boxSizing: "border-box",
+          }}
+        >
+          {visibleCompletedOrders.length > 0 ? (
+            visibleCompletedOrders.map((order) => {
+              const items = Array.isArray(order.items)
+                ? order.items
+                : [];
+
+              const SourceIcon = getSourceIcon(order);
+              const customerName = getKitchenCustomerName(order);
+
+              return (
+                <article
+                  key={`${order.id}-${order.completedAt}`}
+                  style={{
+                    minWidth: 0,
+                    flex: "0 0 auto",
+                    padding: "10px 11px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "7px",
+                    border: "1px solid #e9e8e2",
+                    borderLeft: "3px solid #d6e5d7",
+                    borderRadius: "8px",
+                    background: "#ffffff",
+                    boxSizing: "border-box",
+                  }}
+                >
+                  <div
+                    style={{
+                      minWidth: 0,
+                      display: "flex",
+                      alignItems: "flex-start",
+                      justifyContent: "space-between",
+                      gap: "8px",
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <strong
+                        title={customerName}
+                        style={{
+                          display: "block",
+                          overflow: "hidden",
+                          color: "#33332f",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          lineHeight: 1.35,
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {customerName}
+                      </strong>
+
+                      <div
+                        style={{
+                          marginTop: "4px",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "5px",
+                          color: "#85857e",
+                          fontSize: "9px",
+                        }}
+                      >
+                        <SourceIcon size={11} />
+                        <span>{getSourceLabel(order)}</span>
+                        <span>·</span>
+                        <span>#{order.orderNumber || order.id}</span>
+                      </div>
+                    </div>
+
+                    <span
+                      style={{
+                        flexShrink: 0,
+                        color: "#92928a",
+                        fontSize: "9px",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {getCompletedTime(order.completedAt)}
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      paddingTop: "7px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "8px",
+                      borderTop: "1px solid #f0f0ec",
+                    }}
+                  >
+                    {items.length > 0 ? (
+                      items.map((item, itemIndex) => {
+                        const instructions = parseKitchenInstructions(
+                          item.notes
+                        );
+
+                        const hasInstructions =
+                          instructions.extras.length > 0 ||
+                          instructions.note.length > 0 ||
+                          instructions.fallback.length > 0;
+
+                        return (
+                          <div
+                            key={item.id ?? `${order.id}-${itemIndex}`}
+                            style={{
+                              minWidth: 0,
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "4px",
+                              paddingBottom:
+                                itemIndex < items.length - 1
+                                  ? "7px"
+                                  : 0,
+                              borderBottom:
+                                itemIndex < items.length - 1
+                                  ? "1px solid #f2f1ed"
+                                  : "none",
+                            }}
+                          >
+                            <div
+                              style={{
+                                minWidth: 0,
+                                display: "flex",
+                                alignItems: "flex-start",
+                                gap: "7px",
+                              }}
+                            >
+                              <strong
+                                style={{
+                                  flexShrink: 0,
+                                  minWidth: "24px",
+                                  color: "#85857b",
+                                  fontSize: "10px",
+                                  fontWeight: 700,
+                                  lineHeight: 1.45,
+                                }}
+                              >
+                                {formatQuantity(item.quantity)}×
+                              </strong>
+
+                              <span
+                                style={{
+                                  minWidth: 0,
+                                  color: "#484842",
+                                  fontSize: "10px",
+                                  fontWeight: 600,
+                                  lineHeight: 1.45,
+                                  overflowWrap: "anywhere",
+                                }}
+                              >
+                                {item.name || "Unnamed item"}
+                              </span>
+                            </div>
+
+                            {hasInstructions && (
+                              <div
+                                style={{
+                                  marginLeft: "31px",
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  gap: "3px",
+                                }}
+                              >
+                                {instructions.extras.length > 0 && (
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      alignItems: "flex-start",
+                                      gap: "5px",
+                                      fontSize: "9px",
+                                      lineHeight: 1.45,
+                                    }}
+                                  >
+                                    <strong
+                                      style={{
+                                        flexShrink: 0,
+                                        color: "#9a824d",
+                                        fontSize: "8px",
+                                        fontWeight: 750,
+                                        letterSpacing: "0.35px",
+                                      }}
+                                    >
+                                      EXTRAS
+                                    </strong>
+
+                                    <span
+                                      style={{
+                                        color: "#77766e",
+                                        overflowWrap: "anywhere",
+                                      }}
+                                    >
+                                      {instructions.extras.join(", ")}
+                                    </span>
+                                  </div>
+                                )}
+
+                                {instructions.note.length > 0 && (
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      alignItems: "flex-start",
+                                      gap: "5px",
+                                      fontSize: "9px",
+                                      lineHeight: 1.45,
+                                    }}
+                                  >
+                                    <strong
+                                      style={{
+                                        flexShrink: 0,
+                                        color: "#85857e",
+                                        fontSize: "8px",
+                                        fontWeight: 750,
+                                        letterSpacing: "0.35px",
+                                      }}
+                                    >
+                                      NOTE
+                                    </strong>
+
+                                    <span
+                                      style={{
+                                        color: "#77766e",
+                                        whiteSpace: "pre-wrap",
+                                        overflowWrap: "anywhere",
+                                      }}
+                                    >
+                                      {instructions.note.join("\n")}
+                                    </span>
+                                  </div>
+                                )}
+
+                                {instructions.fallback.length > 0 && (
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      alignItems: "flex-start",
+                                      gap: "5px",
+                                      fontSize: "9px",
+                                      lineHeight: 1.45,
+                                    }}
+                                  >
+                                    <strong
+                                      style={{
+                                        flexShrink: 0,
+                                        color: "#85857e",
+                                        fontSize: "8px",
+                                        fontWeight: 750,
+                                        letterSpacing: "0.35px",
+                                      }}
+                                    >
+                                      NOTE
+                                    </strong>
+
+                                    <span
+                                      style={{
+                                        color: "#77766e",
+                                        whiteSpace: "pre-wrap",
+                                        overflowWrap: "anywhere",
+                                      }}
+                                    >
+                                      {instructions.fallback.join("\n")}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <span
+                        style={{
+                          color: "#999991",
+                          fontSize: "10px",
+                        }}
+                      >
+                        No order items available.
+                      </span>
+                    )}
+                  </div>
+                </article>
+              );
+            })
+          ) : (
+            <div
+              style={{
+                minHeight: 0,
+                flex: 1,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "10px",
+                color: "#92928a",
+                textAlign: "center",
+              }}
+            >
+              <div
+                style={{
+                  width: "46px",
+                  height: "46px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  border: "1px solid #e9e8e1",
+                  borderRadius: "50%",
+                  background: "#fafaf7",
+                  color: "#8c8c80",
+                }}
+              >
+                <CheckCircle2 size={21} />
+              </div>
+
+              <strong
+                style={{
+                  color: "#4b4b44",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                }}
+              >
+                No completed orders yet
+              </strong>
+
+              <span
+                style={{
+                  maxWidth: "220px",
+                  fontSize: "10px",
+                  lineHeight: 1.6,
+                }}
+              >
+                Orders you mark as ready will appear here for quick reference.
+              </span>
+            </div>
+          )}
+        </div>
+      </aside>
 
       {confirmingOrder && (
         <div

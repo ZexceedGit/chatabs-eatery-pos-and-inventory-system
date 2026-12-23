@@ -1,11 +1,9 @@
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import POSBar from "../../components/POSBar/POSBar";
 import "../../pages-css/History.css";
 import {
     Search,
     X,
-    ReceiptText,
     ShoppingBag,
     SlidersHorizontal,
     CalendarDays,
@@ -13,7 +11,6 @@ import {
     Banknote,
     Wallet,
     Utensils,
-    Bike,
     RotateCcw,
     RefreshCw,
     CircleAlert,
@@ -22,14 +19,19 @@ import {
     ChevronsLeft,
     ChevronsRight,
     AlertTriangle,
-    CheckCircle2
+    CheckCircle2,
+    Printer
 } from "lucide-react";
 
 const API_BASE_URL =
     import.meta.env.VITE_API_URL ||
     `${window.location.protocol}//${window.location.hostname}:3000`;
 
-const PAGE_SIZE_OPTIONS = [10, 25, 50];
+const PRINT_API_URL =
+    import.meta.env.VITE_PRINT_API_URL ||
+    "http://127.0.0.1:5001/print";
+
+const PAGE_SIZE_OPTIONS = [5, 6];
 
 const currencyFormatter = new Intl.NumberFormat("en-PH", {
     minimumFractionDigits: 2,
@@ -73,15 +75,11 @@ const getOrderType = (order) => {
         return "Dine In";
     }
 
-    if (normalized === "takeout") {
+    if (normalized === "takeout" || normalized === "take out") {
         return "Takeout";
     }
 
-    if (normalized === "delivery") {
-        return "Delivery";
-    }
-
-    return value || "Unknown";
+    return "Unknown";
 };
 
 const getOrderSource = (order) => {
@@ -285,6 +283,206 @@ const getItemTotal = (item) => {
     return (price + extrasTotal) * quantity;
 };
 
+const getPaymentAmount = (payment) => {
+    return Number(
+        payment.amount ??
+        payment.paymentAmount ??
+        payment.payment_amount ??
+        0
+    ) || 0;
+};
+
+const getPaymentAmountReceived = (payment) => {
+    const received =
+        payment.amountTendered ??
+        payment.amount_tendered ??
+        payment.amountReceived ??
+        payment.amount_received;
+
+    if (received !== null && received !== undefined) {
+        return Number(received) || 0;
+    }
+
+    return getPaymentAmount(payment);
+};
+
+const getPaymentChange = (payment) => {
+    const savedChange =
+        payment.changeAmount ??
+        payment.change_amount ??
+        payment.change;
+
+    if (savedChange !== null && savedChange !== undefined) {
+        return Number(savedChange) || 0;
+    }
+
+    return Math.max(
+        0,
+        getPaymentAmountReceived(payment) - getPaymentAmount(payment)
+    );
+};
+
+const buildHistoryPrintPayload = (order) => {
+    const items = Array.isArray(order.items)
+        ? order.items
+        : [];
+
+    const paymentRecords = Array.isArray(order.payments)
+        ? order.payments
+        : [];
+
+    const subtotal = getSubtotal(order);
+    const discount = Number(order.discount || 0);
+    const total = getTotal(order);
+    const paymentStatus = getTransactionStatus(order);
+
+    const savedAmountPaid =
+        order.amountPaid ??
+        order.amount_paid ??
+        order.paidAmount ??
+        order.paid_amount;
+
+    const recordedAmountPaid = paymentRecords.reduce(
+        (sum, payment) => sum + getPaymentAmount(payment),
+        0
+    );
+
+    const amountPaid =
+        savedAmountPaid !== null && savedAmountPaid !== undefined
+            ? Number(savedAmountPaid) || 0
+            : paymentRecords.length > 0
+                ? recordedAmountPaid
+                : ["Paid", "Refunded"].includes(paymentStatus)
+                    ? total
+                    : 0;
+
+    const recordedChange = paymentRecords.reduce(
+        (sum, payment) => sum + getPaymentChange(payment),
+        0
+    );
+
+    const savedChange =
+        order.change ??
+        order.changeAmount ??
+        order.change_amount;
+
+    const change =
+        savedChange !== null && savedChange !== undefined
+            ? Number(savedChange) || 0
+            : recordedChange;
+
+    const paymentMethods = getPaymentMethods(order);
+
+    const paymentMethod = paymentMethods.length > 1
+        ? "Split Payment"
+        : paymentMethods[0] || "Not available";
+
+    const payments = paymentRecords.length > 0
+        ? paymentRecords.map((payment, index) => ({
+            label:
+                payment.label ||
+                `Payment ${index + 1}`,
+            method:
+                payment.method ??
+                payment.paymentMethod ??
+                payment.payment_method ??
+                "Payment",
+            amount: getPaymentAmount(payment),
+            amountReceived: getPaymentAmountReceived(payment),
+            reference:
+                payment.reference ??
+                payment.referenceNumber ??
+                payment.reference_number ??
+                ""
+        }))
+        : [
+            {
+                label: "Payment",
+                method: paymentMethod,
+                amount: amountPaid,
+                amountReceived:
+                    paymentMethod === "Cash"
+                        ? amountPaid + change
+                        : amountPaid,
+                reference:
+                    order.reference ??
+                    order.referenceNumber ??
+                    order.reference_number ??
+                    ""
+            }
+        ];
+
+    const orderType = getOrderType(order);
+
+    const rawTable =
+        order.table ??
+        order.tableName ??
+        order.table_name ??
+        order.tableNumber ??
+        order.table_number;
+
+    const table = typeof rawTable === "object" && rawTable !== null
+        ? (
+            rawTable.name ??
+            rawTable.tableNumber ??
+            rawTable.table_number ??
+            rawTable.number ??
+            ""
+        )
+        : rawTable || (
+            orderType === "Dine In" &&
+            getOrderSource(order) !== "Dine In"
+                ? getOrderSource(order)
+                : ""
+        );
+
+    const orderDate =
+        order.date ||
+        getOrderDate(order.createdAt ?? order.created_at);
+
+    const orderTime =
+        order.time ||
+        getOrderTime(order.createdAt ?? order.created_at);
+
+    return {
+        orderNumber: String(getOrderNumber(order)),
+        orderType:
+            orderType === "Dine In"
+                ? "DINE IN"
+                : orderType === "Takeout"
+                    ? "TAKE OUT"
+                    : "UNKNOWN",
+        table: String(table || ""),
+        date: orderDate || "",
+        time: orderTime || "",
+        cashier:
+            order.cashierName ??
+            order.cashier_name ??
+            order.cashier ??
+            "Cashier",
+        items: items.map((item) => ({
+            name: item.servingSize
+                ? `${item.name} (${item.servingSize})`
+                : item.name || item.itemName || item.item_name || "Unnamed item",
+            quantity: Number(item.quantity ?? item.qty ?? 1),
+            price: Number(item.price ?? item.unitPrice ?? item.unit_price ?? 0),
+            extras: (item.extras || []).map((extra) => ({
+                name: extra.name || extra.extraName || "Extra",
+                price: Number(extra.price || 0)
+            })),
+            notes: item.notes || item.note || ""
+        })),
+        subtotal,
+        discount,
+        total,
+        amountPaid,
+        change,
+        paymentMethod,
+        paymentStatus,
+        payments
+    };
+};
+
 const getErrorMessage = async (response) => {
     const data = await response.json().catch(() => ({}));
 
@@ -325,8 +523,7 @@ const getPaginationTokens = (currentPage, totalPages) => {
 const filterOptions = [
     { label: "All Orders", value: "All" },
     { label: "Dine In", value: "Dine In", icon: Utensils },
-    { label: "Takeout", value: "Takeout", icon: ShoppingBag },
-    { label: "Delivery", value: "Delivery", icon: Bike }
+    { label: "Takeout", value: "Takeout", icon: ShoppingBag }
 ];
 
 const History = () => {
@@ -344,9 +541,10 @@ const History = () => {
     const [sortOrder, setSortOrder] = useState("newest");
 
     const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
+    const [pageSize, setPageSize] = useState(6);
 
     const [selectedOrder, setSelectedOrder] = useState(null);
+    const [isPrintingReceipt, setIsPrintingReceipt] = useState(false);
 
     const [refundDialogOpen, setRefundDialogOpen] = useState(false);
     const [refundReason, setRefundReason] = useState("");
@@ -559,6 +757,43 @@ const History = () => {
         loadHistory();
     };
 
+    const handlePrintReceipt = async () => {
+        if (!selectedOrder || isPrintingReceipt) return;
+
+        setIsPrintingReceipt(true);
+
+        try {
+            const response = await fetch(PRINT_API_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(
+                    buildHistoryPrintPayload(selectedOrder)
+                )
+            });
+
+            const result = await response.json().catch(() => ({}));
+
+            if (!response.ok || !result.ok) {
+                throw new Error(
+                    result.error || "Unable to print the receipt."
+                );
+            }
+
+            window.alert("Receipt sent to the printer successfully.");
+        } catch (error) {
+            console.error("Failed to print receipt:", error);
+
+            window.alert(
+                error.message ||
+                "Unable to connect to the Chatabs printer service."
+            );
+        } finally {
+            setIsPrintingReceipt(false);
+        }
+    };
+
     const handlePageChange = (page) => {
         if (page < 1 || page > totalPages) return;
 
@@ -699,6 +934,9 @@ const History = () => {
     const selectedTransactionStatus = selectedOrder
         ? getTransactionStatus(selectedOrder)
         : "";
+
+    const selectedOrderCanBeRefunded =
+        selectedOrder && isRefundEligible(selectedOrder);
 
     return (
         <div className="pos-history-layout">
@@ -1141,7 +1379,7 @@ const History = () => {
 
                             <div className="pos-history-pagination-controls">
                                 <label className="pos-history-page-size">
-                                    <span>Rows per page</span>
+                                    <span>Orders per page</span>
 
                                     <select
                                         value={pageSize}
@@ -1273,15 +1511,6 @@ const History = () => {
 
                         <div className="pos-history-drawer-content">
                             <div className="pos-history-receipt">
-                                <div className="pos-history-receipt-brand">
-                                    <div className="pos-history-receipt-logo">
-                                        <ReceiptText size={23} />
-                                    </div>
-
-                                    <h3>CHATABS</h3>
-                                    <span>ORDER RECEIPT</span>
-                                </div>
-
                                 <div className="pos-history-receipt-order">
                                     <div>
                                         <span>Order ID</span>
@@ -1532,44 +1761,75 @@ const History = () => {
                                         <span>{refundNotice}</span>
                                     </div>
                                 )}
-
-                                <div className="pos-history-receipt-footer">
-                                    <span>
-                                        Thank you for dining with us!
-                                    </span>
-
-                                    <small>
-                                        CHATABS · POS TRANSACTION RECORD
-                                    </small>
-                                </div>
                             </div>
 
-                            {isRefundEligible(selectedOrder) && (
-                                <div className="pos-history-refund-action">
-                                    <div className="pos-history-refund-action-heading">
-                                        <div>
-                                            <h3>Transaction Actions</h3>
-                                            <p>
-                                                Record a full refund for this order.
-                                            </p>
-                                        </div>
+                            <div className="pos-history-refund-action">
+                                <div className="pos-history-refund-action-heading">
+                                    <div>
+                                        <h3>Transaction Actions</h3>
+                                        <p>
+                                            {selectedOrderCanBeRefunded
+                                                ? "Manage this transaction or print another receipt."
+                                                : "Print another copy of this transaction receipt."}
+                                        </p>
                                     </div>
-
-                                    <button
-                                        type="button"
-                                        className="pos-history-refund-button"
-                                        onClick={openRefundDialog}
-                                    >
-                                        <RotateCcw size={15} />
-                                        Refund Order
-                                    </button>
-
-                                    <p className="pos-history-refund-hint">
-                                        Return the payment to the customer first.
-                                        This action records the refund in Chatabs.
-                                    </p>
                                 </div>
-                            )}
+
+                                {selectedOrderCanBeRefunded && (
+                                    <>
+                                        <button
+                                            type="button"
+                                            className="pos-history-refund-button"
+                                            onClick={openRefundDialog}
+                                        >
+                                            <RotateCcw size={15} />
+                                            Refund Order
+                                        </button>
+
+                                        <p className="pos-history-refund-hint">
+                                            Return the payment to the customer first.
+                                            This action records the refund in Chatabs.
+                                        </p>
+                                    </>
+                                )}
+
+                                <button
+                                    type="button"
+                                    onClick={handlePrintReceipt}
+                                    disabled={isPrintingReceipt}
+                                    style={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        gap: "8px",
+                                        width: "100%",
+                                        minHeight: "42px",
+                                        marginTop: selectedOrderCanBeRefunded ? "12px" : "0",
+                                        padding: "10px 14px",
+                                        border: "1px solid #deded9",
+                                        borderRadius: "8px",
+                                        background: "#ffffff",
+                                        color: "#343434",
+                                        fontSize: "13px",
+                                        fontWeight: 600,
+                                        cursor: isPrintingReceipt ? "wait" : "pointer",
+                                        opacity: isPrintingReceipt ? 0.7 : 1
+                                    }}
+                                >
+                                    {isPrintingReceipt ? (
+                                        <RefreshCw
+                                            size={15}
+                                            className="pos-history-spinning"
+                                        />
+                                    ) : (
+                                        <Printer size={15} />
+                                    )}
+
+                                    {isPrintingReceipt
+                                        ? "Sending to printer..."
+                                        : "Print Receipt"}
+                                </button>
+                            </div>
 
                             {selectedTransactionStatus === "Refunded" && (
                                 <div className="pos-history-refunded-info">
