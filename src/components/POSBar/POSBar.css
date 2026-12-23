@@ -1,5 +1,9 @@
-.pos-bar-slot {
+
+:root {
     --pos-bar-width: 92px;
+}
+
+.pos-bar-slot {
     position: relative;
     width: var(--pos-bar-width);
     min-width: var(--pos-bar-width);
@@ -23,7 +27,7 @@
     bottom: 0;
     left: 0;
     z-index: 30;
-    width: var(--pos-bar-width, 92px);
+    width: var(--pos-bar-width);
     height: 100vh;
     height: 100dvh;
     min-height: 0;
@@ -220,49 +224,63 @@
 .pos-bar-toggle {
     position: fixed;
     top: 50%;
-    left: calc(var(--pos-bar-width, 92px) - 12px);
+    left: calc(var(--pos-bar-width) - 17px);
     z-index: 31;
-    width: 24px;
-    height: 56px;
+    width: 34px;
+    height: 34px;
     padding: 0;
-    border: 1px solid #e5e5e5;
-    border-radius: 0 8px 8px 0;
-    background: #ffffff;
-    color: #777777;
     display: flex;
     align-items: center;
     justify-content: center;
+    border: 1px solid #dededb;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #777777;
     cursor: pointer;
     transform: translateY(-50%);
-    box-shadow: 1px 1px 5px rgba(0, 0, 0, 0.07);
-    transition: left 0.25s ease, width 0.18s ease, background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.11);
+    transition:
+        left 0.25s ease,
+        background 0.18s ease,
+        border-color 0.18s ease,
+        color 0.18s ease,
+        box-shadow 0.18s ease,
+        transform 0.18s ease;
+}
+
+.pos-bar-toggle svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    stroke-width: 2.2;
 }
 
 .pos-bar-toggle:hover {
-    width: 28px;
-    background: #fffaf0;
-    border-color: #e4d39d;
-    color: #766024;
-    box-shadow: 2px 1px 7px rgba(0, 0, 0, 0.09);
+    background: #fff8e6;
+    border-color: #e5d49d;
+    color: #816300;
+    box-shadow: 0 3px 11px rgba(0, 0, 0, 0.14);
+    transform: translateY(-50%) scale(1.07);
+}
+
+.pos-bar-toggle:active {
+    transform: translateY(-50%) scale(0.94);
 }
 
 .pos-bar-toggle:focus-visible {
     outline: 2px solid #d6a400;
-    outline-offset: 2px;
+    outline-offset: 3px;
 }
 
 .pos-bar-toggle.is-hidden {
-    left: 0;
-    width: 26px;
-    height: 58px;
-    background: #fff5d8;
-    border-color: #ead89f;
-    color: #796326;
+    left: 10px;
+    background: #fff8e6;
+    border-color: #e5d49d;
+    color: #816300;
 }
 
 .pos-bar-toggle.is-hidden:hover {
-    width: 29px;
-    background: #ffefc2;
+    background: #fff0c9;
     border-color: #dfc779;
 }
 
@@ -273,7 +291,7 @@
 }
 
 @media (max-width: 650px) {
-    .pos-bar-slot {
+    :root {
         --pos-bar-width: 76px;
     }
 
@@ -331,8 +349,13 @@
     }
 
     .pos-bar-toggle {
-        width: 23px;
-        height: 52px;
+        width: 32px;
+        height: 32px;
+        left: calc(var(--pos-bar-width) - 16px);
+    }
+
+    .pos-bar-toggle.is-hidden {
+        left: 9px;
     }
 }
 

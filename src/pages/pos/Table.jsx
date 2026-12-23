@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import caughtUpImage from '../../assets/images/caughtup.png';
 import '../../pages-css/Tables.css';
@@ -509,300 +510,6 @@ const Tables = () => {
 
     return (
         <div className="pos-tables-layout">
-            <style>{`
-                @keyframes pos-serve-row-enter {
-                    from {
-                        opacity: 0;
-                        transform: translateY(9px);
-                    }
-
-                    to {
-                        opacity: 1;
-                        transform: translateY(0);
-                    }
-                }
-
-                @keyframes pos-serve-row-exit {
-                    0% {
-                        opacity: 1;
-                        transform: translateX(0) scale(1);
-                        filter: blur(0);
-                    }
-
-                    35% {
-                        opacity: 1;
-                        transform: translateX(0) scale(1);
-                        filter: blur(0);
-                        border-color: #cfe2d1;
-                    }
-
-                    100% {
-                        opacity: 0;
-                        transform: translateX(24px) scale(0.985);
-                        filter: blur(1px);
-                    }
-                }
-
-                @keyframes pos-serve-check-pop {
-                    0% {
-                        opacity: 0;
-                        transform: scale(0.65);
-                    }
-
-                    65% {
-                        opacity: 1;
-                        transform: scale(1.15);
-                    }
-
-                    100% {
-                        opacity: 1;
-                        transform: scale(1);
-                    }
-                }
-
-                @keyframes pos-serve-spinner {
-                    to {
-                        transform: rotate(360deg);
-                    }
-                }
-
-                @keyframes pos-serve-modal-backdrop {
-                    from {
-                        opacity: 0;
-                    }
-
-                    to {
-                        opacity: 1;
-                    }
-                }
-
-                @keyframes pos-serve-modal-enter {
-                    from {
-                        opacity: 0;
-                        transform: translateY(12px) scale(0.97);
-                    }
-
-                    to {
-                        opacity: 1;
-                        transform: translateY(0) scale(1);
-                    }
-                }
-
-                .pos-tables-page .pos-serve-order {
-                    animation: pos-serve-row-enter 320ms ease both;
-                    transform-origin: center right;
-                }
-
-                .pos-tables-page .pos-serve-order.is-serving-complete {
-                    pointer-events: none;
-                    animation: pos-serve-row-exit 720ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
-                }
-
-                .pos-tables-page .pos-serve-mark-button {
-                    transition:
-                        background 180ms ease,
-                        border-color 180ms ease,
-                        color 180ms ease,
-                        transform 180ms ease,
-                        box-shadow 180ms ease;
-                }
-
-                .pos-tables-page .pos-serve-mark-button:not(:disabled):active {
-                    transform: scale(0.96);
-                }
-
-                .pos-tables-page .pos-serve-mark-button.is-complete {
-                    border-color: #cfe2d1;
-                    background: #f0f7f1;
-                    color: #47754d;
-                    cursor: default;
-                }
-
-                .pos-tables-page .pos-serve-mark-button.is-complete svg {
-                    animation: pos-serve-check-pop 350ms ease both;
-                }
-
-                .pos-tables-page .pos-serve-button-spinner {
-                    width: 13px;
-                    height: 13px;
-                    border: 2px solid currentColor;
-                    border-right-color: transparent;
-                    border-radius: 50%;
-                    animation: pos-serve-spinner 650ms linear infinite;
-                }
-
-                .pos-serve-confirm-backdrop {
-                    position: fixed;
-                    inset: 0;
-                    z-index: 1500;
-                    padding: 20px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    background: rgba(25, 25, 25, 0.42);
-                    backdrop-filter: blur(3px);
-                    animation: pos-serve-modal-backdrop 180ms ease both;
-                    box-sizing: border-box;
-                }
-
-                .pos-serve-confirm-dialog {
-                    position: relative;
-                    width: min(420px, 100%);
-                    padding: 26px;
-                    border: 1px solid #e9e6df;
-                    border-radius: 13px;
-                    background: #ffffff;
-                    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.16);
-                    animation: pos-serve-modal-enter 220ms ease both;
-                    box-sizing: border-box;
-                }
-
-                .pos-serve-confirm-close {
-                    position: absolute;
-                    top: 15px;
-                    right: 15px;
-                    width: 31px;
-                    height: 31px;
-                    padding: 0;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    border: 1px solid #eae9e4;
-                    border-radius: 7px;
-                    background: #ffffff;
-                    color: #77766e;
-                    cursor: pointer;
-                }
-
-                .pos-serve-confirm-icon {
-                    width: 47px;
-                    height: 47px;
-                    margin-bottom: 17px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    border: 1px solid #eee3c8;
-                    border-radius: 11px;
-                    background: #fbf7ec;
-                    color: #9b7a2d;
-                }
-
-                .pos-serve-confirm-dialog h2 {
-                    margin: 0;
-                    padding-right: 20px;
-                    color: #30302d;
-                    font-size: 19px;
-                    font-weight: 700;
-                    letter-spacing: -0.4px;
-                }
-
-                .pos-serve-confirm-description {
-                    margin: 9px 0 18px;
-                    color: #85857e;
-                    font-size: 12px;
-                    line-height: 1.65;
-                }
-
-                .pos-serve-confirm-order {
-                    padding: 12px 13px;
-                    display: flex;
-                    flex-direction: column;
-                    gap: 5px;
-                    border: 1px solid #eeeeea;
-                    border-radius: 8px;
-                    background: #fafaf8;
-                }
-
-                .pos-serve-confirm-order strong {
-                    color: #393933;
-                    font-size: 12px;
-                    font-weight: 700;
-                }
-
-                .pos-serve-confirm-order span {
-                    color: #88877f;
-                    font-size: 10px;
-                }
-
-                .pos-serve-confirm-error {
-                    margin: 12px 0 0;
-                    color: #a84b42;
-                    font-size: 11px;
-                    line-height: 1.5;
-                }
-
-                .pos-serve-confirm-actions {
-                    margin-top: 21px;
-                    display: flex;
-                    justify-content: flex-end;
-                    gap: 9px;
-                }
-
-                .pos-serve-confirm-actions button {
-                    min-height: 38px;
-                    padding: 0 14px;
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 7px;
-                    border-radius: 7px;
-                    font-family: inherit;
-                    font-size: 11px;
-                    font-weight: 600;
-                    cursor: pointer;
-                    transition:
-                        background 160ms ease,
-                        border-color 160ms ease,
-                        transform 160ms ease;
-                }
-
-                .pos-serve-confirm-actions button:active:not(:disabled) {
-                    transform: scale(0.97);
-                }
-
-                .pos-serve-confirm-cancel {
-                    border: 1px solid #e5e4df;
-                    background: #ffffff;
-                    color: #65655e;
-                }
-
-                .pos-serve-confirm-cancel:hover:not(:disabled) {
-                    background: #f8f8f5;
-                }
-
-                .pos-serve-confirm-submit {
-                    border: 1px solid #e2c76f;
-                    background: #fff8e5;
-                    color: #755a18;
-                }
-
-                .pos-serve-confirm-submit:hover:not(:disabled) {
-                    border-color: #d8bd69;
-                    background: #fff3d2;
-                }
-
-                .pos-serve-confirm-actions button:disabled,
-                .pos-serve-confirm-close:disabled {
-                    opacity: 0.55;
-                    cursor: not-allowed;
-                }
-
-                @media (prefers-reduced-motion: reduce) {
-                    .pos-tables-page .pos-serve-order,
-                    .pos-tables-page .pos-serve-order.is-serving-complete,
-                    .pos-tables-page .pos-serve-mark-button.is-complete svg,
-                    .pos-serve-confirm-backdrop,
-                    .pos-serve-confirm-dialog {
-                        animation: none;
-                    }
-
-                    .pos-tables-page .pos-serve-mark-button,
-                    .pos-serve-confirm-actions button {
-                        transition: none;
-                    }
-                }
-            `}</style>
-
             <POSBar />
 
             <main className="pos-tables-page">
@@ -1072,37 +779,23 @@ const Tables = () => {
                             disabled={isConfirming}
                             aria-label="Close confirmation"
                         >
-                            <X size={16} />
+                            <X size={18} />
                         </button>
 
                         <div className="pos-serve-confirm-icon">
-                            <CheckCircle2 size={23} />
+                            <Check size={23} strokeWidth={2.5} />
                         </div>
 
                         <h2 id="pos-serve-confirm-title">
-                            Confirm order served?
+                            Mark this order as served?
                         </h2>
 
                         <p
                             className="pos-serve-confirm-description"
                             id="pos-serve-confirm-description"
                         >
-                            Make sure this order has been handed to the customer before confirming.
+                            Confirm that this order has been handed to the customer before marking it as served.
                         </p>
-
-                        <div className="pos-serve-confirm-order">
-                            <strong>
-                                {confirmingOrder.destination}
-                            </strong>
-
-                            <span>
-                                {getCustomerName(confirmingOrder)}
-                            </span>
-
-                            <span>
-                                Order #{confirmingOrder.orderNumber || confirmingOrder.id}
-                            </span>
-                        </div>
 
                         {actionError && (
                             <p className="pos-serve-confirm-error" role="alert">

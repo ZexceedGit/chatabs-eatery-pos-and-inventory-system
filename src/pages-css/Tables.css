@@ -1,3 +1,4 @@
+
 .pos-tables-layout {
     width: 100%;
     min-height: 100vh;
@@ -465,6 +466,315 @@
     font-size: 12px;
 }
 
+@keyframes pos-serve-row-enter {
+    from {
+        opacity: 0;
+        transform: translateY(9px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes pos-serve-row-exit {
+    0% {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+        filter: blur(0);
+    }
+
+    35% {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+        filter: blur(0);
+        border-color: #cfe2d1;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateX(24px) scale(0.985);
+        filter: blur(1px);
+    }
+}
+
+@keyframes pos-serve-check-pop {
+    0% {
+        opacity: 0;
+        transform: scale(0.65);
+    }
+
+    65% {
+        opacity: 1;
+        transform: scale(1.15);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes pos-serve-modal-backdrop {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes pos-serve-modal-enter {
+    from {
+        opacity: 0;
+        transform: translateY(7px) scale(0.99);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.pos-tables-page .pos-serve-order {
+    animation: pos-serve-row-enter 320ms ease both;
+    transform-origin: center right;
+}
+
+.pos-tables-page .pos-serve-order.is-serving-complete {
+    pointer-events: none;
+    animation: pos-serve-row-exit 720ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.pos-tables-page .pos-serve-mark-button {
+    transition:
+        background 180ms ease,
+        border-color 180ms ease,
+        color 180ms ease,
+        transform 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.pos-tables-page .pos-serve-mark-button:not(:disabled):active {
+    transform: scale(0.96);
+}
+
+.pos-tables-page .pos-serve-mark-button.is-complete {
+    border-color: #cfe2d1;
+    background: #f0f7f1;
+    color: #47754d;
+    cursor: default;
+}
+
+.pos-tables-page .pos-serve-mark-button.is-complete svg {
+    animation: pos-serve-check-pop 350ms ease both;
+}
+
+.pos-tables-page .pos-serve-button-spinner {
+    width: 13px;
+    height: 13px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: pos-serve-spin 650ms linear infinite;
+}
+
+.pos-serve-confirm-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(20, 20, 20, 0.42);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    animation: pos-serve-modal-backdrop 180ms ease both;
+    box-sizing: border-box;
+}
+
+.pos-serve-confirm-dialog {
+    position: relative;
+    width: 100%;
+    max-width: 390px;
+    padding: 30px;
+    background: #ffffff;
+    border: 1px solid #e8e8e5;
+    border-radius: 13px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.16);
+    text-align: center;
+    box-sizing: border-box;
+    animation: pos-serve-modal-enter 200ms ease both;
+}
+
+.pos-serve-confirm-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 31px;
+    height: 31px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e9e9e6;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #777777;
+    cursor: pointer;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.pos-serve-confirm-close:hover:not(:disabled) {
+    background: #f5f5f3;
+    border-color: #deded9;
+    color: #292929;
+}
+
+.pos-serve-confirm-close:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.pos-serve-confirm-icon {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #f0dfac;
+    border-radius: 50%;
+    background: #fff8df;
+    color: #987000;
+}
+
+.pos-serve-confirm-dialog h2 {
+    margin: 0;
+    color: #292929;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    line-height: 1.4;
+}
+
+.pos-serve-confirm-description {
+    max-width: 290px;
+    margin: 9px auto 20px;
+    color: #858585;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.pos-serve-confirm-order {
+    max-width: 290px;
+    margin: 0 auto;
+    padding: 11px 13px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid #eeeeea;
+    border-radius: 7px;
+    background: #fafaf8;
+    box-sizing: border-box;
+}
+
+.pos-serve-confirm-order strong {
+    color: #393933;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.pos-serve-confirm-order span {
+    max-width: 100%;
+    color: #88877f;
+    font-size: 10px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.pos-serve-confirm-error {
+    max-width: 290px;
+    margin: 12px auto 0;
+    color: #a84b42;
+    font-size: 11px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.pos-serve-confirm-actions {
+    margin-top: 21px;
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 9px;
+}
+
+.pos-serve-confirm-actions button {
+    min-width: 0;
+    min-height: 41px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease,
+        transform 0.15s ease;
+}
+
+.pos-serve-confirm-actions button:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.pos-serve-confirm-cancel {
+    border: 1px solid #e1e1de;
+    background: #ffffff;
+    color: #666666;
+}
+
+.pos-serve-confirm-cancel:hover:not(:disabled) {
+    background: #f6f6f4;
+    border-color: #d4d4d0;
+}
+
+.pos-serve-confirm-submit {
+    border: 1px solid #e3ac00;
+    background: #ffc107;
+    color: #292000;
+}
+
+.pos-serve-confirm-submit:hover:not(:disabled) {
+    border-color: #d49f00;
+    background: #f2b600;
+}
+
+.pos-serve-confirm-actions button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.pos-serve-confirm-close:focus-visible,
+.pos-serve-confirm-actions button:focus-visible {
+    outline: 2px solid #d6a400;
+    outline-offset: 3px;
+}
+
 @media (max-width: 1050px) {
     .pos-tables-page .pos-serve-list-header,
     .pos-tables-page .pos-serve-order {
@@ -616,5 +926,33 @@
 
     .pos-tables-page .pos-serve-empty p {
         font-size: 12px;
+    }
+}
+
+@media (max-width: 420px) {
+    .pos-serve-confirm-dialog {
+        padding: 27px 20px 21px;
+    }
+
+    .pos-serve-confirm-actions {
+        grid-template-columns: 1fr 1.2fr;
+    }
+
+    .pos-serve-confirm-actions button {
+        padding: 0 9px;
+        font-size: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pos-tables-page .pos-serve-order,
+    .pos-tables-page .pos-serve-order.is-serving-complete,
+    .pos-tables-page .pos-serve-mark-button,
+    .pos-tables-page .pos-serve-mark-button.is-complete svg,
+    .pos-serve-confirm-backdrop,
+    .pos-serve-confirm-dialog,
+    .pos-serve-confirm-actions button {
+        animation: none;
+        transition: none;
     }
 }
