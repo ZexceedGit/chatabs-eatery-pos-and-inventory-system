@@ -20,15 +20,33 @@ const API_BASE_URL =
 const COMPLETED_ORDERS_STORAGE_KEY = "chatabs-kitchen-completed-orders";
 const MAX_COMPLETED_ORDERS = 6;
 
+const getOrderType = (order) =>
+  String(
+    order.orderType ??
+    order.order_type ??
+    order.type ??
+    ""
+  )
+    .trim()
+    .toLowerCase()
+    .replaceAll("-", "_")
+    .replace(/\s+/g, "_");
+
+const isDineInOrder = (order) => getOrderType(order) === "dine_in";
+
 const getSourceIcon = (order) => {
-  if (order.orderType === "dine_in") return Table2;
-  if (order.orderType === "delivery") return Bike;
+  const type = getOrderType(order);
+
+  if (type === "dine_in") return Table2;
+  if (type === "delivery") return Bike;
   return ShoppingBag;
 };
 
 const getSourceLabel = (order) => {
-  if (order.orderType === "dine_in") return "Dine-in";
-  if (order.orderType === "delivery") return "Delivery";
+  const type = getOrderType(order);
+
+  if (type === "dine_in") return "Dine-in";
+  if (type === "delivery") return "Delivery";
   return "Takeout";
 };
 
@@ -350,6 +368,7 @@ const parseKitchenInstructions = (rawNotes) => {
 
 const Kitchen = () => {
   const [orders, setOrders] = useState([]);
+  const [activeOrderTab, setActiveOrderTab] = useState("all");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [processingOrders, setProcessingOrders] = useState({});
@@ -369,6 +388,14 @@ const Kitchen = () => {
 
   const processingOrderIds = useRef(new Set());
   const ordersRef = useRef([]);
+  const ticketRailRef = useRef(null);
+  const ticketRailDragRef = useRef({
+    pointerId: null,
+    startX: 0,
+    scrollLeft: 0,
+    active: false,
+    moved: false,
+  });
 
   const fetchOrders = useCallback(async (showRefreshing = false) => {
     try {
@@ -689,6 +716,146 @@ const Kitchen = () => {
     (order) => String(order.id) === String(confirmingOrderId)
   );
 
+  const dineInOrders = orders.filter(isDineInOrder);
+  const takeOutOrders = orders.filter((order) => !isDineInOrder(order));
+
+  const displayedOrders =
+    activeOrderTab === "all"
+      ? orders
+      : activeOrderTab === "dine_in"
+        ? dineInOrders
+        : takeOutOrders;
+
+  const activeTabLabel =
+    activeOrderTab === "dine_in"
+      ? "dine-in"
+      : "take-out";
+
+  useEffect(() => {
+    const rail = ticketRailRef.current;
+
+    if (!rail) return;
+
+    const handleWheel = (event) => {
+      const target = event.target instanceof Element
+        ? event.target
+        : null;
+
+      if (target?.closest(".pos-kitchen-ticket-items")) return;
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+
+      const multiplier =
+        event.deltaMode === 1
+          ? 16
+          : event.deltaMode === 2
+            ? rail.clientWidth
+            : 1;
+
+      const distance = event.deltaY * multiplier;
+      const maximumScroll = rail.scrollWidth - rail.clientWidth;
+      const nextScroll = Math.min(
+        maximumScroll,
+        Math.max(0, rail.scrollLeft + distance)
+      );
+
+      if (nextScroll === rail.scrollLeft) return;
+
+      event.preventDefault();
+      rail.scrollLeft = nextScroll;
+    };
+
+    rail.addEventListener("wheel", handleWheel, { passive: false });
+
+    return () => {
+      rail.removeEventListener("wheel", handleWheel);
+    };
+  }, [displayedOrders.length, loading]);
+
+  const handleTicketRailPointerDown = (event) => {
+    if (event.pointerType === "touch" || event.button !== 0) return;
+
+    const target = event.target instanceof Element
+      ? event.target
+      : null;
+
+    if (target?.closest("input, select, textarea, [contenteditable='true']")) {
+      return;
+    }
+
+    const rail = event.currentTarget;
+
+    ticketRailDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      scrollLeft: rail.scrollLeft,
+      active: true,
+      moved: false,
+    };
+  };
+
+  const handleTicketRailPointerMove = (event) => {
+    const drag = ticketRailDragRef.current;
+
+    if (!drag.active || drag.pointerId !== event.pointerId) return;
+
+    const distance = event.clientX - drag.startX;
+
+    if (Math.abs(distance) > 5) {
+      drag.moved = true;
+    }
+
+    if (!drag.moved) return;
+
+    const rail = event.currentTarget;
+
+    if (!rail.hasPointerCapture(event.pointerId)) {
+      rail.setPointerCapture(event.pointerId);
+    }
+
+    event.preventDefault();
+    rail.classList.add("is-dragging");
+    rail.scrollLeft = drag.scrollLeft - distance;
+  };
+
+  const finishTicketRailDrag = (event) => {
+    const drag = ticketRailDragRef.current;
+
+    if (!drag.active || drag.pointerId !== event.pointerId) return;
+
+    const rail = event.currentTarget;
+
+    drag.active = false;
+    drag.pointerId = null;
+    rail.classList.remove("is-dragging");
+
+    if (rail.hasPointerCapture(event.pointerId)) {
+      rail.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const handleTicketRailKeyDown = (event) => {
+    if (event.target !== event.currentTarget) return;
+
+    const scrollAmount = Math.max(
+      240,
+      Math.round(event.currentTarget.clientWidth * 0.7)
+    );
+
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      event.currentTarget.scrollBy({
+        left: scrollAmount,
+        behavior: "smooth",
+      });
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      event.currentTarget.scrollBy({
+        left: -scrollAmount,
+        behavior: "smooth",
+      });
+    }
+  };
+
   const visibleCompletedOrders = completedOrders.slice(
     0,
     completedDisplayLimit
@@ -739,21 +906,10 @@ const Kitchen = () => {
       <main className="pos-kitchen-page">
         <header className="pos-kitchen-header">
           <div className="pos-kitchen-heading">
-          
-
             <h1>Kitchen</h1>
-
           </div>
 
           <div className="pos-kitchen-header-actions">
-            <div
-              className="pos-kitchen-active-count"
-              aria-label={`${orders.length} active orders`}
-            >
-              <strong>{orders.length}</strong>
-              <span>ACTIVE</span>
-            </div>
-
             <button
               type="button"
               className="pos-kitchen-completed-toggle"
@@ -814,7 +970,79 @@ const Kitchen = () => {
           </div>
         )}
 
-        <section className="pos-kitchen-rail-section">
+        <div className="pos-kitchen-filter-toolbar">
+          <div className="pos-kitchen-filter-copy">
+            <span className="pos-kitchen-filter-label">ORDER TYPE</span>
+            <span className="pos-kitchen-filter-description">
+              Filter incoming tickets
+            </span>
+          </div>
+
+          <div
+            className="pos-kitchen-tabs"
+            role="tablist"
+            aria-label="Filter kitchen orders"
+          >
+            <button
+              type="button"
+              id="pos-kitchen-all-tab"
+              className={`pos-kitchen-tab ${
+                activeOrderTab === "all" ? "active" : ""
+              }`}
+              role="tab"
+              aria-selected={activeOrderTab === "all"}
+              aria-controls="pos-kitchen-order-panel"
+              onClick={() => setActiveOrderTab("all")}
+            >
+              <span className="pos-kitchen-tab-label">All</span>
+              <span className="pos-kitchen-tab-count">{orders.length}</span>
+            </button>
+
+            <button
+              type="button"
+              id="pos-kitchen-dine-in-tab"
+              className={`pos-kitchen-tab ${
+                activeOrderTab === "dine_in" ? "active" : ""
+              }`}
+              role="tab"
+              aria-selected={activeOrderTab === "dine_in"}
+              aria-controls="pos-kitchen-order-panel"
+              onClick={() => setActiveOrderTab("dine_in")}
+            >
+              <span className="pos-kitchen-tab-label">Dine In</span>
+              <span className="pos-kitchen-tab-count">{dineInOrders.length}</span>
+            </button>
+
+            <button
+              type="button"
+              id="pos-kitchen-takeout-tab"
+              className={`pos-kitchen-tab ${
+                activeOrderTab === "take_out" ? "active" : ""
+              }`}
+              role="tab"
+              aria-selected={activeOrderTab === "take_out"}
+              aria-controls="pos-kitchen-order-panel"
+              onClick={() => setActiveOrderTab("take_out")}
+            >
+              <span className="pos-kitchen-tab-label">Take Out</span>
+              <span className="pos-kitchen-tab-count">{takeOutOrders.length}</span>
+            </button>
+          </div>
+        </div>
+
+        <section
+          className="pos-kitchen-rail-section"
+          id="pos-kitchen-order-panel"
+          role="tabpanel"
+          aria-labelledby={
+            activeOrderTab === "all"
+              ? "pos-kitchen-all-tab"
+              : activeOrderTab === "dine_in"
+                ? "pos-kitchen-dine-in-tab"
+                : "pos-kitchen-takeout-tab"
+          }
+          tabIndex={0}
+        >
           {loading ? (
             <div className="pos-kitchen-empty">
               <RefreshCw
@@ -824,9 +1052,20 @@ const Kitchen = () => {
               <strong>Loading orders</strong>
               <span>Retrieving incoming kitchen orders.</span>
             </div>
-          ) : orders.length > 0 ? (
-            <div className="pos-kitchen-ticket-rail">
-              {orders.map((order) => {
+          ) : displayedOrders.length > 0 ? (
+            <div
+              className="pos-kitchen-ticket-rail"
+              ref={ticketRailRef}
+              tabIndex={0}
+              aria-label="Kitchen order tickets. Drag to scroll horizontally, use the mouse wheel, or press the arrow keys."
+              onPointerDown={handleTicketRailPointerDown}
+              onPointerMove={handleTicketRailPointerMove}
+              onPointerUp={finishTicketRailDrag}
+              onPointerCancel={finishTicketRailDrag}
+              onLostPointerCapture={finishTicketRailDrag}
+              onKeyDown={handleTicketRailKeyDown}
+            >
+              {displayedOrders.map((order) => {
                 const SourceIcon = getSourceIcon(order);
                 const isProcessing = Boolean(processingOrders[order.id]);
                 const isExiting = Boolean(exitingOrderIds[order.id]);
@@ -1046,23 +1285,17 @@ const Kitchen = () => {
                 );
               })}
             </div>
+          ) : orders.length > 0 ? (
+            <div className="pos-kitchen-empty pos-kitchen-filter-empty">
+              <strong>No {activeTabLabel} orders</strong>
+              <span>New {activeTabLabel} orders will appear here.</span>
+            </div>
           ) : (
-            <div
-              className="pos-kitchen-empty pos-kitchen-empty-board"
-              style={{ gap: "6px" }}
-            >
+            <div className="pos-kitchen-empty pos-kitchen-empty-board">
               <img
                 src={caughtUpImage}
                 alt=""
                 aria-hidden="true"
-                style={{
-                  display: "block",
-                  width: "150px",
-                  height: "150px",
-                  maxWidth: "100%",
-                  objectFit: "contain",
-                  flexShrink: 0,
-                }}
               />
 
               <strong>All caught up!</strong>

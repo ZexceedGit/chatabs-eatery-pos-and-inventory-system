@@ -1,4 +1,3 @@
-
 .pos-tables-layout {
     width: 100%;
     min-height: 100vh;
@@ -775,6 +774,134 @@
     outline-offset: 3px;
 }
 
+.pos-tables-page .pos-serve-filter-toolbar {
+    width: 100%;
+    min-width: 0;
+    min-height: 70px;
+    margin: -8px 0 19px;
+    padding: 11px 13px 11px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    border: 1px solid #e7e7e2;
+    border-radius: 10px;
+    background: #ffffff;
+    box-sizing: border-box;
+}
+
+.pos-tables-page .pos-serve-filter-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pos-tables-page .pos-serve-filter-label {
+    color: #66665f;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.65px;
+}
+
+.pos-tables-page .pos-serve-filter-description {
+    color: #85857d;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.pos-tables-page .pos-serve-tabs {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    border: 1px solid #e6e6e3;
+    border-radius: 9px;
+    background: #f5f5f5;
+    box-sizing: border-box;
+}
+
+.pos-tables-page .pos-serve-tab {
+    position: relative;
+    min-width: 102px;
+    min-height: 39px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: #777770;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        color 0.18s ease,
+        background 0.18s ease,
+        border-color 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.pos-tables-page .pos-serve-tab:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.72);
+    color: #383832;
+}
+
+.pos-tables-page .pos-serve-tab.active {
+    border-color: #ead99f;
+    background: #fff9e8;
+    color: #332a13;
+    box-shadow: 0 1px 3px rgba(59, 48, 17, 0.07);
+}
+
+.pos-tables-page .pos-serve-tab-label {
+    line-height: 1;
+}
+
+.pos-tables-page .pos-serve-tab-count {
+    min-width: 23px;
+    height: 21px;
+    padding: 0 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e8e8e3;
+    border-radius: 5px;
+    background: #ffffff;
+    color: #77776f;
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    box-sizing: border-box;
+}
+
+.pos-tables-page .pos-serve-tab.active .pos-serve-tab-count {
+    border-color: #f0e3bd;
+    background: #fffdf6;
+    color: #8b6b1c;
+}
+
+.pos-tables-page .pos-serve-tab:focus-visible {
+    outline: 2px solid #d6a400;
+    outline-offset: 3px;
+}
+
+.pos-tables-page .pos-serve-order-panel {
+    width: 100%;
+    min-width: 0;
+    outline: none;
+}
+
+.pos-tables-page .pos-serve-filter-empty {
+    min-height: 300px;
+}
+
 @media (max-width: 1050px) {
     .pos-tables-page .pos-serve-list-header,
     .pos-tables-page .pos-serve-order {
@@ -858,6 +985,12 @@
     }
 }
 
+@media (max-width: 800px) {
+    .pos-tables-page .pos-serve-filter-toolbar {
+        margin-bottom: 17px;
+    }
+}
+
 @media (max-width: 560px) {
     .pos-tables-layout .pos-tables-page {
         padding: 20px 12px;
@@ -873,7 +1006,7 @@
     .pos-tables-page .pos-serve-header-actions {
         width: 100%;
         margin-top: 0;
-        justify-content: space-between;
+        justify-content: flex-end;
     }
 
     .pos-tables-page .pos-serve-order {
@@ -927,6 +1060,43 @@
     .pos-tables-page .pos-serve-empty p {
         font-size: 12px;
     }
+
+    .pos-tables-page .pos-serve-filter-toolbar {
+        margin-top: -3px;
+        margin-bottom: 15px;
+        padding: 11px;
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .pos-tables-page .pos-serve-filter-copy {
+        gap: 3px;
+    }
+
+    .pos-tables-page .pos-serve-tabs {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .pos-tables-page .pos-serve-tab {
+        min-width: 0;
+        min-height: 38px;
+        padding: 0 6px;
+        gap: 6px;
+        font-size: 10.5px;
+    }
+
+    .pos-tables-page .pos-serve-tab-count {
+        min-width: 20px;
+        height: 19px;
+        font-size: 9px;
+    }
+
+    .pos-tables-page .pos-serve-filter-empty {
+        min-height: max(260px, calc(100vh - 300px));
+    }
 }
 
 @media (max-width: 420px) {
@@ -951,7 +1121,8 @@
     .pos-tables-page .pos-serve-mark-button.is-complete svg,
     .pos-serve-confirm-backdrop,
     .pos-serve-confirm-dialog,
-    .pos-serve-confirm-actions button {
+    .pos-serve-confirm-actions button,
+    .pos-tables-page .pos-serve-tab {
         animation: none;
         transition: none;
     }

@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import caughtUpImage from '../../assets/images/caughtup.png';
 import '../../pages-css/Tables.css';
@@ -229,6 +228,7 @@ const getReadyOrders = (tables, offsiteOrders) => {
 const Tables = () => {
     const [tables, setTables] = useState([]);
     const [offsiteOrders, setOffsiteOrders] = useState([]);
+    const [activeOrderType, setActiveOrderType] = useState('all');
     const [servedOrderIds, setServedOrderIds] = useState(
         () => getStoredServedOrderIds()
     );
@@ -504,6 +504,26 @@ const Tables = () => {
         servedOrderSnapshots
     ]);
 
+    const dineInOrders = readyOrders.filter(
+        (order) => order.serviceType === 'dine_in'
+    );
+
+    const takeOutOrders = readyOrders.filter(
+        (order) => order.serviceType !== 'dine_in'
+    );
+
+    const displayedOrders =
+        activeOrderType === 'dine_in'
+            ? dineInOrders
+            : activeOrderType === 'take_out'
+                ? takeOutOrders
+                : readyOrders;
+
+    const activeOrderTypeLabel =
+        activeOrderType === 'dine_in'
+            ? 'dine-in'
+            : 'take-out';
+
     const isConfirming = confirmingOrder
         ? servingOrderIds.includes(String(confirmingOrder.id || ''))
         : false;
@@ -519,16 +539,6 @@ const Tables = () => {
                     </div>
 
                     <div className="pos-serve-header-actions">
-                        <div className="pos-serve-order-count">
-                            <strong>{readyOrders.length}</strong>
-
-                            <span>
-                                {readyOrders.length === 1
-                                    ? 'order waiting'
-                                    : 'orders waiting'}
-                            </span>
-                        </div>
-
                         <button
                             type="button"
                             className="pos-serve-refresh"
@@ -573,190 +583,280 @@ const Tables = () => {
                     </div>
                 )}
 
-                {loading ? (
-                    <div className="pos-serve-loading">
-                        Loading ready orders...
+                <div className="pos-serve-filter-toolbar">
+                    <div className="pos-serve-filter-copy">
+                        <span className="pos-serve-filter-label">
+                            ORDER TYPE
+                        </span>
+
+                        <span className="pos-serve-filter-description">
+                            Filter ready orders by service type.
+                        </span>
                     </div>
-                ) : readyOrders.length > 0 ? (
-                    <section className="pos-serve-queue">
-                        <div className="pos-serve-list-header">
-                            <span>DESTINATION</span>
-                            <span>ORDER ITEMS</span>
-                            <span>READY / PAYMENT</span>
-                            <span>TOTAL</span>
-                            <span>ACTION</span>
+
+                    <div
+                        className="pos-serve-tabs"
+                        role="tablist"
+                        aria-label="Filter ready orders"
+                    >
+                        <button
+                            type="button"
+                            id="pos-serve-all-tab"
+                            className={`pos-serve-tab ${
+                                activeOrderType === 'all' ? 'active' : ''
+                            }`}
+                            role="tab"
+                            aria-selected={activeOrderType === 'all'}
+                            aria-controls="pos-serve-order-panel"
+                            onClick={() => setActiveOrderType('all')}
+                        >
+                            <span className="pos-serve-tab-label">All</span>
+                            <span className="pos-serve-tab-count">
+                                {readyOrders.length}
+                            </span>
+                        </button>
+
+                        <button
+                            type="button"
+                            id="pos-serve-dine-in-tab"
+                            className={`pos-serve-tab ${
+                                activeOrderType === 'dine_in' ? 'active' : ''
+                            }`}
+                            role="tab"
+                            aria-selected={activeOrderType === 'dine_in'}
+                            aria-controls="pos-serve-order-panel"
+                            onClick={() => setActiveOrderType('dine_in')}
+                        >
+                            <span className="pos-serve-tab-label">Dine In</span>
+                            <span className="pos-serve-tab-count">
+                                {dineInOrders.length}
+                            </span>
+                        </button>
+
+                        <button
+                            type="button"
+                            id="pos-serve-takeout-tab"
+                            className={`pos-serve-tab ${
+                                activeOrderType === 'take_out' ? 'active' : ''
+                            }`}
+                            role="tab"
+                            aria-selected={activeOrderType === 'take_out'}
+                            aria-controls="pos-serve-order-panel"
+                            onClick={() => setActiveOrderType('take_out')}
+                        >
+                            <span className="pos-serve-tab-label">Take Out</span>
+                            <span className="pos-serve-tab-count">
+                                {takeOutOrders.length}
+                            </span>
+                        </button>
+                    </div>
+                </div>
+
+                <div
+                    id="pos-serve-order-panel"
+                    className="pos-serve-order-panel"
+                    role="tabpanel"
+                    aria-labelledby={
+                        activeOrderType === 'all'
+                            ? 'pos-serve-all-tab'
+                            : activeOrderType === 'dine_in'
+                                ? 'pos-serve-dine-in-tab'
+                                : 'pos-serve-takeout-tab'
+                    }
+                    tabIndex={0}
+                >
+                    {loading ? (
+                        <div className="pos-serve-loading">
+                            Loading ready orders...
                         </div>
+                    ) : displayedOrders.length > 0 ? (
+                        <section className="pos-serve-queue">
+                            <div className="pos-serve-list-header">
+                                <span>DESTINATION</span>
+                                <span>ORDER ITEMS</span>
+                                <span>READY / PAYMENT</span>
+                                <span>TOTAL</span>
+                                <span>ACTION</span>
+                            </div>
 
-                        <div className="pos-serve-list">
-                            {readyOrders.map((order, index) => {
-                                const items = getOrderItems(order);
-                                const timestamp = getOrderTimestamp(order);
-                                const paymentStatus = getPaymentStatus(order);
-                                const orderId = String(order.id || '');
-                                const isServing = servingOrderIds.includes(orderId);
-                                const isServedAnimation = servedAnimationIds.includes(orderId);
+                            <div className="pos-serve-list">
+                                {displayedOrders.map((order, index) => {
+                                    const items = getOrderItems(order);
+                                    const timestamp = getOrderTimestamp(order);
+                                    const paymentStatus = getPaymentStatus(order);
+                                    const orderId = String(order.id || '');
+                                    const isServing = servingOrderIds.includes(orderId);
+                                    const isServedAnimation = servedAnimationIds.includes(orderId);
 
-                                return (
-                                    <article
-                                        className={`pos-serve-order ${
-                                            isServedAnimation
-                                                ? 'is-serving-complete'
-                                                : ''
-                                        }`}
-                                        key={
-                                            order.id ||
-                                            `${order.orderNumber}-${index}`
-                                        }
-                                        aria-busy={isServing}
-                                    >
-                                        <div className="pos-serve-destination">
-                                            <span className="pos-serve-service-type">
-                                                {order.serviceType === 'dine_in'
-                                                    ? 'DINE-IN'
-                                                    : 'OFF-SITE'}
-                                            </span>
-
-                                            <strong className="pos-serve-destination-name">
-                                                {order.destination}
-                                            </strong>
-
-                                            <span className="pos-serve-order-number">
-                                                {getCustomerName(order)}
-                                            </span>
-                                        </div>
-
-                                        <div className="pos-serve-items">
-                                            {items.length > 0 ? (
-                                                <div className="pos-serve-items-list">
-                                                    {items.map((item, itemIndex) => {
-                                                        const itemName =
-                                                            item.name ||
-                                                            item.itemName ||
-                                                            item.menuItemName ||
-                                                            item.menu_item_name ||
-                                                            item.menuItem?.name ||
-                                                            'Menu item';
-
-                                                        const quantity =
-                                                            item.quantity ??
-                                                            item.qty ??
-                                                            1;
-
-                                                        return (
-                                                            <div
-                                                                className="pos-serve-item"
-                                                                key={
-                                                                    item.id ||
-                                                                    `${order.id}-${itemIndex}`
-                                                                }
-                                                            >
-                                                                <span className="pos-serve-item-quantity">
-                                                                    {formatQuantity(quantity)}×
-                                                                </span>
-
-                                                                <span className="pos-serve-item-name">
-                                                                    {itemName}
-                                                                </span>
-                                                            </div>
-                                                        );
-                                                    })}
-                                                </div>
-                                            ) : (
-                                                <span className="pos-serve-no-items">
-                                                    No order items available.
-                                                </span>
-                                            )}
-
-                                            {order.notes && (
-                                                <div className="pos-serve-order-note">
-                                                    <span>NOTE</span>
-                                                    <p>{order.notes}</p>
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        <div className="pos-serve-meta">
-                                            <div className="pos-serve-ready-time">
-                                                <span className="pos-serve-meta-label">
-                                                    READY AT
+                                    return (
+                                        <article
+                                            className={`pos-serve-order ${
+                                                isServedAnimation
+                                                    ? 'is-serving-complete'
+                                                    : ''
+                                            }`}
+                                            key={
+                                                order.id ||
+                                                `${order.orderNumber}-${index}`
+                                            }
+                                            aria-busy={isServing}
+                                        >
+                                            <div className="pos-serve-destination">
+                                                <span className="pos-serve-service-type">
+                                                    {order.serviceType === 'dine_in'
+                                                        ? 'DINE-IN'
+                                                        : 'OFF-SITE'}
                                                 </span>
 
-                                                <span className="pos-serve-time-value">
-                                                    <Clock3 size={13} />
-                                                    {formatDateTime(timestamp)}
+                                                <strong className="pos-serve-destination-name">
+                                                    {order.destination}
+                                                </strong>
+
+                                                <span className="pos-serve-order-number">
+                                                    {getCustomerName(order)}
                                                 </span>
                                             </div>
 
-                                            <span
-                                                className={`pos-serve-payment ${paymentStatus}`}
-                                            >
-                                                {getPaymentLabel(order)}
-                                            </span>
-                                        </div>
+                                            <div className="pos-serve-items">
+                                                {items.length > 0 ? (
+                                                    <div className="pos-serve-items-list">
+                                                        {items.map((item, itemIndex) => {
+                                                            const itemName =
+                                                                item.name ||
+                                                                item.itemName ||
+                                                                item.menuItemName ||
+                                                                item.menu_item_name ||
+                                                                item.menuItem?.name ||
+                                                                'Menu item';
 
-                                        <div className="pos-serve-total">
-                                            <span className="pos-serve-meta-label">
-                                                ORDER TOTAL
-                                            </span>
+                                                            const quantity =
+                                                                item.quantity ??
+                                                                item.qty ??
+                                                                1;
 
-                                            <strong>
-                                                {formatPrice(getOrderTotal(order))}
-                                            </strong>
-                                        </div>
+                                                            return (
+                                                                <div
+                                                                    className="pos-serve-item"
+                                                                    key={
+                                                                        item.id ||
+                                                                        `${order.id}-${itemIndex}`
+                                                                    }
+                                                                >
+                                                                    <span className="pos-serve-item-quantity">
+                                                                        {formatQuantity(quantity)}×
+                                                                    </span>
 
-                                        <div className="pos-serve-action">
-                                            <button
-                                                type="button"
-                                                className={`pos-serve-mark-button ${
-                                                    isServedAnimation
-                                                        ? 'is-complete'
-                                                        : ''
-                                                }`}
-                                                onClick={() => openServeConfirmation(order)}
-                                                disabled={
-                                                    isServing ||
-                                                    isServedAnimation
-                                                }
-                                                aria-label={`Mark ${order.orderNumber || order.id} as served`}
-                                            >
-                                                {isServedAnimation ? (
-                                                    <CheckCircle2 size={15} />
-                                                ) : isServing ? (
-                                                    <span className="pos-serve-button-spinner" />
+                                                                    <span className="pos-serve-item-name">
+                                                                        {itemName}
+                                                                    </span>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
                                                 ) : (
-                                                    <Check size={14} />
+                                                    <span className="pos-serve-no-items">
+                                                        No order items available.
+                                                    </span>
                                                 )}
 
-                                                <span>
-                                                    {isServedAnimation
-                                                        ? 'Served'
-                                                        : isServing
-                                                            ? 'Saving...'
-                                                            : 'Served'}
+                                                {order.notes && (
+                                                    <div className="pos-serve-order-note">
+                                                        <span>NOTE</span>
+                                                        <p>{order.notes}</p>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            <div className="pos-serve-meta">
+                                                <div className="pos-serve-ready-time">
+                                                    <span className="pos-serve-meta-label">
+                                                        READY AT
+                                                    </span>
+
+                                                    <span className="pos-serve-time-value">
+                                                        <Clock3 size={13} />
+                                                        {formatDateTime(timestamp)}
+                                                    </span>
+                                                </div>
+
+                                                <span
+                                                    className={`pos-serve-payment ${paymentStatus}`}
+                                                >
+                                                    {getPaymentLabel(order)}
                                                 </span>
-                                            </button>
-                                        </div>
-                                    </article>
-                                );
-                            })}
-                        </div>
-                    </section>
-                ) : (
-                    <section className="pos-serve-empty">
-                        <img
-                            src={caughtUpImage}
-                            alt=""
-                            aria-hidden="true"
-                            className="pos-serve-empty-image"
-                        />
+                                            </div>
 
-                        <h2>All caught up</h2>
+                                            <div className="pos-serve-total">
+                                                <span className="pos-serve-meta-label">
+                                                    ORDER TOTAL
+                                                </span>
 
-                        <p>
-                            No orders waiting to be served. New orders will appear here.
-                        </p>
-                    </section>
-                )}
+                                                <strong>
+                                                    {formatPrice(getOrderTotal(order))}
+                                                </strong>
+                                            </div>
+
+                                            <div className="pos-serve-action">
+                                                <button
+                                                    type="button"
+                                                    className={`pos-serve-mark-button ${
+                                                        isServedAnimation
+                                                            ? 'is-complete'
+                                                            : ''
+                                                    }`}
+                                                    onClick={() => openServeConfirmation(order)}
+                                                    disabled={
+                                                        isServing ||
+                                                        isServedAnimation
+                                                    }
+                                                    aria-label={`Mark ${order.orderNumber || order.id} as served`}
+                                                >
+                                                    {isServedAnimation ? (
+                                                        <CheckCircle2 size={15} />
+                                                    ) : isServing ? (
+                                                        <span className="pos-serve-button-spinner" />
+                                                    ) : (
+                                                        <Check size={14} />
+                                                    )}
+
+                                                    <span>
+                                                        {isServedAnimation
+                                                            ? 'Served'
+                                                            : isServing
+                                                                ? 'Saving...'
+                                                                : 'Served'}
+                                                    </span>
+                                                </button>
+                                            </div>
+                                        </article>
+                                    );
+                                })}
+                            </div>
+                        </section>
+                    ) : readyOrders.length > 0 ? (
+                        <section className="pos-serve-empty pos-serve-filter-empty">
+                            <h2>No {activeOrderTypeLabel} orders</h2>
+                            <p>
+                                No {activeOrderTypeLabel} orders are waiting to be served right now.
+                            </p>
+                        </section>
+                    ) : (
+                        <section className="pos-serve-empty">
+                            <img
+                                src={caughtUpImage}
+                                alt=""
+                                aria-hidden="true"
+                                className="pos-serve-empty-image"
+                            />
+
+                            <h2>All caught up</h2>
+
+                            <p>
+                                No orders waiting to be served. New orders will appear here.
+                            </p>
+                        </section>
+                    )}
+                </div>
             </main>
 
             {confirmingOrder && (

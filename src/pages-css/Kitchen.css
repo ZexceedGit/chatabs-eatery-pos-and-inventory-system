@@ -30,13 +30,6 @@
     min-width: 0;
 }
 
-.pos-kitchen-eyebrow {
-    color: #a47a00;
-    font-size: 9px;
-    font-weight: 750;
-    letter-spacing: 1.35px;
-}
-
 .pos-kitchen-header h1 {
     margin: 5px 0 0;
     color: #222;
@@ -57,33 +50,6 @@
     display: flex;
     align-items: center;
     gap: 10px;
-}
-
-.pos-kitchen-active-count {
-    min-height: 37px;
-    padding: 0 11px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    background: #fff;
-    border: 1px solid #e6e6e3;
-    border-radius: 8px;
-    color: #777;
-}
-
-.pos-kitchen-active-count strong {
-    color: #303030;
-    font-size: 14px;
-    font-weight: 750;
-    font-variant-numeric: tabular-nums;
-}
-
-.pos-kitchen-active-count span {
-    color: #999;
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.65px;
 }
 
 .pos-kitchen-refresh {
@@ -154,6 +120,125 @@
     cursor: pointer;
 }
 
+.pos-kitchen-filter-toolbar {
+    width: 100%;
+    min-width: 0;
+    min-height: 70px;
+    margin: -7px 0 19px;
+    padding: 11px 13px 11px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    border: 1px solid #e7e7e2;
+    border-radius: 10px;
+    background: #fff;
+    box-sizing: border-box;
+}
+
+.pos-kitchen-filter-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pos-kitchen-filter-label {
+    color: #66665f;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.65px;
+}
+
+.pos-kitchen-filter-description {
+    color: #85857d;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.pos-kitchen-tabs {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    border: 1px solid #e6e6e3;
+    border-radius: 9px;
+    background: #f5f5f5;
+    box-sizing: border-box;
+}
+
+.pos-kitchen-tab {
+    position: relative;
+    min-width: 102px;
+    min-height: 39px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: #777770;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        color 0.18s ease,
+        background 0.18s ease,
+        border-color 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.pos-kitchen-tab:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.72);
+    color: #383832;
+}
+
+.pos-kitchen-tab.active {
+    border-color: #ead99f;
+    background: #fff9e8;
+    color: #332a13;
+    box-shadow: 0 1px 3px rgba(59, 48, 17, 0.07);
+}
+
+.pos-kitchen-tab-label {
+    line-height: 1;
+}
+
+.pos-kitchen-tab-count {
+    min-width: 23px;
+    height: 21px;
+    padding: 0 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e8e8e3;
+    border-radius: 5px;
+    background: #fff;
+    color: #77776f;
+    font-size: 10px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    box-sizing: border-box;
+}
+
+.pos-kitchen-tab.active .pos-kitchen-tab-count {
+    border-color: #edcf69;
+    background: #ffc107;
+    color: #342800;
+}
+
+.pos-kitchen-tab:focus-visible {
+    outline: 2px solid #d6a400;
+    outline-offset: 2px;
+}
+
 .pos-kitchen-rail-section {
     width: 100%;
     min-width: 0;
@@ -168,10 +253,26 @@
     gap: 17px;
     overflow-x: auto;
     overflow-y: hidden;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     scroll-snap-type: x proximity;
     scrollbar-width: thin;
     scrollbar-color: #d0d0d0 transparent;
+    cursor: grab;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.pos-kitchen-ticket-rail:focus-visible {
+    outline: 2px solid #d6a400;
+    outline-offset: 3px;
+    border-radius: 7px;
+}
+
+.pos-kitchen-ticket-rail.is-dragging {
+    cursor: grabbing;
+    scroll-snap-type: none;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
 .pos-kitchen-ticket-rail::-webkit-scrollbar {
@@ -940,9 +1041,18 @@
     color: #997000;
 }
 
+.pos-kitchen-filter-empty {
+    min-height: 240px;
+    border-style: dashed;
+}
+
 @media (max-width: 800px) {
     .pos-kitchen-page {
         padding: 20px 17px;
+    }
+
+    .pos-kitchen-filter-toolbar {
+        margin-bottom: 17px;
     }
 
     .pos-kitchen-ticket {
@@ -974,16 +1084,6 @@
         gap: 7px;
     }
 
-    .pos-kitchen-active-count {
-        min-height: 35px;
-        padding: 0 8px;
-        gap: 5px;
-    }
-
-    .pos-kitchen-active-count span {
-        font-size: 8px;
-    }
-
     .pos-kitchen-refresh {
         min-height: 35px;
         padding: 0 9px;
@@ -991,6 +1091,38 @@
         font-size: 10px;
     }
 
+    .pos-kitchen-filter-toolbar {
+        margin-top: -3px;
+        margin-bottom: 15px;
+        padding: 11px;
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .pos-kitchen-filter-copy {
+        gap: 3px;
+    }
+
+    .pos-kitchen-tabs {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .pos-kitchen-tab {
+        min-width: 0;
+        min-height: 38px;
+        padding: 0 6px;
+        gap: 6px;
+        font-size: 10.5px;
+    }
+
+    .pos-kitchen-tab-count {
+        min-width: 20px;
+        height: 19px;
+        font-size: 9px;
+    }
     .pos-kitchen-ticket {
         flex-basis: min(290px, 84vw);
         width: min(290px, 84vw);
@@ -1020,6 +1152,23 @@
         width: 100%;
         justify-content: flex-end;
     }
+
+    .pos-kitchen-filter-toolbar {
+        padding: 10px;
+    }
+
+    .pos-kitchen-tab {
+        gap: 4px;
+        padding: 0 4px;
+        font-size: 10px;
+    }
+
+    .pos-kitchen-tab-count {
+        min-width: 18px;
+        height: 18px;
+        padding: 0 3px;
+        font-size: 8px;
+    }
 }
 
 @media (max-width: 420px) {
@@ -1038,7 +1187,8 @@
     .pos-kitchen-completion-overlay,
     .pos-kitchen-completion-icon,
     .pos-kitchen-confirm-overlay,
-    .pos-kitchen-confirm-modal {
+    .pos-kitchen-confirm-modal,
+    .pos-kitchen-tab {
         animation: none;
         transition: none;
     }
