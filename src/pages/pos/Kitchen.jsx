@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import "../../pages-css/Kitchen.css";
 import POSBar from "../../components/POSBar/POSBar";
@@ -10,7 +9,6 @@ import {
   RefreshCw,
   AlertCircle,
   ChefHat,
-  ClipboardList,
   X,
 } from "lucide-react";
 
@@ -38,8 +36,8 @@ const formatQuantity = (quantity) => {
     : value.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
 };
 
-const getElapsedTime = (createdAt) => {
-  if (!createdAt) return "Just now";
+const getElapsedMilliseconds = (createdAt, currentTime) => {
+  if (!createdAt) return null;
 
   const dateValue =
     typeof createdAt === "string"
@@ -48,22 +46,48 @@ const getElapsedTime = (createdAt) => {
 
   const createdTime = new Date(dateValue).getTime();
 
-  if (Number.isNaN(createdTime)) return "Just now";
+  if (Number.isNaN(createdTime)) return null;
 
-  const elapsedMinutes = Math.max(
-    0,
-    Math.floor((Date.now() - createdTime) / 60000)
+  return Math.max(0, currentTime - createdTime);
+};
+
+const getElapsedTime = (createdAt, currentTime) => {
+  const elapsedMilliseconds = getElapsedMilliseconds(
+    createdAt,
+    currentTime
   );
 
-  if (elapsedMinutes < 1) return "Just now";
-  if (elapsedMinutes < 60) return `${elapsedMinutes} min`;
+  if (elapsedMilliseconds === null) return "Just now";
 
-  const hours = Math.floor(elapsedMinutes / 60);
-  const minutes = elapsedMinutes % 60;
+  const totalSeconds = Math.floor(elapsedMilliseconds / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
 
-  return minutes > 0
-    ? `${hours} hr ${minutes} min`
-    : `${hours} hr`;
+  if (hours > 0) {
+    return `${hours}h ${String(minutes).padStart(2, "0")}m ${String(
+      seconds
+    ).padStart(2, "0")}s`;
+  }
+
+  if (minutes > 0) {
+    return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
+  }
+
+  return `${seconds}s`;
+};
+
+const getWaitingTimeState = (createdAt, currentTime) => {
+  const elapsedMilliseconds = getElapsedMilliseconds(
+    createdAt,
+    currentTime
+  );
+
+  if (elapsedMilliseconds === null) return "fresh";
+  if (elapsedMilliseconds < 10 * 60 * 1000) return "fresh";
+  if (elapsedMilliseconds < 20 * 60 * 1000) return "warning";
+
+  return "delayed";
 };
 
 const splitExtraItems = (value) => {
@@ -101,7 +125,6 @@ const parseKitchenInstructions = (rawNotes) => {
   if (!rawNotes) return instructions;
 
   let currentSection = "fallback";
-
   const lines = String(rawNotes).split(/\r?\n/);
 
   for (const line of lines) {
@@ -148,11 +171,14 @@ const Kitchen = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [processingOrders, setProcessingOrders] = useState({});
   const [checkedItems, setCheckedItems] = useState({});
+  const [confirmingOrderId, setConfirmingOrderId] = useState(null);
   const [completedOrderId, setCompletedOrderId] = useState(null);
+  const [exitingOrderIds, setExitingOrderIds] = useState({});
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
 
   const processingOrderIds = useRef(new Set());
+  const ordersRef = useRef([]);
 
   const fetchOrders = useCallback(async (showRefreshing = false) => {
     try {
@@ -166,33 +192,58 @@ const Kitchen = () => {
       const result = await response.json();
 
       if (!response.ok || result.success === false) {
-        throw new Error(result.message || "Unable to load kitchen orders.");
+        throw new Error(
+          result.message || "Unable to load kitchen orders."
+        );
       }
 
       const activeOrders = (
         Array.isArray(result.orders) ? result.orders : []
       )
-        .filter(
-          (order) =>
-            ["new", "preparing"].includes(order.status) &&
-            !processingOrderIds.current.has(order.id)
+        .filter((order) =>
+          ["new", "preparing"].includes(order.status)
+        );
+
+      const activeIds = new Set(
+        activeOrders.map((order) => String(order.id))
+      );
+
+      const ordersBeingProcessed = ordersRef.current.filter(
+        (order) =>
+          processingOrderIds.current.has(order.id) &&
+          !activeIds.has(String(order.id))
+      );
+
+      const visibleOrders = [
+        ...activeOrders,
+        ...ordersBeingProcessed,
+      ].sort((first, second) => {
+        const firstTime = new Date(
+          String(first.createdAt || "").replace(" ", "T")
+        ).getTime();
+
+        const secondTime = new Date(
+          String(second.createdAt || "").replace(" ", "T")
+        ).getTime();
+
+        return (
+          (Number.isNaN(firstTime) ? 0 : firstTime) -
+          (Number.isNaN(secondTime) ? 0 : secondTime)
+        );
+      });
+
+      ordersRef.current = visibleOrders;
+      setOrders(visibleOrders);
+
+      setConfirmingOrderId((current) =>
+        current &&
+        visibleOrders.some(
+          (order) => String(order.id) === String(current)
         )
-        .sort((first, second) => {
-          const firstTime = new Date(
-            String(first.createdAt || "").replace(" ", "T")
-          ).getTime();
+          ? current
+          : null
+      );
 
-          const secondTime = new Date(
-            String(second.createdAt || "").replace(" ", "T")
-          ).getTime();
-
-          return (
-            (Number.isNaN(firstTime) ? 0 : firstTime) -
-            (Number.isNaN(secondTime) ? 0 : secondTime)
-          );
-        });
-
-      setOrders(activeOrders);
       setError("");
     } catch (err) {
       setError(err.message || "Unable to connect to the server.");
@@ -211,6 +262,30 @@ const Kitchen = () => {
 
     return () => window.clearInterval(interval);
   }, [fetchOrders]);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setCurrentTime(Date.now());
+    }, 1000);
+
+    return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (!confirmingOrderId) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setConfirmingOrderId(null);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [confirmingOrderId]);
 
   const toggleItemChecked = (orderId, itemKey) => {
     setCheckedItems((current) => {
@@ -237,6 +312,7 @@ const Kitchen = () => {
     if (processingOrderIds.current.has(order.id)) return;
 
     processingOrderIds.current.add(order.id);
+    setConfirmingOrderId(null);
 
     setProcessingOrders((current) => ({
       ...current,
@@ -244,9 +320,9 @@ const Kitchen = () => {
     }));
 
     setError("");
-    setNotice("");
 
     let actionError = "";
+    let completedSuccessfully = false;
 
     try {
       const actions =
@@ -287,11 +363,21 @@ const Kitchen = () => {
       setCompletedOrderId(order.id);
 
       await new Promise((resolve) => {
-        window.setTimeout(resolve, 1200);
+        window.setTimeout(resolve, 650);
       });
+
+      setExitingOrderIds((current) => ({
+        ...current,
+        [order.id]: true,
+      }));
+
+      await new Promise((resolve) => {
+        window.setTimeout(resolve, 480);
+      });
+
+      completedSuccessfully = true;
     } catch (err) {
       actionError = err.message || "Unable to complete this order.";
-      setCompletedOrderId(null);
     } finally {
       processingOrderIds.current.delete(order.id);
 
@@ -300,26 +386,45 @@ const Kitchen = () => {
         delete updated[order.id];
         return updated;
       });
+
+      setCompletedOrderId(null);
+
+      setExitingOrderIds((current) => {
+        const updated = { ...current };
+        delete updated[order.id];
+        return updated;
+      });
     }
 
-    await fetchOrders();
+    if (completedSuccessfully) {
+      setOrders((current) => {
+        const updated = current.filter(
+          (currentOrder) =>
+            String(currentOrder.id) !== String(order.id)
+        );
 
-    setCompletedOrderId(null);
+        ordersRef.current = updated;
 
-    if (actionError) {
-      setError(actionError);
-    } else {
+        return updated;
+      });
+
       setCheckedItems((current) => {
         const updated = { ...current };
         delete updated[order.id];
         return updated;
       });
+    }
 
-      setNotice(
-        `Order #${order.orderNumber || order.id} completed and sent to the server.`
-      );
+    await fetchOrders();
+
+    if (actionError) {
+      setError(actionError);
     }
   };
+
+  const confirmingOrder = orders.find(
+    (order) => String(order.id) === String(confirmingOrderId)
+  );
 
   return (
     <div className="pos-kitchen-layout">
@@ -327,7 +432,7 @@ const Kitchen = () => {
 
       <main className="pos-kitchen-page">
         <header className="pos-kitchen-header">
-          <div>
+          <div className="pos-kitchen-heading">
             <span className="pos-kitchen-eyebrow">
               KITCHEN DISPLAY SYSTEM
             </span>
@@ -337,55 +442,29 @@ const Kitchen = () => {
             <p>Incoming orders for preparation.</p>
           </div>
 
-          <button
-            type="button"
-            className="pos-kitchen-refresh"
-            onClick={() => fetchOrders(true)}
-            disabled={refreshing || loading}
-          >
-            <RefreshCw
-              size={15}
-              className={refreshing ? "pos-kitchen-spinning" : ""}
-            />
-            Refresh
-          </button>
-        </header>
-
-        <div className="pos-kitchen-toolbar">
-          <div className="pos-kitchen-toolbar-title">
-            <div className="pos-kitchen-toolbar-icon">
-              <ClipboardList size={19} />
+          <div className="pos-kitchen-header-actions">
+            <div
+              className="pos-kitchen-active-count"
+              aria-label={`${orders.length} active orders`}
+            >
+              <strong>{orders.length}</strong>
+              <span>ACTIVE</span>
             </div>
-
-            <div className="pos-kitchen-toolbar-copy">
-              <h2>Order Tickets</h2>
-              <span>Tap an item to mark it prepared</span>
-            </div>
-          </div>
-
-          <div
-            className="pos-kitchen-toolbar-count"
-            aria-label={`${orders.length} active orders`}
-            title={`${orders.length} active orders`}
-          >
-            <strong>{orders.length}</strong>
-          </div>
-        </div>
-
-        {notice && (
-          <div className="pos-kitchen-notice">
-            <Check size={16} />
-            <span>{notice}</span>
 
             <button
               type="button"
-              onClick={() => setNotice("")}
-              aria-label="Dismiss message"
+              className="pos-kitchen-refresh"
+              onClick={() => fetchOrders(true)}
+              disabled={refreshing || loading}
             >
-              <X size={15} />
+              <RefreshCw
+                size={15}
+                className={refreshing ? "pos-kitchen-spinning" : ""}
+              />
+              Refresh
             </button>
           </div>
-        )}
+        </header>
 
         {error && (
           <div className="pos-kitchen-error">
@@ -408,14 +487,15 @@ const Kitchen = () => {
                 size={23}
                 className="pos-kitchen-spinning"
               />
-              <strong>Loading order tickets</strong>
+              <strong>Loading orders</strong>
               <span>Retrieving incoming kitchen orders.</span>
             </div>
           ) : orders.length > 0 ? (
             <div className="pos-kitchen-ticket-rail">
-              {orders.map((order, index) => {
+              {orders.map((order) => {
                 const SourceIcon = getSourceIcon(order);
                 const isProcessing = Boolean(processingOrders[order.id]);
+                const isExiting = Boolean(exitingOrderIds[order.id]);
 
                 const items = Array.isArray(order.items)
                   ? order.items
@@ -426,13 +506,24 @@ const Kitchen = () => {
                     ? order.customerName.trim()
                     : "";
 
+                const waitingState = getWaitingTimeState(
+                  order.createdAt,
+                  currentTime
+                );
+
+                const elapsedTime = getElapsedTime(
+                  order.createdAt,
+                  currentTime
+                );
+
                 return (
                   <article
                     className={`pos-kitchen-ticket ${
-                      index === 0 ? "pos-kitchen-ticket-first" : ""
+                      isExiting ? "pos-kitchen-ticket-exiting" : ""
                     }`}
                     key={order.id}
                     aria-busy={isProcessing}
+                    aria-hidden={isExiting ? "true" : undefined}
                   >
                     <div className="pos-kitchen-ticket-top">
                       <div className="pos-kitchen-ticket-label">
@@ -447,16 +538,24 @@ const Kitchen = () => {
                       </div>
 
                       <span
-                        className="pos-kitchen-ticket-number"
+                        className="pos-kitchen-ticket-customer"
                         title={customerName || "Walk-in Customer"}
                       >
                         {customerName || "Walk-in Customer"}
                       </span>
                     </div>
 
-                    <div className="pos-kitchen-ticket-elapsed">
-                      <span>WAITING TIME</span>
-                      <strong>{getElapsedTime(order.createdAt)}</strong>
+                    <div
+                      className={`pos-kitchen-ticket-elapsed pos-kitchen-wait-${waitingState}`}
+                      aria-label={`Waiting for ${elapsedTime}`}
+                    >
+                      <span className="pos-kitchen-wait-indicator" />
+
+                      <span className="pos-kitchen-wait-label">
+                        Waiting
+                      </span>
+
+                      <strong>{elapsedTime}</strong>
                     </div>
 
                     <div className="pos-kitchen-ticket-divider">
@@ -470,6 +569,7 @@ const Kitchen = () => {
                         );
 
                         const itemKey = String(item.id ?? itemIndex);
+                        const itemName = item.name || "Unnamed item";
 
                         const isItemChecked = Boolean(
                           checkedItems[order.id]?.[itemKey]
@@ -482,7 +582,7 @@ const Kitchen = () => {
                                 ? "pos-kitchen-ticket-item-checked"
                                 : ""
                             }`}
-                            key={item.id || `${order.id}-${itemIndex}`}
+                            key={item.id ?? `${order.id}-${itemIndex}`}
                           >
                             <button
                               type="button"
@@ -498,7 +598,7 @@ const Kitchen = () => {
                               aria-pressed={isItemChecked}
                               aria-label={`${
                                 isItemChecked ? "Unmark" : "Mark"
-                              } ${item.name} as prepared`}
+                              } ${itemName} as prepared`}
                               title={
                                 isItemChecked
                                   ? "Click to undo prepared status"
@@ -510,7 +610,7 @@ const Kitchen = () => {
                               </strong>
 
                               <span className="pos-kitchen-ticket-item-name">
-                                {item.name}
+                                {itemName}
                               </span>
 
                               {isItemChecked && (
@@ -588,23 +688,12 @@ const Kitchen = () => {
                       <button
                         type="button"
                         className="pos-kitchen-done"
-                        onClick={() => markOrderDone(order)}
-                        disabled={isProcessing}
-                        aria-label={`Mark order ${
-                          order.orderNumber || order.id
-                        } as done`}
+                        onClick={() => setConfirmingOrderId(order.id)}
+                        disabled={isProcessing || isExiting}
+                        aria-label="Mark order as done"
                       >
-                        {isProcessing ? (
-                          <RefreshCw
-                            size={16}
-                            className="pos-kitchen-spinning"
-                          />
-                        ) : (
-                          <>
-                            <Check size={17} strokeWidth={2.5} />
-                            DONE
-                          </>
-                        )}
+                        <Check size={17} strokeWidth={2.5} />
+                        DONE
                       </button>
                     </div>
 
@@ -642,6 +731,62 @@ const Kitchen = () => {
           )}
         </section>
       </main>
+
+      {confirmingOrder && (
+        <div
+          className="pos-kitchen-confirm-overlay"
+          onClick={() => setConfirmingOrderId(null)}
+        >
+          <section
+            className="pos-kitchen-confirm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pos-kitchen-confirm-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="pos-kitchen-confirm-close"
+              onClick={() => setConfirmingOrderId(null)}
+              aria-label="Close confirmation"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="pos-kitchen-confirm-icon">
+              <Check size={23} strokeWidth={2.5} />
+            </div>
+
+            <h2 id="pos-kitchen-confirm-title">
+              Mark this order as ready?
+            </h2>
+
+            <p>
+              Confirm that all items have been prepared before sending
+              this order to the server.
+            </p>
+
+            <div className="pos-kitchen-confirm-modal-actions">
+              <button
+                type="button"
+                className="pos-kitchen-confirm-modal-cancel"
+                onClick={() => setConfirmingOrderId(null)}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="pos-kitchen-confirm-modal-submit"
+                onClick={() => markOrderDone(confirmingOrder)}
+              >
+                <Check size={15} />
+                Confirm Ready
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 };
