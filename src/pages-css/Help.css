@@ -1,7 +1,9 @@
+
 .pos-help-layout {
     width: 100%;
-    min-height: 100vh;
     height: 100vh;
+    height: 100dvh;
+    min-height: 0;
     display: flex;
     overflow: hidden;
     background: #f5f5f5;
@@ -11,18 +13,36 @@
 .pos-help-layout .pos-help-page {
     flex: 1;
     min-width: 0;
+    min-height: 0;
     height: 100%;
+    padding: 30px clamp(18px, 2.8vw, 40px);
     overflow-y: auto;
-    padding: 34px clamp(22px, 3vw, 44px);
+    overflow-x: hidden;
     box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: #d7d7d7 transparent;
+}
+
+.pos-help-page::-webkit-scrollbar {
+    width: 6px;
+}
+
+.pos-help-page::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.pos-help-page::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+    background: #d7d7d7;
 }
 
 .pos-help-page .pos-help-header {
+    width: 100%;
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 24px;
-    margin-bottom: 27px;
+    gap: 25px;
+    margin-bottom: 25px;
 }
 
 .pos-help-page .pos-help-heading {
@@ -33,7 +53,7 @@
     display: block;
     margin-bottom: 8px;
     color: #a18a4d;
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 750;
     letter-spacing: 1.3px;
 }
@@ -41,39 +61,41 @@
 .pos-help-page .pos-help-heading h1 {
     margin: 0;
     color: #222222;
-    font-size: clamp(29px, 2.3vw, 35px);
+    font-size: clamp(27px, 2.2vw, 34px);
     font-weight: 750;
-    letter-spacing: -1.1px;
+    letter-spacing: -0.9px;
     line-height: 1.15;
 }
 
 .pos-help-page .pos-help-heading p {
     margin: 8px 0 0;
     color: #858585;
-    font-size: 13px;
-    line-height: 1.5;
+    font-size: 12px;
+    line-height: 1.6;
 }
 
 .pos-help-page .pos-help-search {
-    width: min(360px, 42%);
-    height: 43px;
-    padding: 0 13px;
-    border: 1px solid #e3e3e3;
-    border-radius: 8px;
+    width: min(350px, 40%);
+    height: 42px;
+    flex-shrink: 0;
+    padding: 0 12px;
+    border: 1px solid #e4e4e4;
+    border-radius: 7px;
     background: #ffffff;
-    color: #999999;
+    color: #969696;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     box-sizing: border-box;
-    transition: border-color 0.15s ease;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .pos-help-page .pos-help-search:focus-within {
-    border-color: #d2bd7c;
+    border-color: #d3bd7c;
+    box-shadow: 0 0 0 3px rgba(211, 189, 124, 0.1);
 }
 
-.pos-help-page .pos-help-search svg {
+.pos-help-page .pos-help-search > svg {
     flex-shrink: 0;
 }
 
@@ -87,36 +109,51 @@
     background: transparent;
     color: #333333;
     font-family: inherit;
-    font-size: 12px;
+    font-size: 11px;
 }
 
 .pos-help-page .pos-help-search input::placeholder {
-    color: #a5a5a5;
+    color: #a3a3a3;
+}
+
+.pos-help-page .pos-help-search input::-webkit-search-cancel-button {
+    display: none;
 }
 
 .pos-help-page .pos-help-clear-search {
+    width: 25px;
+    height: 25px;
+    padding: 0;
     flex-shrink: 0;
-    padding: 4px 0 4px 7px;
     border: 0;
+    border-radius: 5px;
     background: transparent;
-    color: #9b854c;
-    font-family: inherit;
-    font-size: 10px;
-    font-weight: 650;
+    color: #888888;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
 }
 
-.pos-help-page .pos-help-layout-content {
+.pos-help-page .pos-help-clear-search:hover {
+    background: #f3f3f3;
+    color: #333333;
+}
+
+.pos-help-page .pos-help-workspace {
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 218px minmax(0, 1fr);
     align-items: start;
-    gap: 17px;
+    gap: 16px;
 }
 
 .pos-help-page .pos-help-sidebar {
+    position: sticky;
+    top: 0;
+    min-width: 0;
     padding: 15px 10px 12px;
-    border: 1px solid #e7e7e7;
-    border-radius: 10px;
+    border: 1px solid #e6e6e6;
+    border-radius: 9px;
     background: #ffffff;
     box-sizing: border-box;
 }
@@ -129,7 +166,7 @@
     color: #999999;
     font-size: 9px;
     font-weight: 750;
-    letter-spacing: 0.9px;
+    letter-spacing: 1px;
 }
 
 .pos-help-page .pos-help-topic-list {
@@ -139,13 +176,14 @@
 }
 
 .pos-help-page .pos-help-topic {
+    position: relative;
     width: 100%;
-    min-height: 39px;
+    min-height: 41px;
     padding: 0 9px;
     border: 0;
     border-radius: 6px;
     background: transparent;
-    color: #6f6f6f;
+    color: #707070;
     display: flex;
     align-items: center;
     gap: 9px;
@@ -154,58 +192,62 @@
     font-size: 11px;
     font-weight: 550;
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: background 0.16s ease, color 0.16s ease;
 }
 
 .pos-help-page .pos-help-topic:hover {
     background: #f6f6f6;
-    color: #333333;
+    color: #292929;
 }
 
 .pos-help-page .pos-help-topic.active {
-    background: #fff7df;
-    color: #755e21;
+    background: #fff8e8;
+    color: #755e27;
     font-weight: 700;
 }
 
-.pos-help-page .pos-help-topic svg {
+.pos-help-page .pos-help-topic.active::before {
+    position: absolute;
+    top: 9px;
+    bottom: 9px;
+    left: 0;
+    width: 2px;
+    border-radius: 2px;
+    background: #d5ad4b;
+    content: "";
+}
+
+.pos-help-page .pos-help-topic > svg:first-child {
     flex-shrink: 0;
-    color: #929292;
+    color: #969696;
 }
 
-.pos-help-page .pos-help-topic.active svg {
-    color: #94772f;
+.pos-help-page .pos-help-topic.active > svg:first-child {
+    color: #967b3c;
 }
 
-.pos-help-page .pos-help-topic > span:nth-child(2) {
+.pos-help-page .pos-help-topic > span {
     min-width: 0;
     flex: 1;
 }
 
-.pos-help-page .pos-help-topic-count {
-    min-width: 19px;
-    height: 19px;
-    padding: 0 4px;
-    border-radius: 5px;
-    background: #f3f3f3;
-    color: #909090;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    font-size: 9px;
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
+.pos-help-page .pos-help-topic-arrow {
+    flex-shrink: 0;
+    color: #b6b6b6;
+    opacity: 0;
+    transform: translateX(-3px);
+    transition: opacity 0.16s ease, transform 0.16s ease;
 }
 
-.pos-help-page .pos-help-topic.active .pos-help-topic-count {
-    background: #f6e9bf;
-    color: #836b2e;
+.pos-help-page .pos-help-topic:hover .pos-help-topic-arrow,
+.pos-help-page .pos-help-topic.active .pos-help-topic-arrow {
+    opacity: 1;
+    transform: translateX(0);
 }
 
 .pos-help-page .pos-help-sidebar-note {
-    margin-top: 20px;
-    padding: 12px 10px;
+    margin-top: 19px;
+    padding: 13px 9px 2px;
     border-top: 1px solid #eeeeee;
     display: flex;
     align-items: flex-start;
@@ -227,185 +269,393 @@
 
 .pos-help-page .pos-help-sidebar-note p {
     margin: 5px 0 0;
-    color: #929292;
-    font-size: 10px;
-    line-height: 1.55;
+    color: #909090;
+    font-size: 9px;
+    line-height: 1.6;
 }
 
 .pos-help-page .pos-help-main {
     min-width: 0;
-    padding: 21px 23px 17px;
-    border: 1px solid #e7e7e7;
-    border-radius: 10px;
+    min-height: 570px;
+    padding: clamp(19px, 2vw, 27px);
+    border: 1px solid #e6e6e6;
+    border-radius: 9px;
     background: #ffffff;
     box-sizing: border-box;
 }
 
-.pos-help-page .pos-help-results-header {
+.pos-help-page .pos-help-guide-header {
     display: flex;
     align-items: flex-start;
-    justify-content: space-between;
-    gap: 15px;
-    margin-bottom: 20px;
+    gap: 14px;
+    padding-bottom: 21px;
+    border-bottom: 1px solid #eeeeee;
 }
 
-.pos-help-page .pos-help-results-header h2 {
-    margin: 0;
-    color: #292929;
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: -0.25px;
-}
-
-.pos-help-page .pos-help-results-header p {
-    margin: 6px 0 0;
-    color: #909090;
-    font-size: 11px;
-    line-height: 1.5;
-}
-
-.pos-help-page .pos-help-results-count {
+.pos-help-page .pos-help-guide-icon {
+    width: 43px;
+    height: 43px;
     flex-shrink: 0;
-    padding: 6px 8px;
-    border-radius: 5px;
-    background: #f5f5f5;
-    color: #858585;
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-}
-
-.pos-help-page .pos-help-sections {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-}
-
-.pos-help-page .pos-help-section {
-    min-width: 0;
-}
-
-.pos-help-page .pos-help-section + .pos-help-section {
-    padding-top: 19px;
-    border-top: 1px solid #eeeeee;
-}
-
-.pos-help-page .pos-help-section-heading {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
-}
-
-.pos-help-page .pos-help-section-icon {
-    width: 33px;
-    height: 33px;
-    flex-shrink: 0;
-    border-radius: 7px;
-    background: #f7f3e8;
-    color: #927a3d;
+    border: 1px solid #eee8d9;
+    border-radius: 8px;
+    background: #faf7ef;
+    color: #947d43;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
-.pos-help-page .pos-help-section-heading h3 {
+.pos-help-page .pos-help-content-kicker {
+    display: block;
+    margin-bottom: 6px;
+    color: #a18a4d;
+    font-size: 8px;
+    font-weight: 750;
+    letter-spacing: 1.1px;
+}
+
+.pos-help-page .pos-help-guide-header h2 {
     margin: 0;
-    color: #3b3b3b;
-    font-size: 12px;
-    font-weight: 700;
+    color: #292929;
+    font-size: clamp(17px, 1.5vw, 21px);
+    font-weight: 750;
+    letter-spacing: -0.35px;
+    line-height: 1.35;
 }
 
-.pos-help-page .pos-help-section-heading p {
-    margin: 3px 0 0;
-    color: #999999;
-    font-size: 10px;
-    line-height: 1.4;
+.pos-help-page .pos-help-guide-header p {
+    max-width: 720px;
+    margin: 6px 0 0;
+    color: #858585;
+    font-size: 11px;
+    line-height: 1.7;
 }
 
-.pos-help-page .pos-help-faq-list {
+.pos-help-page .pos-help-guide-content {
     display: flex;
     flex-direction: column;
 }
 
-.pos-help-page .pos-help-faq {
+.pos-help-page .pos-help-guide-section {
+    padding: 21px 0;
     border-bottom: 1px solid #eeeeee;
 }
 
-.pos-help-page .pos-help-faq:first-child {
-    border-top: 1px solid #eeeeee;
-}
-
-.pos-help-page .pos-help-question {
-    width: 100%;
-    min-height: 48px;
-    padding: 12px 3px;
-    border: 0;
-    background: transparent;
-    color: #494949;
+.pos-help-page .pos-help-section-heading {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 15px;
-    text-align: left;
-    font-family: inherit;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1.5;
-    cursor: pointer;
-    transition: color 0.15s ease;
+    margin-bottom: 13px;
 }
 
-.pos-help-page .pos-help-question:hover {
-    color: #927a3d;
+.pos-help-page .pos-help-section-heading h3 {
+    margin: 0;
+    color: #333333;
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: -0.1px;
 }
 
-.pos-help-page .pos-help-question > span {
+.pos-help-page .pos-help-section-heading p {
+    margin: 5px 0 0;
+    color: #929292;
+    font-size: 10px;
+    line-height: 1.55;
+}
+
+.pos-help-page .pos-help-flow-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.pos-help-page .pos-help-flow-card {
+    position: relative;
     min-width: 0;
+    min-height: 140px;
+    padding: 13px 12px;
+    border: 1px solid #eaeaea;
+    border-radius: 7px;
+    background: #ffffff;
+    box-sizing: border-box;
 }
 
-.pos-help-page .pos-help-chevron {
+.pos-help-page .pos-help-step-number {
+    width: 25px;
+    height: 25px;
     flex-shrink: 0;
+    border: 1px solid #eee5cd;
+    border-radius: 6px;
+    background: #fbf8ef;
+    color: #947b3e;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+
+.pos-help-page .pos-help-flow-card h4 {
+    margin: 10px 0 5px;
+    color: #424242;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.pos-help-page .pos-help-flow-card p {
+    margin: 0;
+    color: #858585;
+    font-size: 9px;
+    line-height: 1.65;
+}
+
+.pos-help-page .pos-help-flow-arrow {
+    position: absolute;
+    top: 17px;
+    right: -14px;
+    z-index: 1;
+    color: #b5a577;
+    background: #ffffff;
+}
+
+.pos-help-page .pos-help-steps-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.pos-help-page .pos-help-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 2px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.pos-help-page .pos-help-step:first-child {
+    padding-top: 3px;
+}
+
+.pos-help-page .pos-help-step:last-child {
+    padding-bottom: 2px;
+    border-bottom: 0;
+}
+
+.pos-help-page .pos-help-step > div {
+    min-width: 0;
+    padding-top: 2px;
+}
+
+.pos-help-page .pos-help-step h4 {
+    margin: 0;
+    color: #454545;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.pos-help-page .pos-help-step p {
+    margin: 4px 0 0;
+    color: #858585;
+    font-size: 10px;
+    line-height: 1.7;
+}
+
+.pos-help-page .pos-help-reference-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.pos-help-page .pos-help-reference-item {
+    min-width: 0;
+    padding: 12px 13px;
+    border: 1px solid #ededed;
+    border-radius: 7px;
+    background: #ffffff;
+}
+
+.pos-help-page .pos-help-reference-item h4 {
+    margin: 0;
+    color: #494949;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+.pos-help-page .pos-help-reference-item p {
+    margin: 5px 0 0;
+    color: #898989;
+    font-size: 9.5px;
+    line-height: 1.7;
+}
+
+.pos-help-page .pos-help-note {
+    margin-top: 15px;
+    padding: 13px 14px;
+    border: 1px solid #eee9dd;
+    border-radius: 7px;
+    background: #fcfaf5;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.pos-help-page .pos-help-note-important {
+    border-color: #eee4d9;
+    background: #fdf9f5;
+}
+
+.pos-help-page .pos-help-note-icon {
+    width: 27px;
+    height: 27px;
+    flex-shrink: 0;
+    border-radius: 6px;
+    background: #f5efdf;
+    color: #987d3d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pos-help-page .pos-help-note-important .pos-help-note-icon {
+    background: #f7eee6;
+    color: #a06d48;
+}
+
+.pos-help-page .pos-help-note > div:last-child {
+    min-width: 0;
+    padding-top: 1px;
+}
+
+.pos-help-page .pos-help-note strong {
+    display: block;
+    color: #514a3b;
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 1.45;
+}
+
+.pos-help-page .pos-help-note p {
+    margin: 4px 0 0;
+    color: #817d72;
+    font-size: 9.5px;
+    line-height: 1.7;
+}
+
+.pos-help-page .pos-help-guide-footer {
+    padding-top: 15px;
     color: #999999;
-    transition: transform 0.2s ease, color 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 9px;
+    line-height: 1.5;
 }
 
-.pos-help-page .pos-help-faq.open .pos-help-question {
-    color: #826b34;
-}
-
-.pos-help-page .pos-help-faq.open .pos-help-chevron {
-    transform: rotate(180deg);
+.pos-help-page .pos-help-guide-footer svg {
+    flex-shrink: 0;
     color: #a18a4d;
 }
 
-.pos-help-page .pos-help-answer {
-    padding: 0 31px 15px 3px;
-    animation: pos-help-answer-in 0.18s ease;
+.pos-help-page .pos-help-search-view {
+    min-width: 0;
 }
 
-@keyframes pos-help-answer-in {
-    from {
-        opacity: 0;
-        transform: translateY(-3px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+.pos-help-page .pos-help-results-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 18px;
+    padding-bottom: 17px;
+    border-bottom: 1px solid #eeeeee;
 }
 
-.pos-help-page .pos-help-answer p {
-    max-width: 780px;
+.pos-help-page .pos-help-results-header h2 {
     margin: 0;
-    color: #777777;
-    font-size: 11px;
-    line-height: 1.75;
+    color: #292929;
+    font-size: 19px;
+    font-weight: 750;
+    letter-spacing: -0.4px;
 }
 
-.pos-help-page .pos-help-no-results {
-    min-height: 260px;
+.pos-help-page .pos-help-results-header p {
+    margin: 5px 0 0;
+    color: #909090;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.pos-help-page .pos-help-results-count {
+    flex-shrink: 0;
+    color: #929292;
+    font-size: 8px;
+    font-weight: 750;
+    letter-spacing: 0.8px;
+}
+
+.pos-help-page .pos-help-search-results {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pos-help-page .pos-help-search-result {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid #eaeaea;
+    border-radius: 7px;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.pos-help-page .pos-help-search-result:hover {
+    border-color: #ded2ad;
+    background: #fffdf8;
+}
+
+.pos-help-page .pos-help-result-category {
+    margin-bottom: 5px;
+    color: #a18a4d;
+    font-size: 8px;
+    font-weight: 750;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+}
+
+.pos-help-page .pos-help-search-result strong {
+    color: #424242;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.pos-help-page .pos-help-search-result p {
+    max-width: 850px;
+    margin: 5px 0 0;
+    color: #858585;
+    font-size: 9.5px;
+    line-height: 1.65;
+}
+
+.pos-help-page .pos-help-result-action {
+    margin-top: 9px;
+    color: #8f783f;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.pos-help-page .pos-help-empty {
+    min-height: 270px;
     padding: 25px;
     display: flex;
     flex-direction: column;
@@ -414,10 +664,10 @@
     text-align: center;
 }
 
-.pos-help-page .pos-help-no-results-icon {
-    width: 43px;
-    height: 43px;
-    margin-bottom: 13px;
+.pos-help-page .pos-help-empty-icon {
+    width: 42px;
+    height: 42px;
+    margin-bottom: 12px;
     border: 1px solid #e9e9e9;
     border-radius: 50%;
     color: #a18a4d;
@@ -426,105 +676,84 @@
     justify-content: center;
 }
 
-.pos-help-page .pos-help-no-results h3 {
+.pos-help-page .pos-help-empty h3 {
     margin: 0;
-    color: #383838;
-    font-size: 13px;
-    font-weight: 700;
+    color: #3d3d3d;
+    font-size: 12px;
+    font-weight: 750;
 }
 
-.pos-help-page .pos-help-no-results p {
-    max-width: 310px;
-    margin: 7px 0 14px;
+.pos-help-page .pos-help-empty p {
+    max-width: 320px;
+    margin: 7px 0 13px;
     color: #929292;
-    font-size: 11px;
+    font-size: 10px;
     line-height: 1.6;
 }
 
-.pos-help-page .pos-help-no-results button {
-    padding: 8px 12px;
-    border: 1px solid #e5d9b8;
+.pos-help-page .pos-help-empty button {
+    min-height: 33px;
+    padding: 0 12px;
+    border: 1px solid #e4d9bb;
     border-radius: 6px;
     background: #fffaf0;
     color: #826b34;
     font-family: inherit;
-    font-size: 10px;
-    font-weight: 650;
+    font-size: 9px;
+    font-weight: 700;
     cursor: pointer;
 }
 
-.pos-help-page .pos-help-no-results button:hover {
+.pos-help-page .pos-help-empty button:hover {
     background: #fff4d7;
 }
 
-.pos-help-page .pos-help-support {
-    margin-top: 23px;
-    padding: 13px 14px;
-    border: 1px solid #eee7d7;
-    border-radius: 7px;
-    background: #fdfbf6;
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
+.pos-help-page button:focus-visible {
+    outline: 2px solid #b99538;
+    outline-offset: 2px;
 }
 
-.pos-help-page .pos-help-support-icon {
-    width: 30px;
-    height: 30px;
-    flex-shrink: 0;
-    border-radius: 6px;
-    background: #f7f0df;
-    color: #927a3d;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.pos-help-page .pos-help-support strong {
-    display: block;
-    color: #4b4639;
-    font-size: 10px;
-    font-weight: 700;
-}
-
-.pos-help-page .pos-help-support p {
-    margin: 4px 0 0;
-    color: #898476;
-    font-size: 10px;
-    line-height: 1.55;
-}
-
-@media (max-width: 1050px) {
-    .pos-help-page .pos-help-layout-content {
+@media (max-width: 1150px) {
+    .pos-help-page .pos-help-workspace {
         grid-template-columns: 190px minmax(0, 1fr);
-        gap: 13px;
+        gap: 12px;
     }
 
     .pos-help-page .pos-help-main {
         padding: 19px;
     }
+
+    .pos-help-page .pos-help-flow-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pos-help-page .pos-help-flow-arrow {
+        display: none;
+    }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 850px) {
     .pos-help-layout .pos-help-page {
-        padding: 25px 18px;
+        padding: 24px 18px;
     }
 
     .pos-help-page .pos-help-header {
         align-items: flex-start;
         flex-direction: column;
-        gap: 16px;
+        gap: 15px;
     }
 
     .pos-help-page .pos-help-search {
         width: 100%;
+        max-width: 450px;
     }
 
-    .pos-help-page .pos-help-layout-content {
+    .pos-help-page .pos-help-workspace {
         grid-template-columns: minmax(0, 1fr);
     }
 
     .pos-help-page .pos-help-sidebar {
+        position: static;
         padding: 12px;
     }
 
@@ -534,8 +763,18 @@
 
     .pos-help-page .pos-help-topic-list {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 4px;
+    }
+
+    .pos-help-page .pos-help-topic {
+        min-height: 38px;
+        padding: 0 8px;
+        font-size: 10px;
+    }
+
+    .pos-help-page .pos-help-topic-arrow {
+        display: none;
     }
 
     .pos-help-page .pos-help-sidebar-note {
@@ -546,35 +785,110 @@
 
 @media (max-width: 560px) {
     .pos-help-layout .pos-help-page {
-        padding: 20px 12px;
+        padding: 19px 12px;
     }
 
-    .pos-help-page .pos-help-main {
-        padding: 16px 13px;
+    .pos-help-page .pos-help-heading h1 {
+        font-size: 27px;
     }
 
-    .pos-help-page .pos-help-results-header {
-        gap: 10px;
-    }
-
-    .pos-help-page .pos-help-results-header h2 {
-        font-size: 15px;
+    .pos-help-page .pos-help-heading p {
+        max-width: 360px;
+        font-size: 11px;
     }
 
     .pos-help-page .pos-help-topic-list {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .pos-help-page .pos-help-topic {
-        min-height: 36px;
+        min-height: 37px;
+        font-size: 9.5px;
     }
 
-    .pos-help-page .pos-help-question {
-        min-height: 46px;
+    .pos-help-page .pos-help-main {
+        min-height: 0;
+        padding: 16px 13px;
+    }
+
+    .pos-help-page .pos-help-guide-header {
+        gap: 10px;
+        padding-bottom: 16px;
+    }
+
+    .pos-help-page .pos-help-guide-icon {
+        width: 37px;
+        height: 37px;
+    }
+
+    .pos-help-page .pos-help-guide-header h2 {
+        font-size: 16px;
+    }
+
+    .pos-help-page .pos-help-guide-header p {
         font-size: 10px;
     }
 
-    .pos-help-page .pos-help-answer {
-        padding-right: 8px;
+    .pos-help-page .pos-help-guide-section {
+        padding: 17px 0;
+    }
+
+    .pos-help-page .pos-help-flow-grid,
+    .pos-help-page .pos-help-reference-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pos-help-page .pos-help-flow-card {
+        min-height: 0;
+        padding: 12px;
+    }
+
+    .pos-help-page .pos-help-flow-card h4 {
+        margin-top: 8px;
+    }
+
+    .pos-help-page .pos-help-step {
+        gap: 9px;
+        padding: 10px 0;
+    }
+
+    .pos-help-page .pos-help-step p,
+    .pos-help-page .pos-help-reference-item p,
+    .pos-help-page .pos-help-note p {
+        font-size: 9px;
+    }
+
+    .pos-help-page .pos-help-results-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+    }
+}
+
+@media (max-height: 650px) and (min-width: 851px) {
+    .pos-help-layout .pos-help-page {
+        padding-top: 18px;
+        padding-bottom: 18px;
+    }
+
+    .pos-help-page .pos-help-header {
+        margin-bottom: 16px;
+    }
+
+    .pos-help-page .pos-help-main {
+        min-height: 0;
+    }
+
+    .pos-help-page .pos-help-guide-section {
+        padding: 15px 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pos-help-page *,
+    .pos-help-page *::before,
+    .pos-help-page *::after {
+        transition: none !important;
+        animation: none !important;
     }
 }
