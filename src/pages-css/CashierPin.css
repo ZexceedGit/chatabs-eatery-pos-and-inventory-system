@@ -578,8 +578,8 @@
 
 @media (max-width: 700px) {
     .cashier-page {
-        grid-template-columns: 1fr;
-        grid-template-rows: auto auto;
+        display: flex;
+        flex-direction: column;
         height: auto;
         min-height: 100vh;
         min-height: 100dvh;
@@ -587,9 +587,16 @@
     }
 
     .cashier-page .cashier-left {
+        order: -1;
+        width: 100%;
         height: auto;
-        min-height: 420px;
-        padding: 30px 7%;
+        min-height: clamp(440px, 65vh, 560px);
+        flex: none;
+        padding: 32px 7%;
+        border-radius: 0 0 30px 30px;
+        background-position: center;
+        box-sizing: border-box;
+        justify-content: space-between;
     }
 
     .cashier-page .cashier-logo img {
@@ -597,11 +604,105 @@
     }
 
     .cashier-page .cashier-left-content {
-        margin-top: 90px;
+        width: 100%;
+        max-width: 480px;
+        margin-top: auto;
     }
 
     .cashier-page .cashier-left-content h2 {
-        font-size: 35px;
+        font-size: clamp(34px, 7vw, 43px);
+    }
+
+    .cashier-page .cashier-left-content > p {
+        max-width: 440px;
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    .cashier-page .cashier-status-divider {
+        margin: 25px 0 20px;
+    }
+
+    .cashier-page .cashier-status {
+        gap: clamp(20px, 5vw, 35px);
+    }
+
+    .cashier-page .cashier-right {
+        width: 100%;
+        height: auto;
+        min-height: 750px;
+        flex: none;
+        padding: 30px 7%;
+        box-sizing: border-box;
+    }
+
+    .cashier-page .cashier-content {
+        width: 100%;
+        max-width: 390px;
+        margin: 35px auto;
+    }
+
+    .cashier-page .cashier-heading {
+        margin-bottom: 25px;
+    }
+
+    .cashier-page .cashier-heading h1 {
+        font-size: 32px;
+    }
+
+    .cashier-page .cashier-heading > p {
+        font-size: 13px;
+    }
+
+    .cashier-page .employee-selection {
+        gap: 10px;
+        margin-bottom: 25px;
+    }
+
+    .cashier-page .employee-option > span {
+        width: 50px;
+        height: 50px;
+    }
+
+    .cashier-page .employee-option p {
+        font-size: 11px;
+    }
+
+    .cashier-page .pin-section {
+        margin-bottom: 18px;
+    }
+
+    .cashier-page .cashier-keypad {
+        gap: 9px;
+        margin-bottom: 17px;
+    }
+
+    .cashier-page .cashier-keypad button {
+        height: 54px;
+    }
+
+    .cashier-page .manager-help {
+        margin-top: 18px;
+    }
+
+    .cashier-page .cashier-footer {
+        padding-top: 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    .cashier-page .cashier-left {
+        min-height: 440px;
+        padding: 28px 6%;
+        border-radius: 0 0 28px 28px;
+    }
+
+    .cashier-page .cashier-logo img {
+        width: 78px;
+    }
+
+    .cashier-page .cashier-left-content h2 {
+        font-size: 34px;
     }
 
     .cashier-page .cashier-left-content > p {
@@ -613,45 +714,15 @@
     }
 
     .cashier-page .cashier-status {
-        gap: 30px;
+        gap: 18px;
     }
 
-    .cashier-page .cashier-right {
-        height: auto;
-        min-height: 750px;
-        padding: 30px 7%;
-    }
-
-    .cashier-page .cashier-content {
-        max-width: 390px;
-        margin: 45px auto;
-    }
-
-    .cashier-page .cashier-heading h1 {
-        font-size: 32px;
-    }
-
-    .cashier-page .cashier-footer {
-        padding-top: 15px;
-    }
-}
-
-@media (max-width: 380px) {
-    .cashier-page .cashier-left {
-        min-height: 390px;
-        padding: 25px 6%;
-    }
-
-    .cashier-page .cashier-left-content h2 {
-        font-size: 30px;
-    }
-
-    .cashier-page .cashier-status {
-        gap: 17px;
+    .cashier-page .status-item {
+        gap: 8px;
     }
 
     .cashier-page .status-item h4 {
-        font-size: 11px;
+        font-size: 12px;
     }
 
     .cashier-page .status-item p {
@@ -659,17 +730,38 @@
     }
 
     .cashier-page .cashier-right {
-        padding: 25px 6%;
+        min-height: 730px;
+        padding: 26px 6% 22px;
+    }
+
+    .cashier-page .cashier-datetime {
+        gap: 9px;
     }
 
     .cashier-page .cashier-datetime span {
         font-size: 10px;
     }
 
+    .cashier-page .cashier-datetime h4 {
+        font-size: 12px;
+    }
+
+    .cashier-page .cashier-content {
+        margin: 30px auto;
+    }
+
+    .cashier-page .cashier-heading h1 {
+        font-size: 29px;
+    }
+
+    .cashier-page .employee-selection {
+        gap: 5px;
+    }
+
     .cashier-page .employee-option > span {
-        width: 45px;
-        height: 45px;
-        font-size: 13px;
+        width: 46px;
+        height: 46px;
+        font-size: 14px;
     }
 
     .cashier-page .employee-option p {
@@ -678,6 +770,57 @@
 
     .cashier-page .cashier-keypad {
         gap: 8px;
+    }
+
+    .cashier-page .cashier-keypad button {
+        height: 52px;
+        border-radius: 9px;
+    }
+
+    .cashier-page .clock-in-button {
+        padding: 14px 17px;
+    }
+}
+
+@media (max-width: 380px) {
+    .cashier-page .cashier-left {
+        min-height: 420px;
+        padding: 25px 6%;
+        border-radius: 0 0 25px 25px;
+    }
+
+    .cashier-page .cashier-left-content h2 {
+        font-size: 30px;
+    }
+
+    .cashier-page .cashier-status {
+        gap: 15px;
+    }
+
+    .cashier-page .status-item h4 {
+        font-size: 11px;
+    }
+
+    .cashier-page .status-item p {
+        font-size: 9px;
+    }
+
+    .cashier-page .cashier-right {
+        padding: 24px 6% 20px;
+    }
+
+    .cashier-page .employee-option > span {
+        width: 43px;
+        height: 43px;
+        font-size: 13px;
+    }
+
+    .cashier-page .employee-option p {
+        font-size: 9px;
+    }
+
+    .cashier-page .cashier-keypad {
+        gap: 7px;
     }
 
     .cashier-page .cashier-keypad button {

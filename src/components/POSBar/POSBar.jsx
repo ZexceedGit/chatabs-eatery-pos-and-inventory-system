@@ -14,6 +14,7 @@ import {
     LoaderCircle,
     ChevronLeft,
     ChevronRight,
+    Menu,
     X
 } from "lucide-react";
 
@@ -249,6 +250,11 @@ const POSBar = () => {
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
     const [logoutError, setLogoutError] = useState("");
+    const [menuOpen, setMenuOpen] = useState(false);
+
+    const [isMobileViewport, setIsMobileViewport] = useState(
+        () => window.matchMedia("(max-width: 650px)").matches
+    );
 
     const [isHidden, setIsHidden] = useState(() => {
         try {
@@ -258,10 +264,39 @@ const POSBar = () => {
         }
     });
 
+    const sidebarIsHidden = !isMobileViewport && isHidden;
+
     const currentPath =
         window.location.pathname.replace(/\/+$/, "") || "/";
 
+    useEffect(() => {
+        const mediaQuery = window.matchMedia("(max-width: 650px)");
+
+        const handleViewportChange = (event) => {
+            setIsMobileViewport(event.matches);
+            setMenuOpen(false);
+        };
+
+        handleViewportChange(mediaQuery);
+
+        if (mediaQuery.addEventListener) {
+            mediaQuery.addEventListener("change", handleViewportChange);
+        } else {
+            mediaQuery.addListener(handleViewportChange);
+        }
+
+        return () => {
+            if (mediaQuery.removeEventListener) {
+                mediaQuery.removeEventListener("change", handleViewportChange);
+            } else {
+                mediaQuery.removeListener(handleViewportChange);
+            }
+        };
+    }, []);
+
     const handleToggle = () => {
+        if (isMobileViewport) return;
+
         const nextState = !isHidden;
 
         setIsHidden(nextState);
@@ -287,6 +322,7 @@ const POSBar = () => {
         }
 
         event.preventDefault();
+        setMenuOpen(false);
 
         if (currentPath === path) {
             return;
@@ -301,6 +337,7 @@ const POSBar = () => {
 
         setLogoutError("");
         setIsLogoutConfirmOpen(true);
+        setMenuOpen(false);
     };
 
     const closeLogoutConfirmation = () => {
@@ -374,7 +411,7 @@ const POSBar = () => {
                     aria-label={item.name}
                     aria-current={isActive ? "page" : undefined}
                     title={item.name}
-                    tabIndex={isHidden ? -1 : 0}
+                    tabIndex={sidebarIsHidden ? -1 : 0}
                     onClick={(event) =>
                         handleNavigation(event, item.path)
                     }
@@ -396,75 +433,110 @@ const POSBar = () => {
         <>
             <div
                 className={`pos-bar-slot ${
-                    isHidden ? "is-hidden" : ""
+                    sidebarIsHidden ? "is-hidden" : ""
                 }`}
             >
                 <aside
                     id="pos-bar-navigation"
                     className={`pos-bar ${
-                        isHidden ? "is-hidden" : ""
-                    }`}
-                    aria-hidden={isHidden}
+                        sidebarIsHidden ? "is-hidden" : ""
+                    } ${menuOpen ? "menu-open" : ""}`}
+                    aria-hidden={sidebarIsHidden}
                 >
-                    <div className="pos-bar-logo">
-                        <img src={Logo} alt="Chatabs" />
-                    </div>
-
-                    <nav
-                        className="pos-bar-nav pos-bar-nav-primary"
-                        aria-label="Main POS navigation"
-                    >
-                        {renderNavigation(primaryNavigation)}
-                    </nav>
-
-                    <div className="pos-bar-divider" />
-
-                    <nav
-                        className="pos-bar-nav pos-bar-nav-secondary"
-                        aria-label="Records and support"
-                    >
-                        {renderNavigation(secondaryNavigation)}
-                    </nav>
-
-                    <div className="pos-bar-bottom">
-                        <div className="pos-bar-divider" />
+                    <div className="pos-bar-header">
+                        <div className="pos-bar-logo">
+                            <img src={Logo} alt="Chatabs" />
+                        </div>
 
                         <button
                             type="button"
-                            className="pos-bar-logout"
-                            onClick={openLogoutConfirmation}
-                            disabled={isLoggingOut}
-                            title="Log out of cashier account"
-                            aria-label="Log out of cashier account"
-                            tabIndex={isHidden ? -1 : 0}
+                            className="pos-bar-menu-toggle"
+                            onClick={() =>
+                                setMenuOpen((current) => !current)
+                            }
+                            aria-label={
+                                menuOpen
+                                    ? "Close POS navigation"
+                                    : "Open POS navigation"
+                            }
+                            aria-expanded={menuOpen}
+                            aria-controls="pos-bar-menu"
                         >
-                            <LogOut className="pos-bar-logout-icon" />
-
-                            <span>Log Out</span>
+                            {menuOpen ? (
+                                <X size={21} />
+                            ) : (
+                                <Menu size={21} />
+                            )}
                         </button>
+                    </div>
+
+                    <div
+                        className="pos-bar-content"
+                        id="pos-bar-menu"
+                        aria-hidden={isMobileViewport && !menuOpen}
+                    >
+                        <nav
+                            className="pos-bar-nav pos-bar-nav-primary"
+                            aria-label="Main POS navigation"
+                        >
+                            {renderNavigation(primaryNavigation)}
+                        </nav>
+
+                        <div className="pos-bar-divider" />
+
+                        <nav
+                            className="pos-bar-nav pos-bar-nav-secondary"
+                            aria-label="Records and support"
+                        >
+                            {renderNavigation(secondaryNavigation)}
+                        </nav>
+
+                        <div className="pos-bar-bottom">
+                            <div className="pos-bar-divider" />
+
+                            <button
+                                type="button"
+                                className="pos-bar-logout"
+                                onClick={openLogoutConfirmation}
+                                disabled={isLoggingOut}
+                                title="Log out of cashier account"
+                                aria-label="Log out of cashier account"
+                                tabIndex={sidebarIsHidden ? -1 : 0}
+                            >
+                                <LogOut className="pos-bar-logout-icon" />
+
+                                <span>Log Out</span>
+                            </button>
+
+                            {logoutError && (
+                                <p className="pos-bar-logout-error" role="alert">
+                                    {logoutError}
+                                </p>
+                            )}
+                        </div>
                     </div>
                 </aside>
 
                 <button
                     type="button"
                     className={`pos-bar-toggle ${
-                        isHidden ? "is-hidden" : ""
+                        sidebarIsHidden ? "is-hidden" : ""
                     }`}
                     onClick={handleToggle}
                     aria-label={
-                        isHidden
+                        sidebarIsHidden
                             ? "Show POS navigation"
                             : "Hide POS navigation"
                     }
                     aria-controls="pos-bar-navigation"
-                    aria-expanded={!isHidden}
+                    aria-expanded={!sidebarIsHidden}
                     title={
-                        isHidden
+                        sidebarIsHidden
                             ? "Show navigation"
                             : "Hide navigation"
                     }
                 >
-                    {isHidden ? (
+                    {sidebarIsHidden ? (
                         <ChevronRight size={21} strokeWidth={2.5} />
                     ) : (
                         <ChevronLeft size={21} strokeWidth={2.5} />
