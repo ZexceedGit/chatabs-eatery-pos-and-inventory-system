@@ -90,26 +90,14 @@ const inventoryBarCollapseStyles = `
         overflow-y: auto;
         overscroll-behavior-y: contain;
         -webkit-overflow-scrolling: touch;
-        scrollbar-width: thin;
-        scrollbar-color: #d6d6d6 transparent;
+        scrollbar-width: none;
         transition: transform 0.25s ease;
     }
 
     .inventory-bar-slot .inventory-bar::-webkit-scrollbar {
-        width: 4px;
-    }
-
-    .inventory-bar-slot .inventory-bar::-webkit-scrollbar-track {
-        background: transparent;
-    }
-
-    .inventory-bar-slot .inventory-bar::-webkit-scrollbar-thumb {
-        background: #d6d6d6;
-        border-radius: 10px;
-    }
-
-    .inventory-bar-slot .inventory-bar::-webkit-scrollbar-thumb:hover {
-        background: #bdbdbd;
+        display: none;
+        width: 0;
+        height: 0;
     }
 
     .inventory-bar-slot .inventory-bar.is-hidden {
@@ -181,17 +169,62 @@ const inventoryBarCollapseStyles = `
     }
 
     @media (max-width: 650px) {
+        .inventory-bar-slot,
+        .inventory-bar-slot.is-hidden {
+            position: relative;
+            width: 100%;
+            min-width: 0;
+            max-width: none;
+            height: auto;
+            min-height: 0;
+            flex: 0 0 auto;
+            align-self: stretch;
+            transition: none;
+        }
+
+        .inventory-bar-slot .inventory-bar,
+        .inventory-bar-slot .inventory-bar.is-hidden {
+            position: sticky;
+            top: 0;
+            bottom: auto;
+            left: auto;
+            z-index: 100;
+            width: 100%;
+            min-width: 0;
+            max-width: none;
+            height: auto;
+            min-height: 0;
+            max-height: none;
+            flex: none;
+            align-self: stretch;
+            overflow: visible;
+            overflow-x: visible;
+            overflow-y: visible;
+            overscroll-behavior: auto;
+            -webkit-overflow-scrolling: auto;
+            scrollbar-width: none;
+            transform: none;
+            pointer-events: auto;
+        }
+
+        .inventory-bar-slot .inventory-bar::-webkit-scrollbar {
+            display: none;
+            width: 0;
+            height: 0;
+        }
+
+        .inventory-bar-slot .inventory-bar-content {
+            scrollbar-width: none;
+        }
+
+        .inventory-bar-slot .inventory-bar-content::-webkit-scrollbar {
+            display: none;
+            width: 0;
+            height: 0;
+        }
+
         .inventory-bar-toggle {
-            width: 32px;
-            height: 32px;
-        }
-
-        .inventory-bar-toggle:not(.is-hidden) {
-            left: calc(var(--inventory-bar-width) - 16px);
-        }
-
-        .inventory-bar-toggle.is-hidden {
-            left: 9px;
+            display: none;
         }
     }
 
@@ -433,6 +466,12 @@ const InventoryBar = ({
     const [isBarHidden, setIsBarHidden] = useState(false);
     const [sidebarWidth, setSidebarWidth] = useState(250);
 
+    const [isMobileViewport, setIsMobileViewport] = useState(
+        () =>
+            typeof window !== "undefined" &&
+            window.matchMedia("(max-width: 650px)").matches
+    );
+
     const [webpageManagerOpen, setWebpageManagerOpen] = useState(
         () => websiteItems.some((item) => item.label === activePage)
     );
@@ -447,12 +486,57 @@ const InventoryBar = ({
         "--inventory-bar-width": `${sidebarWidth}px`
     };
 
+    const sidebarSlotStyle = {
+        ...sidebarSizingStyle,
+        ...(isMobileViewport
+            ? {
+                  width: "100%",
+                  minWidth: "0",
+                  maxWidth: "none",
+                  height: "auto",
+                  minHeight: "0",
+                  flex: "0 0 auto"
+              }
+            : {})
+    };
+
+    useEffect(() => {
+        const mediaQuery = window.matchMedia("(max-width: 650px)");
+
+        const handleViewportChange = (event) => {
+            setIsMobileViewport(event.matches);
+
+            if (event.matches) {
+                setIsBarHidden(false);
+                setMenuOpen(false);
+            }
+        };
+
+        handleViewportChange(mediaQuery);
+
+        if (mediaQuery.addEventListener) {
+            mediaQuery.addEventListener("change", handleViewportChange);
+        } else {
+            mediaQuery.addListener(handleViewportChange);
+        }
+
+        return () => {
+            if (mediaQuery.removeEventListener) {
+                mediaQuery.removeEventListener("change", handleViewportChange);
+            } else {
+                mediaQuery.removeListener(handleViewportChange);
+            }
+        };
+    }, []);
+
     useEffect(() => {
         const sidebar = sidebarRef.current;
 
         if (!sidebar) return;
 
         const updateSidebarWidth = () => {
+            if (window.matchMedia("(max-width: 650px)").matches) return;
+
             const width = Math.round(
                 sidebar.getBoundingClientRect().width
             );
@@ -528,6 +612,8 @@ const InventoryBar = ({
     );
 
     const toggleSidebar = () => {
+        if (isMobileViewport) return;
+
         setIsBarHidden((current) => !current);
         setMenuOpen(false);
     };
@@ -696,7 +782,7 @@ const InventoryBar = ({
                 className={`inventory-bar-slot ${
                     isBarHidden ? "is-hidden" : ""
                 }`}
-                style={sidebarSizingStyle}
+                style={sidebarSlotStyle}
             >
                 <aside
                     ref={sidebarRef}
