@@ -1,7 +1,7 @@
 
 .login-page {
     display: grid;
-    grid-template-columns: 0.9fr 1.1fr;
+    grid-template-columns: 1fr 1fr;
     min-height: 100vh;
     width: 100%;
     background: #fff;
@@ -39,6 +39,7 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 8px;
     font-size: clamp(27px, 2.5vw, 35px);
     font-weight: 700;
@@ -56,52 +57,6 @@
     color: var(--muted);
     font-size: 15px;
     line-height: 1.7;
-}
-
-.google-login {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    width: 100%;
-    padding: 14px;
-    border: 1px solid #e5e5e5;
-    border-radius: 10px;
-    background: #fff;
-    color: #222;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: 0.3s ease;
-}
-
-.google-login:hover {
-    background: #f8f8f8;
-    border-color: #bbb;
-}
-
-.google-login img {
-    width: 19px;
-    height: 19px;
-}
-
-.login-divider {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    margin: 28px 0;
-}
-
-.login-divider span {
-    flex: 1;
-    height: 1px;
-    background: #e8e8e8;
-}
-
-.login-divider p {
-    color: #999;
-    font-size: 12px;
-    font-weight: 600;
 }
 
 .login-form {
@@ -218,6 +173,46 @@
     font-size: 20px;
 }
 
+.login-cashier-link {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 24px;
+    text-align: center;
+}
+
+.login-cashier-link p {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.login-cashier-link a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #171717;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.login-cashier-link a:hover {
+    color: #171717;
+    text-decoration: underline;
+}
+
+.login-cashier-link a span {
+    font-size: 16px;
+    transition: transform 0.2s ease;
+}
+
+.login-cashier-link a:hover span {
+    transform: translateX(3px);
+}
+
 .login-copyright {
     text-align: center;
     padding-top: 20px;
@@ -232,7 +227,7 @@
     position: relative;
     min-width: 0;
     min-height: calc(100vh - 30px);
-    margin: 15px 15px 15px 0;
+    margin: 15px 0;
     border-radius: 60px 0 0 60px;
     overflow: hidden;
     background: url("../assets/images/Login1.png") center / cover no-repeat;
@@ -502,6 +497,15 @@
         font-size: 11px;
     }
 
+    .login-cashier-link {
+        margin-top: 20px;
+    }
+
+    .login-cashier-link p,
+    .login-cashier-link a {
+        font-size: 11px;
+    }
+
     .login-right {
         min-height: 450px;
         padding: 25px;
@@ -540,7 +544,10 @@
     .login-success-overlay,
     .login-success-modal,
     .login-success-icon,
-    .login-error {
+    .login-error,
+    .login-cashier-link a,
+    .login-cashier-link a span {
         animation: none;
+        transition: none;
     }
 }

@@ -72,28 +72,10 @@ const Login = ({ onLoginSuccess }) => {
                             <span className="greeting-emoji">👋</span>
                             Morning, Sir <span className="ignited1">Richard!</span>
                         </h1>
-                        <p>Welcome back! Tara, Let's get the restaurant going!.</p>
+                        <p>Welcome back! Tara, let's get the restaurant going!</p>
                     </div>
 
                     <div className="login-form-container">
-                        <button
-                            className="google-login"
-                            type="button"
-                            onClick={() => setError('Google sign-in is not configured yet.')}
-                        >
-                            <img
-                                src="https://www.svgrepo.com/show/475656/google-color.svg"
-                                alt="Google"
-                            />
-                            Continue with Google
-                        </button>
-
-                        <div className="login-divider">
-                            <span></span>
-                            <p>OR</p>
-                            <span></span>
-                        </div>
-
                         <form className="login-form" onSubmit={handleSubmit}>
                             <div className="form-group">
                                 <label htmlFor="username">Username</label>
@@ -153,6 +135,14 @@ const Login = ({ onLoginSuccess }) => {
                                 <span>→</span>
                             </button>
                         </form>
+
+                        <div className="login-cashier-link">
+                            <p>Employee access?</p>
+                            <a href="/cashier">
+                                Cashier Sign In
+                                <span>→</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
 
