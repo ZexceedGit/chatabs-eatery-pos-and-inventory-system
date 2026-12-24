@@ -353,6 +353,11 @@ const CashierPin = ({ onLoginSuccess }) => {
                         {isSubmitting ? 'Verifying...' : 'Sign In'}
                         <span>→</span>
                     </button>
+
+                    <div className="manager-help">
+                        <p>Need owner or admin access?</p>
+                        <a href="/login"> Administrator Login</a>
+                    </div>
                 </div>
 
                 <div className="cashier-footer">
