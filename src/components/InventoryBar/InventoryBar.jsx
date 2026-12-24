@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import logo from "../../assets/images/logo.png";
 import {
@@ -15,6 +15,7 @@ import {
     Image,
     ChevronDown,
     ChevronRight,
+    ChevronLeft,
     PlusCircle,
     LoaderCircle
 } from "lucide-react";
@@ -49,6 +50,159 @@ const websiteItems = [
     { label: "Reviews", icon: MessageSquare },
     { label: "Gallery", icon: Image }
 ];
+
+const inventoryBarCollapseStyles = `
+    .inventory-bar-slot {
+        --inventory-bar-width: 250px;
+        position: relative;
+        width: var(--inventory-bar-width);
+        min-width: var(--inventory-bar-width);
+        height: 100vh;
+        height: 100dvh;
+        flex: 0 0 var(--inventory-bar-width);
+        align-self: stretch;
+        box-sizing: border-box;
+        transition:
+            width 0.25s ease,
+            min-width 0.25s ease,
+            flex-basis 0.25s ease;
+    }
+
+    .inventory-bar-slot.is-hidden {
+        width: 0;
+        min-width: 0;
+        flex-basis: 0;
+    }
+
+    .inventory-bar-slot .inventory-bar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 30;
+        width: var(--inventory-bar-width);
+        min-width: var(--inventory-bar-width);
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        box-sizing: border-box;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: #d6d6d6 transparent;
+        transition: transform 0.25s ease;
+    }
+
+    .inventory-bar-slot .inventory-bar::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .inventory-bar-slot .inventory-bar::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .inventory-bar-slot .inventory-bar::-webkit-scrollbar-thumb {
+        background: #d6d6d6;
+        border-radius: 10px;
+    }
+
+    .inventory-bar-slot .inventory-bar::-webkit-scrollbar-thumb:hover {
+        background: #bdbdbd;
+    }
+
+    .inventory-bar-slot .inventory-bar.is-hidden {
+        transform: translateX(-100%);
+        pointer-events: none;
+    }
+
+    .inventory-bar-toggle {
+        position: fixed;
+        top: 50%;
+        left: calc(var(--inventory-bar-width) - 17px);
+        z-index: 31;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #dededb;
+        border-radius: 50%;
+        background: #ffffff;
+        color: #777777;
+        cursor: pointer;
+        transform: translateY(-50%);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.11);
+        transition:
+            left 0.25s ease,
+            background 0.18s ease,
+            border-color 0.18s ease,
+            color 0.18s ease,
+            box-shadow 0.18s ease,
+            transform 0.18s ease;
+    }
+
+    .inventory-bar-toggle svg {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        stroke-width: 2.2;
+    }
+
+    .inventory-bar-toggle:hover {
+        background: #fff8e6;
+        border-color: #e5d49d;
+        color: #816300;
+        box-shadow: 0 3px 11px rgba(0, 0, 0, 0.14);
+        transform: translateY(-50%) scale(1.07);
+    }
+
+    .inventory-bar-toggle:active {
+        transform: translateY(-50%) scale(0.94);
+    }
+
+    .inventory-bar-toggle:focus-visible {
+        outline: 2px solid #d6a400;
+        outline-offset: 3px;
+    }
+
+    .inventory-bar-toggle.is-hidden {
+        left: 10px;
+        background: #fff8e6;
+        border-color: #e5d49d;
+        color: #816300;
+    }
+
+    .inventory-bar-toggle.is-hidden:hover {
+        background: #fff0c9;
+        border-color: #dfc779;
+    }
+
+    @media (max-width: 650px) {
+        .inventory-bar-toggle {
+            width: 32px;
+            height: 32px;
+        }
+
+        .inventory-bar-toggle:not(.is-hidden) {
+            left: calc(var(--inventory-bar-width) - 16px);
+        }
+
+        .inventory-bar-toggle.is-hidden {
+            left: 9px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .inventory-bar,
+        .inventory-bar-slot,
+        .inventory-bar-toggle {
+            transition: none;
+        }
+    }
+`;
 
 const logoutModalStyles = `
     .inventory-bar-logout-overlay {
@@ -273,15 +427,59 @@ const InventoryBar = ({
     onLogout,
     user: providedUser
 }) => {
+    const sidebarRef = useRef(null);
+
     const [menuOpen, setMenuOpen] = useState(false);
+    const [isBarHidden, setIsBarHidden] = useState(false);
+    const [sidebarWidth, setSidebarWidth] = useState(250);
+
     const [webpageManagerOpen, setWebpageManagerOpen] = useState(
         () => websiteItems.some((item) => item.label === activePage)
     );
+
     const [currentUser, setCurrentUser] = useState(providedUser || null);
 
     const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [logoutError, setLogoutError] = useState("");
+
+    const sidebarSizingStyle = {
+        "--inventory-bar-width": `${sidebarWidth}px`
+    };
+
+    useEffect(() => {
+        const sidebar = sidebarRef.current;
+
+        if (!sidebar) return;
+
+        const updateSidebarWidth = () => {
+            const width = Math.round(
+                sidebar.getBoundingClientRect().width
+            );
+
+            if (width > 0) {
+                setSidebarWidth((current) =>
+                    current === width ? current : width
+                );
+            }
+        };
+
+        updateSidebarWidth();
+
+        let observer;
+
+        if (typeof ResizeObserver !== "undefined") {
+            observer = new ResizeObserver(updateSidebarWidth);
+            observer.observe(sidebar);
+        }
+
+        window.addEventListener("resize", updateSidebarWidth);
+
+        return () => {
+            observer?.disconnect();
+            window.removeEventListener("resize", updateSidebarWidth);
+        };
+    }, []);
 
     useEffect(() => {
         if (providedUser) {
@@ -328,6 +526,11 @@ const InventoryBar = ({
     const isWebsitePageActive = websiteItems.some(
         (item) => item.label === activePage
     );
+
+    const toggleSidebar = () => {
+        setIsBarHidden((current) => !current);
+        setMenuOpen(false);
+    };
 
     const handleNavigation = (page) => {
         setMenuOpen(false);
@@ -487,100 +690,151 @@ const InventoryBar = ({
 
     return (
         <>
-            <aside className={`inventory-bar ${menuOpen ? "menu-open" : ""}`}>
-                <div className="inventory-bar-header">
-                    <div className="inventory-bar-brand">
-                        <img src={logo} alt="Chatabs logo" />
+            <style>{inventoryBarCollapseStyles}</style>
 
-                        <div>
-                            <h2>CHATABS</h2>
-                            <span>INVENTORY SYSTEM</span>
+            <div
+                className={`inventory-bar-slot ${
+                    isBarHidden ? "is-hidden" : ""
+                }`}
+                style={sidebarSizingStyle}
+            >
+                <aside
+                    ref={sidebarRef}
+                    className={`inventory-bar ${
+                        menuOpen ? "menu-open" : ""
+                    } ${isBarHidden ? "is-hidden" : ""}`}
+                >
+                    <div className="inventory-bar-header">
+                        <div className="inventory-bar-brand">
+                            <img src={logo} alt="Chatabs logo" />
+
+                            <div>
+                                <h2>CHATABS</h2>
+                                <span>INVENTORY SYSTEM</span>
+                            </div>
                         </div>
+
+                        <button
+                            type="button"
+                            className="inventory-bar-menu-toggle"
+                            onClick={() => setMenuOpen((current) => !current)}
+                            aria-label={
+                                menuOpen
+                                    ? "Close inventory menu"
+                                    : "Open inventory menu"
+                            }
+                            aria-expanded={menuOpen}
+                            aria-controls="inventory-bar-menu"
+                        >
+                            {menuOpen ? (
+                                <X size={21} />
+                            ) : (
+                                <Menu size={21} />
+                            )}
+                        </button>
                     </div>
 
-                    <button
-                        type="button"
-                        className="inventory-bar-menu-toggle"
-                        onClick={() => setMenuOpen((current) => !current)}
-                        aria-label={
-                            menuOpen
-                                ? "Close inventory menu"
-                                : "Open inventory menu"
-                        }
-                        aria-expanded={menuOpen}
-                        aria-controls="inventory-bar-menu"
+                    <div
+                        className="inventory-bar-content"
+                        id="inventory-bar-menu"
                     >
-                        {menuOpen ? <X size={21} /> : <Menu size={21} />}
-                    </button>
-                </div>
-
-                <div className="inventory-bar-content" id="inventory-bar-menu">
-                    <div className="inventory-bar-divider" />
-
-                    <div className="inventory-bar-section-label">
-                        INVENTORY
-                    </div>
-
-                    <nav className="inventory-bar-navigation">
-                        {renderNavigation(inventoryItems)}
-                    </nav>
-
-                    <div className="inventory-bar-divider" />
-
-                    <div className="inventory-bar-section-label">
-                        WEBSITE CONTENT
-                    </div>
-
-                    <nav className="inventory-bar-navigation">
-                        {renderWebsiteNavigation()}
-                    </nav>
-
-                    <div className="inventory-bar-bottom">
                         <div className="inventory-bar-divider" />
 
-                        <button
-                            type="button"
-                            className={`inventory-bar-user ${
-                                activePage === "Account Settings" ? "active" : ""
-                            }`}
-                            aria-label={`Open account settings for ${displayName}`}
-                            aria-current={
-                                activePage === "Account Settings"
-                                    ? "page"
-                                    : undefined
-                            }
-                            title="Open account settings"
-                            onClick={() => handleNavigation("Account Settings")}
-                        >
-                            <div className="inventory-bar-avatar">
-                                {getInitials(
-                                    currentUser?.fullName ||
-                                    currentUser?.username
-                                )}
-                            </div>
+                        <div className="inventory-bar-section-label">
+                            INVENTORY
+                        </div>
 
-                            <div className="inventory-bar-user-info">
-                                <strong>{displayName}</strong>
-                                <span>{displayRole}</span>
-                            </div>
+                        <nav className="inventory-bar-navigation">
+                            {renderNavigation(inventoryItems)}
+                        </nav>
 
-                            <ChevronRight
-                                size={16}
-                                className="inventory-bar-user-chevron"
-                            />
-                        </button>
+                        <div className="inventory-bar-divider" />
 
-                        <button
-                            type="button"
-                            className="inventory-bar-logout"
-                            onClick={openLogoutConfirmation}
-                        >
-                            <LogOut size={17} strokeWidth={1.9} />
-                            <span>Log Out</span>
-                        </button>
+                        <div className="inventory-bar-section-label">
+                            WEBSITE CONTENT
+                        </div>
+
+                        <nav className="inventory-bar-navigation">
+                            {renderWebsiteNavigation()}
+                        </nav>
+
+                        <div className="inventory-bar-bottom">
+                            <div className="inventory-bar-divider" />
+
+                            <button
+                                type="button"
+                                className={`inventory-bar-user ${
+                                    activePage === "Account Settings"
+                                        ? "active"
+                                        : ""
+                                }`}
+                                aria-label={`Open account settings for ${displayName}`}
+                                aria-current={
+                                    activePage === "Account Settings"
+                                        ? "page"
+                                        : undefined
+                                }
+                                title="Open account settings"
+                                onClick={() =>
+                                    handleNavigation("Account Settings")
+                                }
+                            >
+                                <div className="inventory-bar-avatar">
+                                    {getInitials(
+                                        currentUser?.fullName ||
+                                        currentUser?.username
+                                    )}
+                                </div>
+
+                                <div className="inventory-bar-user-info">
+                                    <strong>{displayName}</strong>
+                                    <span>{displayRole}</span>
+                                </div>
+
+                                <ChevronRight
+                                    size={16}
+                                    className="inventory-bar-user-chevron"
+                                />
+                            </button>
+
+                            <button
+                                type="button"
+                                className="inventory-bar-logout"
+                                onClick={openLogoutConfirmation}
+                            >
+                                <LogOut size={17} strokeWidth={1.9} />
+                                <span>Log Out</span>
+                            </button>
+                        </div>
                     </div>
-                </div>
-            </aside>
+                </aside>
+            </div>
+
+            <button
+                type="button"
+                className={`inventory-bar-toggle ${
+                    isBarHidden ? "is-hidden" : ""
+                }`}
+                style={sidebarSizingStyle}
+                onClick={toggleSidebar}
+                aria-label={
+                    isBarHidden
+                        ? "Show inventory sidebar"
+                        : "Hide inventory sidebar"
+                }
+                aria-expanded={!isBarHidden}
+                title={
+                    isBarHidden
+                        ? "Show sidebar"
+                        : "Hide sidebar"
+                }
+            >
+                {isBarHidden ? (
+                    <ChevronRight />
+                ) : (
+                    <ChevronLeft />
+                )}
+            </button>
 
             {isLogoutConfirmOpen && createPortal(
                 <>
