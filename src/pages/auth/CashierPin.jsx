@@ -1,4 +1,6 @@
+
 import { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import '../../pages-css/CashierPin.css';
 import Logo from '../../assets/images/Logo.png';
 
@@ -14,6 +16,7 @@ const CashierPin = ({ onLoginSuccess }) => {
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [currentDate, setCurrentDate] = useState(new Date());
+    const [successUser, setSuccessUser] = useState(null);
 
     useEffect(() => {
         const timer = setInterval(() => {
@@ -22,6 +25,16 @@ const CashierPin = ({ onLoginSuccess }) => {
 
         return () => clearInterval(timer);
     }, []);
+
+    useEffect(() => {
+        if (!successUser) return;
+
+        const redirectTimer = window.setTimeout(() => {
+            onLoginSuccess(successUser);
+        }, 1500);
+
+        return () => window.clearTimeout(redirectTimer);
+    }, [successUser, onLoginSuccess]);
 
     useEffect(() => {
         const fetchCashiers = async () => {
@@ -92,12 +105,16 @@ const CashierPin = ({ onLoginSuccess }) => {
     };
 
     const handleSelectCashier = (cashierId) => {
+        if (isSubmitting || successUser) return;
+
         setSelectedCashierId(cashierId);
         setPin('');
         setError('');
     };
 
     const handleKeyPress = (value) => {
+        if (isSubmitting || successUser) return;
+
         setError('');
 
         if (value === 'clear') {
@@ -116,6 +133,8 @@ const CashierPin = ({ onLoginSuccess }) => {
     };
 
     const handleClockIn = async () => {
+        if (isSubmitting || successUser) return;
+
         setError('');
 
         if (!selectedCashierId) {
@@ -153,7 +172,7 @@ const CashierPin = ({ onLoginSuccess }) => {
                 throw new Error('The server returned an invalid login response.');
             }
 
-            onLoginSuccess(data.user);
+            setSuccessUser(data.user);
         } catch (error) {
             setError(
                 error.message ||
@@ -257,7 +276,7 @@ const CashierPin = ({ onLoginSuccess }) => {
                                 }`}
                                 onClick={() => handleSelectCashier(cashier.id)}
                                 aria-pressed={selectedCashierId === cashier.id}
-                                disabled={isSubmitting}
+                                disabled={isSubmitting || !!successUser}
                             >
                                 <span>{getInitials(cashier.fullName)}</span>
                                 <p>{cashier.fullName}</p>
@@ -301,6 +320,7 @@ const CashierPin = ({ onLoginSuccess }) => {
                                 disabled={
                                     !selectedCashier ||
                                     isSubmitting ||
+                                    !!successUser ||
                                     pin.length >= 4
                                 }
                             >
@@ -312,7 +332,7 @@ const CashierPin = ({ onLoginSuccess }) => {
                             type="button"
                             className="key-action"
                             onClick={() => handleKeyPress('clear')}
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || !!successUser}
                         >
                             Clear
                         </button>
@@ -323,6 +343,7 @@ const CashierPin = ({ onLoginSuccess }) => {
                             disabled={
                                 !selectedCashier ||
                                 isSubmitting ||
+                                !!successUser ||
                                 pin.length >= 4
                             }
                         >
@@ -333,7 +354,11 @@ const CashierPin = ({ onLoginSuccess }) => {
                             type="button"
                             className="key-action"
                             onClick={() => handleKeyPress('backspace')}
-                            disabled={isSubmitting || pin.length === 0}
+                            disabled={
+                                isSubmitting ||
+                                !!successUser ||
+                                pin.length === 0
+                            }
                             aria-label="Delete last digit"
                         >
                             ⌫
@@ -347,7 +372,8 @@ const CashierPin = ({ onLoginSuccess }) => {
                         disabled={
                             !selectedCashier ||
                             pin.length !== 4 ||
-                            isSubmitting
+                            isSubmitting ||
+                            !!successUser
                         }
                     >
                         {isSubmitting ? 'Verifying...' : 'Sign In'}
@@ -356,7 +382,7 @@ const CashierPin = ({ onLoginSuccess }) => {
 
                     <div className="manager-help">
                         <p>Need owner or admin access?</p>
-                        <a href="/login"> Administrator Login</a>
+                        <a href="/login">Administrator Login</a>
                     </div>
                 </div>
 
@@ -365,6 +391,38 @@ const CashierPin = ({ onLoginSuccess }) => {
                     <span>POS SYSTEM · V1.0</span>
                 </div>
             </div>
+
+            {successUser && (
+                <div className="cashier-success-overlay">
+                    <section
+                        className="cashier-success-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="cashier-success-title"
+                        aria-describedby="cashier-success-description"
+                    >
+                        <div className="cashier-success-icon">
+                            <Check size={24} strokeWidth={2.5} />
+                        </div>
+
+                        <h2 id="cashier-success-title">
+                            Clock-in Successful!
+                        </h2>
+
+                        <p id="cashier-success-description">
+                            Welcome, <strong>
+                                {successUser.fullName ||
+                                    successUser.username ||
+                                    selectedCashier?.fullName}
+                            </strong>. You're now signed in and ready to serve.
+                        </p>
+
+                        <div className="cashier-success-footer">
+                            Redirecting to cashier system...
+                        </div>
+                    </section>
+                </div>
+            )}
         </div>
     );
 };

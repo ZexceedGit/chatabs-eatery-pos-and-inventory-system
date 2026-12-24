@@ -1,3 +1,4 @@
+
 .cashier-page {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -686,5 +687,126 @@
     .cashier-page .cashier-footer p,
     .cashier-page .cashier-footer span {
         font-size: 9px;
+    }
+}
+
+.cashier-success-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(20, 20, 20, 0.42);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    animation: cashier-success-overlay-in 0.18s ease both;
+}
+
+.cashier-success-modal {
+    position: relative;
+    width: 100%;
+    max-width: 390px;
+    padding: 34px 30px 27px;
+    background: #fff;
+    border: 1px solid #e8e8e5;
+    border-radius: 13px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.16);
+    text-align: center;
+    box-sizing: border-box;
+    animation: cashier-success-modal-in 0.25s ease both;
+}
+
+.cashier-success-icon {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #d2e7d5;
+    border-radius: 50%;
+    background: #edf7ef;
+    color: #4d8958;
+    animation: cashier-success-check-in 0.35s ease both;
+}
+
+.cashier-success-modal h2 {
+    margin: 0;
+    color: #292929;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    line-height: 1.4;
+}
+
+.cashier-success-modal > p {
+    max-width: 290px;
+    margin: 9px auto 20px;
+    color: #858585;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.cashier-success-modal > p strong {
+    color: #383838;
+    font-weight: 700;
+}
+
+.cashier-success-footer {
+    padding-top: 15px;
+    border-top: 1px solid #eeeeea;
+    color: #99978f;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1px;
+}
+
+@keyframes cashier-success-overlay-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes cashier-success-modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(7px) scale(0.99);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes cashier-success-check-in {
+    from {
+        opacity: 0;
+        transform: scale(0.75);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (max-width: 420px) {
+    .cashier-success-modal {
+        padding: 30px 22px 23px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cashier-success-overlay,
+    .cashier-success-modal,
+    .cashier-success-icon {
+        animation: none;
     }
 }

@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import logo from "../../assets/images/logo.png";
 import {
     LayoutDashboard,
@@ -14,7 +15,9 @@ import {
     LogOut,
     Image,
     ChevronDown,
-    PlusCircle
+    ChevronRight,
+    PlusCircle,
+    LoaderCircle
 } from "lucide-react";
 import "./InventoryBar.css";
 
@@ -53,6 +56,201 @@ const systemItems = [
     { label: "Activity Log", icon: History }
 ];
 
+const logoutModalStyles = `
+    .inventory-bar-logout-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1200;
+        padding: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(20, 20, 20, 0.42);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(3px);
+        animation: inventory-logout-overlay-in 0.18s ease;
+    }
+
+    .inventory-bar-logout-modal {
+        position: relative;
+        width: 100%;
+        max-width: 390px;
+        padding: 30px;
+        background: #fff;
+        border: 1px solid #e8e8e5;
+        border-radius: 13px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.16);
+        text-align: center;
+        box-sizing: border-box;
+        animation: inventory-logout-modal-in 0.2s ease;
+    }
+
+    .inventory-bar-logout-close {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 31px;
+        height: 31px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #e9e9e6;
+        border-radius: 7px;
+        background: #fff;
+        color: #777;
+        cursor: pointer;
+        transition:
+            background 0.15s ease,
+            color 0.15s ease;
+    }
+
+    .inventory-bar-logout-close:hover:not(:disabled) {
+        background: #f5f5f3;
+        color: #292929;
+    }
+
+    .inventory-bar-logout-icon {
+        width: 48px;
+        height: 48px;
+        margin: 0 auto 17px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #f0dfac;
+        border-radius: 50%;
+        background: #fff8df;
+        color: #987000;
+    }
+
+    .inventory-bar-logout-modal h2 {
+        margin: 0;
+        color: #292929;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.3px;
+        line-height: 1.4;
+    }
+
+    .inventory-bar-logout-description {
+        max-width: 290px;
+        margin: 9px auto 22px;
+        color: #858585;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    .inventory-bar-logout-error {
+        max-width: 290px;
+        margin: -9px auto 17px;
+        color: #b42318;
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    .inventory-bar-logout-actions {
+        display: grid;
+        grid-template-columns: 1fr 1.3fr;
+        gap: 9px;
+    }
+
+    .inventory-bar-logout-actions button {
+        min-height: 41px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 7px;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 650;
+        cursor: pointer;
+        transition:
+            background 0.15s ease,
+            border-color 0.15s ease;
+    }
+
+    .inventory-bar-logout-cancel {
+        border: 1px solid #e1e1de;
+        background: #fff;
+        color: #666;
+    }
+
+    .inventory-bar-logout-cancel:hover:not(:disabled) {
+        background: #f6f6f4;
+        border-color: #d4d4d0;
+    }
+
+    .inventory-bar-logout-submit {
+        border: 1px solid #e3ac00;
+        background: #ffc107;
+        color: #292000;
+    }
+
+    .inventory-bar-logout-submit:hover:not(:disabled) {
+        border-color: #d49f00;
+        background: #f2b600;
+    }
+
+    .inventory-bar-logout-actions button:disabled,
+    .inventory-bar-logout-close:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+    }
+
+    .inventory-bar-logout-spinner {
+        animation: inventory-logout-spin 0.8s linear infinite;
+    }
+
+    @keyframes inventory-logout-overlay-in {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes inventory-logout-modal-in {
+        from {
+            opacity: 0;
+            transform: translateY(7px) scale(0.99);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    @keyframes inventory-logout-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @media (max-width: 420px) {
+        .inventory-bar-logout-modal {
+            padding: 27px 20px 21px;
+        }
+
+        .inventory-bar-logout-actions {
+            grid-template-columns: 1fr 1.2fr;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .inventory-bar-logout-overlay,
+        .inventory-bar-logout-modal,
+        .inventory-bar-logout-spinner {
+            animation: none;
+            transition: none;
+        }
+    }
+`;
+
 const getInitials = (name) => {
     if (!name) return "CA";
 
@@ -86,6 +284,10 @@ const InventoryBar = ({
         () => websiteItems.some((item) => item.label === activePage)
     );
     const [currentUser, setCurrentUser] = useState(providedUser || null);
+
+    const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const [logoutError, setLogoutError] = useState("");
 
     useEffect(() => {
         if (providedUser) {
@@ -129,6 +331,10 @@ const InventoryBar = ({
         };
     }, [providedUser]);
 
+    const isWebsitePageActive = websiteItems.some(
+        (item) => item.label === activePage
+    );
+
     const handleNavigation = (page) => {
         setMenuOpen(false);
 
@@ -147,49 +353,95 @@ const InventoryBar = ({
         }
     };
 
-    const handleAccountKeyDown = (event) => {
-        if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            handleNavigation("Account Settings");
-        }
+    const openLogoutConfirmation = () => {
+        if (isLoggingOut) return;
+
+        setLogoutError("");
+        setIsLogoutConfirmOpen(true);
+        setMenuOpen(false);
     };
 
-    const handleLogout = async () => {
-        setMenuOpen(false);
+    const closeLogoutConfirmation = () => {
+        if (isLoggingOut) return;
 
-        if (onLogout) {
-            onLogout();
-            return;
-        }
+        setIsLogoutConfirmOpen(false);
+        setLogoutError("");
+    };
+
+    useEffect(() => {
+        if (!isLogoutConfirmOpen || isLoggingOut) return;
+
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
+                closeLogoutConfirmation();
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [isLogoutConfirmOpen, isLoggingOut]);
+
+    const handleLogout = async () => {
+        if (isLoggingOut) return;
+
+        setIsLoggingOut(true);
+        setLogoutError("");
 
         try {
-            await fetch(`${API_BASE_URL}/api/auth/logout`, {
+            if (onLogout) {
+                await onLogout();
+                setIsLogoutConfirmOpen(false);
+                setIsLoggingOut(false);
+                return;
+            }
+
+            const response = await fetch(`${API_BASE_URL}/api/auth/logout`, {
                 method: "POST",
                 credentials: "include"
             });
-        } catch (error) {
-            console.error("Logout request failed:", error);
-        } finally {
+
+            const payload = await response.json().catch(() => ({}));
+
+            if (!response.ok || payload.success === false) {
+                throw new Error(
+                    payload.message || "Unable to log out. Please try again."
+                );
+            }
+
             window.location.assign("/");
+        } catch (error) {
+            setLogoutError(
+                error.message || "Logout failed. Please try again."
+            );
+
+            setIsLoggingOut(false);
         }
     };
 
-    const renderNavigation = (items) =>
+    const renderNavigation = (items, isSubnavigation = false) =>
         items.map((item) => {
             const Icon = item.icon;
+
             const active =
                 item.label === activePage ||
                 (item.label === "Stocks" && activePage === "Items");
+
+            const linkClass = isSubnavigation
+                ? "inventory-bar-sublink"
+                : "inventory-bar-link";
 
             return (
                 <button
                     type="button"
                     key={item.label}
-                    className={`inventory-bar-link ${active ? "active" : ""}`}
+                    className={`${linkClass} ${active ? "active" : ""}`}
                     aria-current={active ? "page" : undefined}
                     onClick={() => handleNavigation(item.label)}
                 >
-                    <Icon size={18} strokeWidth={1.9} />
+                    <Icon size={isSubnavigation ? 15 : 18} strokeWidth={1.9} />
                     <span>{item.label}</span>
                 </button>
             );
@@ -200,11 +452,8 @@ const InventoryBar = ({
             <button
                 type="button"
                 className={`inventory-bar-link inventory-bar-webpage-toggle ${
-                    webpageManagerOpen ||
-                    websiteItems.some((item) => item.label === activePage)
-                        ? "active"
-                        : ""
-                }`}
+                    isWebsitePageActive ? "active" : ""
+                } ${webpageManagerOpen ? "is-open" : ""}`}
                 onClick={() =>
                     setWebpageManagerOpen((current) => !current)
                 }
@@ -229,7 +478,7 @@ const InventoryBar = ({
                     id="inventory-bar-webpage-submenu"
                     aria-label="Website Pages"
                 >
-                    {renderNavigation(websiteItems)}
+                    {renderNavigation(websiteItems, true)}
                 </nav>
             )}
         </div>
@@ -243,104 +492,206 @@ const InventoryBar = ({
     const displayRole = getRoleLabel(currentUser?.role);
 
     return (
-        <aside className={`inventory-bar ${menuOpen ? "menu-open" : ""}`}>
-            <div className="inventory-bar-header">
-                <div className="inventory-bar-brand">
-                    <img src={logo} alt="Chatabs logo" />
+        <>
+            <aside className={`inventory-bar ${menuOpen ? "menu-open" : ""}`}>
+                <div className="inventory-bar-header">
+                    <div className="inventory-bar-brand">
+                        <img src={logo} alt="Chatabs logo" />
 
-                    <div>
-                        <h2>CHATABS</h2>
-                        <span>INVENTORY SYSTEM</span>
-                    </div>
-                </div>
-
-                <button
-                    type="button"
-                    className="inventory-bar-menu-toggle"
-                    onClick={() => setMenuOpen((current) => !current)}
-                    aria-label={
-                        menuOpen
-                            ? "Close inventory menu"
-                            : "Open inventory menu"
-                    }
-                    aria-expanded={menuOpen}
-                    aria-controls="inventory-bar-menu"
-                >
-                    {menuOpen ? <X size={21} /> : <Menu size={21} />}
-                </button>
-            </div>
-
-            <div className="inventory-bar-content" id="inventory-bar-menu">
-                <div className="inventory-bar-divider" />
-
-                <div className="inventory-bar-section-label">
-                    INVENTORY
-                </div>
-
-                <nav className="inventory-bar-navigation">
-                    {renderNavigation(inventoryItems)}
-                </nav>
-
-                <div className="inventory-bar-divider" />
-
-                <div className="inventory-bar-section-label">
-                    WEBSITE CONTENT
-                </div>
-
-                <nav className="inventory-bar-navigation">
-                    {renderWebsiteNavigation()}
-                </nav>
-
-                <div className="inventory-bar-divider" />
-
-                <div className="inventory-bar-section-label">
-                    SYSTEM
-                </div>
-
-                <nav className="inventory-bar-navigation">
-                    {renderNavigation(systemItems)}
-                </nav>
-
-                <div className="inventory-bar-bottom">
-                    <div
-                        className="inventory-bar-user"
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`Open account settings for ${displayName}`}
-                        aria-current={
-                            activePage === "Account Settings"
-                                ? "page"
-                                : undefined
-                        }
-                        title="Open account settings"
-                        onClick={() => handleNavigation("Account Settings")}
-                        onKeyDown={handleAccountKeyDown}
-                        style={{ cursor: "pointer" }}
-                    >
-                        <div className="inventory-bar-avatar">
-                            {getInitials(
-                                currentUser?.fullName ||
-                                currentUser?.username
-                            )}
-                        </div>
-
-                        <div className="inventory-bar-user-info">
-                            <strong>{displayName}</strong>
-                            <span>{displayRole}</span>
+                        <div>
+                            <h2>CHATABS</h2>
+                            <span>INVENTORY SYSTEM</span>
                         </div>
                     </div>
 
                     <button
                         type="button"
-                        className="inventory-bar-logout"
-                        onClick={handleLogout}
+                        className="inventory-bar-menu-toggle"
+                        onClick={() => setMenuOpen((current) => !current)}
+                        aria-label={
+                            menuOpen
+                                ? "Close inventory menu"
+                                : "Open inventory menu"
+                        }
+                        aria-expanded={menuOpen}
+                        aria-controls="inventory-bar-menu"
                     >
-                        <LogOut size={17} strokeWidth={1.9} />
-                        <span>Log Out</span>
+                        {menuOpen ? <X size={21} /> : <Menu size={21} />}
                     </button>
                 </div>
-            </div>
-        </aside>
+
+                <div className="inventory-bar-content" id="inventory-bar-menu">
+                    <div className="inventory-bar-divider" />
+
+                    <div className="inventory-bar-section-label">
+                        INVENTORY
+                    </div>
+
+                    <nav className="inventory-bar-navigation">
+                        {renderNavigation(inventoryItems)}
+                    </nav>
+
+                    <div className="inventory-bar-divider" />
+
+                    <div className="inventory-bar-section-label">
+                        WEBSITE CONTENT
+                    </div>
+
+                    <nav className="inventory-bar-navigation">
+                        {renderWebsiteNavigation()}
+                    </nav>
+
+                    <div className="inventory-bar-divider" />
+
+                    <div className="inventory-bar-section-label">
+                        SYSTEM
+                    </div>
+
+                    <nav className="inventory-bar-navigation">
+                        {renderNavigation(systemItems)}
+                    </nav>
+
+                    <div className="inventory-bar-bottom">
+                        <div className="inventory-bar-divider" />
+
+                        <button
+                            type="button"
+                            className={`inventory-bar-user ${
+                                activePage === "Account Settings" ? "active" : ""
+                            }`}
+                            aria-label={`Open account settings for ${displayName}`}
+                            aria-current={
+                                activePage === "Account Settings"
+                                    ? "page"
+                                    : undefined
+                            }
+                            title="Open account settings"
+                            onClick={() => handleNavigation("Account Settings")}
+                        >
+                            <div className="inventory-bar-avatar">
+                                {getInitials(
+                                    currentUser?.fullName ||
+                                    currentUser?.username
+                                )}
+                            </div>
+
+                            <div className="inventory-bar-user-info">
+                                <strong>{displayName}</strong>
+                                <span>{displayRole}</span>
+                            </div>
+
+                            <ChevronRight
+                                size={16}
+                                className="inventory-bar-user-chevron"
+                            />
+                        </button>
+
+                        <button
+                            type="button"
+                            className="inventory-bar-logout"
+                            onClick={openLogoutConfirmation}
+                        >
+                            <LogOut size={17} strokeWidth={1.9} />
+                            <span>Log Out</span>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            {isLogoutConfirmOpen && createPortal(
+                <>
+                    <style>{logoutModalStyles}</style>
+
+                    <div
+                        className="inventory-bar-logout-overlay"
+                        onMouseDown={(event) => {
+                            if (event.target === event.currentTarget) {
+                                closeLogoutConfirmation();
+                            }
+                        }}
+                    >
+                        <section
+                            className="inventory-bar-logout-modal"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="inventory-bar-logout-title"
+                            aria-describedby="inventory-bar-logout-description"
+                            aria-busy={isLoggingOut}
+                        >
+                            <button
+                                type="button"
+                                className="inventory-bar-logout-close"
+                                onClick={closeLogoutConfirmation}
+                                disabled={isLoggingOut}
+                                aria-label="Close confirmation"
+                            >
+                                <X size={18} />
+                            </button>
+
+                            <div className="inventory-bar-logout-icon">
+                                <LogOut size={21} strokeWidth={2} />
+                            </div>
+
+                            <h2 id="inventory-bar-logout-title">
+                                Log out of your account?
+                            </h2>
+
+                            <p
+                                className="inventory-bar-logout-description"
+                                id="inventory-bar-logout-description"
+                            >
+                                Are you sure you want to log out? You'll need
+                                to sign in again to access the inventory system.
+                            </p>
+
+                            {logoutError && (
+                                <p
+                                    className="inventory-bar-logout-error"
+                                    role="alert"
+                                >
+                                    {logoutError}
+                                </p>
+                            )}
+
+                            <div className="inventory-bar-logout-actions">
+                                <button
+                                    type="button"
+                                    className="inventory-bar-logout-cancel"
+                                    onClick={closeLogoutConfirmation}
+                                    disabled={isLoggingOut}
+                                    autoFocus
+                                >
+                                    Cancel
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="inventory-bar-logout-submit"
+                                    onClick={handleLogout}
+                                    disabled={isLoggingOut}
+                                >
+                                    {isLoggingOut ? (
+                                        <>
+                                            <LoaderCircle
+                                                size={15}
+                                                className="inventory-bar-logout-spinner"
+                                            />
+                                            Logging out...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <LogOut size={15} />
+                                            Confirm Logout
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        </section>
+                    </div>
+                </>,
+                document.body
+            )}
+        </>
     );
 };
 
