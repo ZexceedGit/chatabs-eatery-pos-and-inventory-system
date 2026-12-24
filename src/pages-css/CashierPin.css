@@ -341,7 +341,7 @@
 }
 
 .cashier-page .clock-in-button:hover:not(:disabled) {
-    background: var(--ignited);
+    background: #ffc107;
 }
 
 .cashier-page .clock-in-button:disabled {

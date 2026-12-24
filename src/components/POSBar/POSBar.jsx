@@ -1,5 +1,6 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import "./POSBar.css";
 import Logo from "../../assets/images/logo.png";
 
@@ -12,7 +13,8 @@ import {
     LogOut,
     LoaderCircle,
     ChevronLeft,
-    ChevronRight
+    ChevronRight,
+    X
 } from "lucide-react";
 
 const API_BASE_URL =
@@ -50,8 +52,202 @@ const secondaryNavigation = [
     }
 ];
 
+const logoutModalStyles = `
+    .pos-bar-logout-confirm-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1200;
+        padding: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(20, 20, 20, 0.42);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(3px);
+        animation: pos-bar-logout-overlay-in 0.18s ease;
+    }
+
+    .pos-bar-logout-confirm-modal {
+        position: relative;
+        width: 100%;
+        max-width: 390px;
+        padding: 30px;
+        background: #fff;
+        border: 1px solid #e8e8e5;
+        border-radius: 13px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.16);
+        text-align: center;
+        animation: pos-bar-logout-modal-in 0.2s ease;
+        box-sizing: border-box;
+    }
+
+    .pos-bar-logout-confirm-close {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 31px;
+        height: 31px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #e9e9e6;
+        border-radius: 7px;
+        background: #fff;
+        color: #777;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .pos-bar-logout-confirm-close:hover:not(:disabled) {
+        background: #f5f5f3;
+        color: #292929;
+    }
+
+    .pos-bar-logout-confirm-icon {
+        width: 48px;
+        height: 48px;
+        margin: 0 auto 17px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #f0dfac;
+        border-radius: 50%;
+        background: #fff8df;
+        color: #987000;
+    }
+
+    .pos-bar-logout-confirm-modal h2 {
+        margin: 0;
+        color: #292929;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.3px;
+        line-height: 1.4;
+    }
+
+    .pos-bar-logout-confirm-description {
+        max-width: 290px;
+        margin: 9px auto 22px;
+        color: #858585;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    .pos-bar-logout-confirm-error {
+        max-width: 290px;
+        margin: -9px auto 17px;
+        color: #b42318;
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    .pos-bar-logout-confirm-actions {
+        display: grid;
+        grid-template-columns: 1fr 1.3fr;
+        gap: 9px;
+    }
+
+    .pos-bar-logout-confirm-actions button {
+        min-height: 41px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 7px;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 650;
+        cursor: pointer;
+        transition:
+            background 0.15s ease,
+            border-color 0.15s ease;
+    }
+
+    .pos-bar-logout-confirm-cancel {
+        border: 1px solid #e1e1de;
+        background: #fff;
+        color: #666;
+    }
+
+    .pos-bar-logout-confirm-cancel:hover:not(:disabled) {
+        background: #f6f6f4;
+        border-color: #d4d4d0;
+    }
+
+    .pos-bar-logout-confirm-submit {
+        border: 1px solid #e3ac00;
+        background: #ffc107;
+        color: #292000;
+    }
+
+    .pos-bar-logout-confirm-submit:hover:not(:disabled) {
+        border-color: #d49f00;
+        background: #f2b600;
+    }
+
+    .pos-bar-logout-confirm-actions button:disabled,
+    .pos-bar-logout-confirm-close:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+    }
+
+    .pos-bar-logout-confirm-spinner {
+        animation: pos-bar-logout-spin 0.8s linear infinite;
+    }
+
+    @keyframes pos-bar-logout-overlay-in {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes pos-bar-logout-modal-in {
+        from {
+            opacity: 0;
+            transform: translateY(7px) scale(0.99);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    @keyframes pos-bar-logout-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @media (max-width: 420px) {
+        .pos-bar-logout-confirm-modal {
+            padding: 27px 20px 21px;
+        }
+
+        .pos-bar-logout-confirm-actions {
+            grid-template-columns: 1fr 1.2fr;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .pos-bar-logout-confirm-overlay,
+        .pos-bar-logout-confirm-modal,
+        .pos-bar-logout-confirm-spinner {
+            animation: none;
+            transition: none;
+        }
+    }
+`;
+
 const POSBar = () => {
     const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
     const [logoutError, setLogoutError] = useState("");
 
     const [isHidden, setIsHidden] = useState(() => {
@@ -99,6 +295,36 @@ const POSBar = () => {
         window.history.pushState({}, "", path);
         window.dispatchEvent(new PopStateEvent("popstate"));
     };
+
+    const openLogoutConfirmation = () => {
+        if (isLoggingOut) return;
+
+        setLogoutError("");
+        setIsLogoutConfirmOpen(true);
+    };
+
+    const closeLogoutConfirmation = () => {
+        if (isLoggingOut) return;
+
+        setIsLogoutConfirmOpen(false);
+        setLogoutError("");
+    };
+
+    useEffect(() => {
+        if (!isLogoutConfirmOpen || isLoggingOut) return;
+
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
+                closeLogoutConfirmation();
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [isLogoutConfirmOpen, isLoggingOut]);
 
     const handleLogout = async () => {
         if (isLoggingOut) return;
@@ -167,102 +393,179 @@ const POSBar = () => {
     };
 
     return (
-        <div
-            className={`pos-bar-slot ${
-                isHidden ? "is-hidden" : ""
-            }`}
-        >
-            <aside
-                id="pos-bar-navigation"
-                className={`pos-bar ${
+        <>
+            <div
+                className={`pos-bar-slot ${
                     isHidden ? "is-hidden" : ""
                 }`}
-                aria-hidden={isHidden}
             >
-                <div className="pos-bar-logo">
-                    <img src={Logo} alt="Chatabs" />
-                </div>
-
-                <nav
-                    className="pos-bar-nav pos-bar-nav-primary"
-                    aria-label="Main POS navigation"
+                <aside
+                    id="pos-bar-navigation"
+                    className={`pos-bar ${
+                        isHidden ? "is-hidden" : ""
+                    }`}
+                    aria-hidden={isHidden}
                 >
-                    {renderNavigation(primaryNavigation)}
-                </nav>
+                    <div className="pos-bar-logo">
+                        <img src={Logo} alt="Chatabs" />
+                    </div>
 
-                <div className="pos-bar-divider" />
+                    <nav
+                        className="pos-bar-nav pos-bar-nav-primary"
+                        aria-label="Main POS navigation"
+                    >
+                        {renderNavigation(primaryNavigation)}
+                    </nav>
 
-                <nav
-                    className="pos-bar-nav pos-bar-nav-secondary"
-                    aria-label="Records and support"
-                >
-                    {renderNavigation(secondaryNavigation)}
-                </nav>
-
-                <div className="pos-bar-bottom">
                     <div className="pos-bar-divider" />
 
-                    <button
-                        type="button"
-                        className="pos-bar-logout"
-                        onClick={handleLogout}
-                        disabled={isLoggingOut}
-                        title="Log out of cashier account"
-                        aria-label="Log out of cashier account"
-                        tabIndex={isHidden ? -1 : 0}
+                    <nav
+                        className="pos-bar-nav pos-bar-nav-secondary"
+                        aria-label="Records and support"
                     >
-                        {isLoggingOut ? (
-                            <LoaderCircle
-                                className="pos-bar-logout-icon spinning"
-                            />
-                        ) : (
-                            <LogOut
-                                className="pos-bar-logout-icon"
-                            />
-                        )}
+                        {renderNavigation(secondaryNavigation)}
+                    </nav>
 
-                        <span>
-                            {isLoggingOut ? "Logging out" : "Log Out"}
-                        </span>
-                    </button>
+                    <div className="pos-bar-bottom">
+                        <div className="pos-bar-divider" />
 
-                    {logoutError && (
-                        <span
-                            className="pos-bar-logout-error"
-                            role="alert"
+                        <button
+                            type="button"
+                            className="pos-bar-logout"
+                            onClick={openLogoutConfirmation}
+                            disabled={isLoggingOut}
+                            title="Log out of cashier account"
+                            aria-label="Log out of cashier account"
+                            tabIndex={isHidden ? -1 : 0}
                         >
-                            {logoutError}
-                        </span>
-                    )}
-                </div>
-            </aside>
+                            <LogOut className="pos-bar-logout-icon" />
 
-            <button
-                type="button"
-                className={`pos-bar-toggle ${
-                    isHidden ? "is-hidden" : ""
-                }`}
-                onClick={handleToggle}
-                aria-label={
-                    isHidden
-                        ? "Show POS navigation"
-                        : "Hide POS navigation"
-                }
-                aria-controls="pos-bar-navigation"
-                aria-expanded={!isHidden}
-                title={
-                    isHidden
-                        ? "Show navigation"
-                        : "Hide navigation"
-                }
-            >
-                {isHidden ? (
-                    <ChevronRight size={21} strokeWidth={2.5} />
-                ) : (
-                    <ChevronLeft size={21} strokeWidth={2.5} />
-                )}
-            </button>
-        </div>
+                            <span>Log Out</span>
+                        </button>
+                    </div>
+                </aside>
+
+                <button
+                    type="button"
+                    className={`pos-bar-toggle ${
+                        isHidden ? "is-hidden" : ""
+                    }`}
+                    onClick={handleToggle}
+                    aria-label={
+                        isHidden
+                            ? "Show POS navigation"
+                            : "Hide POS navigation"
+                    }
+                    aria-controls="pos-bar-navigation"
+                    aria-expanded={!isHidden}
+                    title={
+                        isHidden
+                            ? "Show navigation"
+                            : "Hide navigation"
+                    }
+                >
+                    {isHidden ? (
+                        <ChevronRight size={21} strokeWidth={2.5} />
+                    ) : (
+                        <ChevronLeft size={21} strokeWidth={2.5} />
+                    )}
+                </button>
+            </div>
+
+            {isLogoutConfirmOpen && createPortal(
+                <>
+                    <style>{logoutModalStyles}</style>
+
+                    <div
+                        className="pos-bar-logout-confirm-overlay"
+                        onMouseDown={(event) => {
+                            if (event.target === event.currentTarget) {
+                                closeLogoutConfirmation();
+                            }
+                        }}
+                    >
+                        <section
+                            className="pos-bar-logout-confirm-modal"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="pos-bar-logout-confirm-title"
+                            aria-describedby="pos-bar-logout-confirm-description"
+                            aria-busy={isLoggingOut}
+                        >
+                            <button
+                                type="button"
+                                className="pos-bar-logout-confirm-close"
+                                onClick={closeLogoutConfirmation}
+                                disabled={isLoggingOut}
+                                aria-label="Close confirmation"
+                            >
+                                <X size={18} />
+                            </button>
+
+                            <div className="pos-bar-logout-confirm-icon">
+                                <LogOut size={21} strokeWidth={2} />
+                            </div>
+
+                            <h2 id="pos-bar-logout-confirm-title">
+                                Log out of cashier account?
+                            </h2>
+
+                            <p
+                                className="pos-bar-logout-confirm-description"
+                                id="pos-bar-logout-confirm-description"
+                            >
+                                Are you sure you want to log out? You'll need to
+                                sign in again to access the cashier system.
+                            </p>
+
+                            {logoutError && (
+                                <p
+                                    className="pos-bar-logout-confirm-error"
+                                    role="alert"
+                                >
+                                    {logoutError}
+                                </p>
+                            )}
+
+                            <div className="pos-bar-logout-confirm-actions">
+                                <button
+                                    type="button"
+                                    className="pos-bar-logout-confirm-cancel"
+                                    onClick={closeLogoutConfirmation}
+                                    disabled={isLoggingOut}
+                                    autoFocus
+                                >
+                                    Cancel
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="pos-bar-logout-confirm-submit"
+                                    onClick={handleLogout}
+                                    disabled={isLoggingOut}
+                                >
+                                    {isLoggingOut ? (
+                                        <>
+                                            <LoaderCircle
+                                                size={15}
+                                                className="pos-bar-logout-confirm-spinner"
+                                            />
+                                            Logging out...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <LogOut size={15} />
+                                            Confirm Logout
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        </section>
+                    </div>
+                </>,
+                document.body
+            )}
+        </>
     );
 };
 
