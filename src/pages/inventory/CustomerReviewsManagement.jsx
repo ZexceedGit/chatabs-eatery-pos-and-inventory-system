@@ -604,18 +604,9 @@ const CustomerReviewsManagement = () => {
                                         />
                                     </div>
                                 </div>
-
-                                <div className="customer-reviews-management-average-supporting">
-                                    Based on {ratedReviews.length} submitted {ratedReviews.length === 1 ? "rating" : "ratings"}
-                                </div>
                             </div>
 
                             <div className="customer-reviews-management-breakdown">
-                                <div className="customer-reviews-management-breakdown-header">
-                                    <span>Rating distribution</span>
-                                    <span>{ratedReviews.length} total</span>
-                                </div>
-
                                 <div className="customer-reviews-management-breakdown-rows">
                                     {ratingBreakdown.map((item) => (
                                         <div
@@ -648,9 +639,7 @@ const CustomerReviewsManagement = () => {
                         <div className="customer-reviews-management-overview-image">
                             <img src={reviewerImage} alt="Customer sharing feedback" />
                             <div className="customer-reviews-management-overview-image-overlay">
-                                <span>YOUR FEEDBACK MATTERS</span>
                                 <h2>Every review helps us serve you better.</h2>
-                                <p>Thank you for sharing your experience with Chatabs.</p>
                             </div>
                         </div>
                     </section>

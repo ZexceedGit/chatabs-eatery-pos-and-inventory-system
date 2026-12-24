@@ -1,3 +1,4 @@
+
 .cashier-page {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -341,7 +342,7 @@
 }
 
 .cashier-page .clock-in-button:hover:not(:disabled) {
-    background: var(--ignited);
+    background: #ffc107;
 }
 
 .cashier-page .clock-in-button:disabled {
@@ -577,8 +578,8 @@
 
 @media (max-width: 700px) {
     .cashier-page {
-        grid-template-columns: 1fr;
-        grid-template-rows: auto auto;
+        display: flex;
+        flex-direction: column;
         height: auto;
         min-height: 100vh;
         min-height: 100dvh;
@@ -586,9 +587,16 @@
     }
 
     .cashier-page .cashier-left {
+        order: -1;
+        width: 100%;
         height: auto;
-        min-height: 420px;
-        padding: 30px 7%;
+        min-height: clamp(440px, 65vh, 560px);
+        flex: none;
+        padding: 32px 7%;
+        border-radius: 0 0 30px 30px;
+        background-position: center;
+        box-sizing: border-box;
+        justify-content: space-between;
     }
 
     .cashier-page .cashier-logo img {
@@ -596,11 +604,105 @@
     }
 
     .cashier-page .cashier-left-content {
-        margin-top: 90px;
+        width: 100%;
+        max-width: 480px;
+        margin-top: auto;
     }
 
     .cashier-page .cashier-left-content h2 {
-        font-size: 35px;
+        font-size: clamp(34px, 7vw, 43px);
+    }
+
+    .cashier-page .cashier-left-content > p {
+        max-width: 440px;
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    .cashier-page .cashier-status-divider {
+        margin: 25px 0 20px;
+    }
+
+    .cashier-page .cashier-status {
+        gap: clamp(20px, 5vw, 35px);
+    }
+
+    .cashier-page .cashier-right {
+        width: 100%;
+        height: auto;
+        min-height: 750px;
+        flex: none;
+        padding: 30px 7%;
+        box-sizing: border-box;
+    }
+
+    .cashier-page .cashier-content {
+        width: 100%;
+        max-width: 390px;
+        margin: 35px auto;
+    }
+
+    .cashier-page .cashier-heading {
+        margin-bottom: 25px;
+    }
+
+    .cashier-page .cashier-heading h1 {
+        font-size: 32px;
+    }
+
+    .cashier-page .cashier-heading > p {
+        font-size: 13px;
+    }
+
+    .cashier-page .employee-selection {
+        gap: 10px;
+        margin-bottom: 25px;
+    }
+
+    .cashier-page .employee-option > span {
+        width: 50px;
+        height: 50px;
+    }
+
+    .cashier-page .employee-option p {
+        font-size: 11px;
+    }
+
+    .cashier-page .pin-section {
+        margin-bottom: 18px;
+    }
+
+    .cashier-page .cashier-keypad {
+        gap: 9px;
+        margin-bottom: 17px;
+    }
+
+    .cashier-page .cashier-keypad button {
+        height: 54px;
+    }
+
+    .cashier-page .manager-help {
+        margin-top: 18px;
+    }
+
+    .cashier-page .cashier-footer {
+        padding-top: 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    .cashier-page .cashier-left {
+        min-height: 440px;
+        padding: 28px 6%;
+        border-radius: 0 0 28px 28px;
+    }
+
+    .cashier-page .cashier-logo img {
+        width: 78px;
+    }
+
+    .cashier-page .cashier-left-content h2 {
+        font-size: 34px;
     }
 
     .cashier-page .cashier-left-content > p {
@@ -612,45 +714,15 @@
     }
 
     .cashier-page .cashier-status {
-        gap: 30px;
+        gap: 18px;
     }
 
-    .cashier-page .cashier-right {
-        height: auto;
-        min-height: 750px;
-        padding: 30px 7%;
-    }
-
-    .cashier-page .cashier-content {
-        max-width: 390px;
-        margin: 45px auto;
-    }
-
-    .cashier-page .cashier-heading h1 {
-        font-size: 32px;
-    }
-
-    .cashier-page .cashier-footer {
-        padding-top: 15px;
-    }
-}
-
-@media (max-width: 380px) {
-    .cashier-page .cashier-left {
-        min-height: 390px;
-        padding: 25px 6%;
-    }
-
-    .cashier-page .cashier-left-content h2 {
-        font-size: 30px;
-    }
-
-    .cashier-page .cashier-status {
-        gap: 17px;
+    .cashier-page .status-item {
+        gap: 8px;
     }
 
     .cashier-page .status-item h4 {
-        font-size: 11px;
+        font-size: 12px;
     }
 
     .cashier-page .status-item p {
@@ -658,17 +730,38 @@
     }
 
     .cashier-page .cashier-right {
-        padding: 25px 6%;
+        min-height: 730px;
+        padding: 26px 6% 22px;
+    }
+
+    .cashier-page .cashier-datetime {
+        gap: 9px;
     }
 
     .cashier-page .cashier-datetime span {
         font-size: 10px;
     }
 
+    .cashier-page .cashier-datetime h4 {
+        font-size: 12px;
+    }
+
+    .cashier-page .cashier-content {
+        margin: 30px auto;
+    }
+
+    .cashier-page .cashier-heading h1 {
+        font-size: 29px;
+    }
+
+    .cashier-page .employee-selection {
+        gap: 5px;
+    }
+
     .cashier-page .employee-option > span {
-        width: 45px;
-        height: 45px;
-        font-size: 13px;
+        width: 46px;
+        height: 46px;
+        font-size: 14px;
     }
 
     .cashier-page .employee-option p {
@@ -680,11 +773,183 @@
     }
 
     .cashier-page .cashier-keypad button {
+        height: 52px;
+        border-radius: 9px;
+    }
+
+    .cashier-page .clock-in-button {
+        padding: 14px 17px;
+    }
+}
+
+@media (max-width: 380px) {
+    .cashier-page .cashier-left {
+        min-height: 420px;
+        padding: 25px 6%;
+        border-radius: 0 0 25px 25px;
+    }
+
+    .cashier-page .cashier-left-content h2 {
+        font-size: 30px;
+    }
+
+    .cashier-page .cashier-status {
+        gap: 15px;
+    }
+
+    .cashier-page .status-item h4 {
+        font-size: 11px;
+    }
+
+    .cashier-page .status-item p {
+        font-size: 9px;
+    }
+
+    .cashier-page .cashier-right {
+        padding: 24px 6% 20px;
+    }
+
+    .cashier-page .employee-option > span {
+        width: 43px;
+        height: 43px;
+        font-size: 13px;
+    }
+
+    .cashier-page .employee-option p {
+        font-size: 9px;
+    }
+
+    .cashier-page .cashier-keypad {
+        gap: 7px;
+    }
+
+    .cashier-page .cashier-keypad button {
         height: 49px;
     }
 
     .cashier-page .cashier-footer p,
     .cashier-page .cashier-footer span {
         font-size: 9px;
+    }
+}
+
+.cashier-success-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(20, 20, 20, 0.42);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    animation: cashier-success-overlay-in 0.18s ease both;
+}
+
+.cashier-success-modal {
+    position: relative;
+    width: 100%;
+    max-width: 390px;
+    padding: 34px 30px 27px;
+    background: #fff;
+    border: 1px solid #e8e8e5;
+    border-radius: 13px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.16);
+    text-align: center;
+    box-sizing: border-box;
+    animation: cashier-success-modal-in 0.25s ease both;
+}
+
+.cashier-success-icon {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #d2e7d5;
+    border-radius: 50%;
+    background: #edf7ef;
+    color: #4d8958;
+    animation: cashier-success-check-in 0.35s ease both;
+}
+
+.cashier-success-modal h2 {
+    margin: 0;
+    color: #292929;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    line-height: 1.4;
+}
+
+.cashier-success-modal > p {
+    max-width: 290px;
+    margin: 9px auto 20px;
+    color: #858585;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.cashier-success-modal > p strong {
+    color: #383838;
+    font-weight: 700;
+}
+
+.cashier-success-footer {
+    padding-top: 15px;
+    border-top: 1px solid #eeeeea;
+    color: #99978f;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1px;
+}
+
+@keyframes cashier-success-overlay-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes cashier-success-modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(7px) scale(0.99);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes cashier-success-check-in {
+    from {
+        opacity: 0;
+        transform: scale(0.75);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (max-width: 420px) {
+    .cashier-success-modal {
+        padding: 30px 22px 23px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cashier-success-overlay,
+    .cashier-success-modal,
+    .cashier-success-icon {
+        animation: none;
     }
 }

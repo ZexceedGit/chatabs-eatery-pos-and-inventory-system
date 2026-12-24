@@ -108,12 +108,16 @@
     font-weight: 500;
     text-align: left;
     cursor: pointer;
-    transition: 0.16s ease;
+    transition:
+        background 0.16s ease,
+        border-color 0.16s ease,
+        color 0.16s ease;
 }
 
 .inventory-bar-link svg {
     flex-shrink: 0;
     color: #999;
+    transition: color 0.16s ease;
 }
 
 .inventory-bar-link:hover {
@@ -122,20 +126,30 @@
 }
 
 .inventory-bar-link.active {
-    background: #fff7df;
-    border-color: #f2e5bc;
-    color: #896900;
-    font-weight: 600;
+    background: #ffc107;
+    border-color: #e3ac00;
+    color: #171717;
+    font-weight: 650;
 }
 
 .inventory-bar-link.active > svg:first-child {
-    color: #ba9000;
+    color: #171717;
+}
+
+.inventory-bar-link:focus-visible,
+.inventory-bar-sublink:focus-visible,
+.inventory-bar-user:focus-visible,
+.inventory-bar-logout:focus-visible,
+.inventory-bar-menu-toggle:focus-visible {
+    outline: 2px solid #b78b00;
+    outline-offset: 2px;
 }
 
 .inventory-bar-webpage-group {
     display: flex;
     flex-direction: column;
     width: 100%;
+    gap: 2px;
 }
 
 .inventory-bar-webpage-toggle {
@@ -150,24 +164,36 @@
 .inventory-bar-webpage-chevron {
     margin-left: auto;
     color: #999;
-    transition: transform 0.2s ease;
+    transition:
+        transform 0.2s ease,
+        color 0.16s ease;
 }
 
 .inventory-bar-webpage-chevron.open {
     transform: rotate(180deg);
 }
 
+.inventory-bar-webpage-toggle.is-open:not(.active) {
+    background: #f8f7f3;
+    border-color: #eeece5;
+    color: #333;
+}
+
+.inventory-bar-webpage-toggle.is-open:not(.active) > svg:first-child {
+    color: #555;
+}
+
 .inventory-bar-webpage-toggle.active .inventory-bar-webpage-chevron {
-    color: #ba9000;
+    color: #171717;
 }
 
 .inventory-bar-subnavigation {
     display: flex;
     flex-direction: column;
     gap: 3px;
-    margin: 4px 0 3px 20px;
-    padding-left: 10px;
-    border-left: 1px solid #e9e9e9;
+    margin: 3px 0 4px 16px;
+    padding: 5px 0 5px 10px;
+    border-left: 1px solid #e7e5dd;
 }
 
 .inventory-bar-sublink {
@@ -178,36 +204,44 @@
     gap: 10px;
     padding: 0 10px;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: 7px;
     background: transparent;
-    color: #888;
+    color: #858585;
     font-family: inherit;
     font-size: 10px;
     font-weight: 500;
     text-align: left;
     cursor: pointer;
-    transition: 0.16s ease;
+    transition:
+        background 0.16s ease,
+        border-color 0.16s ease,
+        color 0.16s ease;
 }
 
 .inventory-bar-sublink svg {
     flex-shrink: 0;
     color: #aaa;
+    transition: color 0.16s ease;
 }
 
 .inventory-bar-sublink:hover {
-    background: #f8f8f8;
+    background: #f6f6f3;
     color: #333;
 }
 
+.inventory-bar-sublink:hover svg {
+    color: #555;
+}
+
 .inventory-bar-sublink.active {
-    background: #fff9e9;
-    border-color: #f3e8c6;
-    color: #896900;
-    font-weight: 600;
+    background: #ffc107;
+    border-color: #e3ac00;
+    color: #171717;
+    font-weight: 650;
 }
 
 .inventory-bar-sublink.active svg {
-    color: #ba9000;
+    color: #171717;
 }
 
 .inventory-bar-bottom {
@@ -219,48 +253,111 @@
 }
 
 .inventory-bar-user {
+    width: 100%;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 10px;
     margin-top: 19px;
-    padding: 11px 8px;
-    border: 1px solid #eeeeee;
-    border-radius: 9px;
+    padding: 11px 9px;
+    border: 1px solid #e9e7e0;
+    border-radius: 10px;
+    background: #faf9f6;
+    color: #292929;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        background 0.16s ease,
+        border-color 0.16s ease,
+        color 0.16s ease;
+}
+
+.inventory-bar-user:hover {
+    background: #fff8e5;
+    border-color: #eddaa0;
+}
+
+.inventory-bar-user.active {
+    background: #ffc107;
+    border-color: #e3ac00;
+    color: #171717;
 }
 
 .inventory-bar-avatar {
-    width: 33px;
-    height: 33px;
-    flex-shrink: 0;
+    width: 35px;
+    height: 35px;
+    flex: 0 0 35px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #fff1c5;
+    background: #fff0bd;
+    border: 1px solid #f0dfac;
     border-radius: 50%;
-    color: #8e6b00;
+    color: #806000;
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 750;
+    transition:
+        background 0.16s ease,
+        color 0.16s ease,
+        border-color 0.16s ease;
+}
+
+.inventory-bar-user.active .inventory-bar-avatar {
+    background: #fff;
+    border-color: rgba(41, 32, 0, 0.12);
+    color: #292000;
 }
 
 .inventory-bar-user-info {
     min-width: 0;
+    flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 4px;
 }
 
 .inventory-bar-user-info strong {
+    display: block;
+    overflow: hidden;
     color: #333;
     font-size: 10px;
-    font-weight: 600;
+    font-weight: 700;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .inventory-bar-user-info span {
+    display: block;
     overflow: hidden;
-    color: #999;
+    color: #929292;
     font-size: 9px;
+    font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.inventory-bar-user.active .inventory-bar-user-info strong,
+.inventory-bar-user.active .inventory-bar-user-info span {
+    color: #292000;
+}
+
+.inventory-bar-user-chevron {
+    flex-shrink: 0;
+    color: #aaa;
+    transition:
+        transform 0.16s ease,
+        color 0.16s ease;
+}
+
+.inventory-bar-user:hover .inventory-bar-user-chevron {
+    color: #555;
+    transform: translateX(2px);
+}
+
+.inventory-bar-user.active .inventory-bar-user-chevron {
+    color: #292000;
 }
 
 .inventory-bar .inventory-bar-logout {
@@ -280,7 +377,10 @@
     border: 1px solid #eeeeee;
     border-radius: 8px;
     cursor: pointer;
-    transition: 0.16s ease;
+    transition:
+        color 0.16s ease,
+        background 0.16s ease,
+        border-color 0.16s ease;
 }
 
 .inventory-bar .inventory-bar-logout svg {
@@ -308,7 +408,7 @@
     }
 
     .inventory-bar-subnavigation {
-        margin-left: 17px;
+        margin-left: 14px;
     }
 }
 
@@ -441,8 +541,8 @@
 
     .inventory-bar-subnavigation {
         gap: 4px;
-        margin: 4px 0 4px 20px;
-        padding-left: 10px;
+        margin: 4px 0 4px 18px;
+        padding: 5px 0 5px 10px;
     }
 
     .inventory-bar-sublink {
@@ -478,8 +578,9 @@
     }
 
     .inventory-bar-avatar {
-        width: 31px;
-        height: 31px;
+        width: 34px;
+        height: 34px;
+        flex-basis: 34px;
     }
 
     .inventory-bar-user-info {
