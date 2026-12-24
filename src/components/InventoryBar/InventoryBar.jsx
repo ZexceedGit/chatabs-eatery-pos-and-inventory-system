@@ -9,7 +9,6 @@ import {
     ShoppingBasket,
     FileText,
     MessageSquare,
-    History,
     Menu,
     X,
     LogOut,
@@ -34,7 +33,6 @@ const pageRoutes = {
     Articles: "/inventory/content",
     Reviews: "/inventory/reviews",
     Gallery: "/inventory/gallery",
-    "Activity Log": "/inventory/activity-log",
     "Account Settings": "/inventory/account-settings"
 };
 
@@ -50,10 +48,6 @@ const websiteItems = [
     { label: "Articles", icon: FileText },
     { label: "Reviews", icon: MessageSquare },
     { label: "Gallery", icon: Image }
-];
-
-const systemItems = [
-    { label: "Activity Log", icon: History }
 ];
 
 const logoutModalStyles = `
@@ -539,16 +533,6 @@ const InventoryBar = ({
 
                     <nav className="inventory-bar-navigation">
                         {renderWebsiteNavigation()}
-                    </nav>
-
-                    <div className="inventory-bar-divider" />
-
-                    <div className="inventory-bar-section-label">
-                        SYSTEM
-                    </div>
-
-                    <nav className="inventory-bar-navigation">
-                        {renderNavigation(systemItems)}
                     </nav>
 
                     <div className="inventory-bar-bottom">

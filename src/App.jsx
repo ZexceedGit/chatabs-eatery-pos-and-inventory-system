@@ -21,7 +21,6 @@ import MarketList from "./pages/inventory/MarketList";
 import Content from "./pages/inventory/Content";
 import CustomerReviewsManagement from "./pages/inventory/CustomerReviewsManagement";
 import GalleryManagerPage from "./pages/inventory/GalleryManagerPage";
-import ActivityLog from "./pages/inventory/ActivityLog";
 import AccountSettings from "./pages/inventory/AccountSettings";
 
 import Order from "./pages/pos/Order";
@@ -61,7 +60,6 @@ const inventoryPages = {
     "/inventory/content": Content,
     "/inventory/reviews": CustomerReviewsManagement,
     "/inventory/gallery": GalleryManagerPage,
-    "/inventory/activity-log": ActivityLog,
     "/inventory/account-settings": AccountSettings
 };
 
