@@ -82,6 +82,19 @@ const isDuplicateEntry = (error: unknown): boolean => {
     );
 };
 
+const isValidRecoveryEmail = (value: unknown): value is string => {
+    if (typeof value !== "string") {
+        return false;
+    }
+
+    const normalizedEmail = value.trim();
+
+    return (
+        normalizedEmail.length <= 254 &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+    );
+};
+
 const sessionCookieOptions = () => ({
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -288,6 +301,7 @@ router.post("/setup-owner", async (request, response) => {
         setupKey: providedKey,
         username,
         fullName,
+        email,
         password,
         pin,
     } = request.body;
@@ -323,6 +337,14 @@ router.post("/setup-owner", async (request, response) => {
         response.status(400).json({
             success: false,
             message: "A valid full name is required.",
+        });
+        return;
+    }
+
+    if (!isValidRecoveryEmail(email)) {
+        response.status(400).json({
+            success: false,
+            message: "Enter a valid recovery email address.",
         });
         return;
     }
@@ -372,14 +394,16 @@ router.post("/setup-owner", async (request, response) => {
             `INSERT INTO users (
                 username,
                 full_name,
+                email,
                 password_hash,
                 pin_hash,
                 role,
                 is_active
-            ) VALUES (?, ?, ?, ?, 'owner', TRUE)`,
+            ) VALUES (?, ?, ?, ?, ?, 'owner', TRUE)`,
             [
                 username.trim(),
                 fullName.trim(),
+                email.trim().toLowerCase(),
                 passwordHash,
                 pinHash,
             ]
@@ -401,7 +425,7 @@ router.post("/setup-owner", async (request, response) => {
         if (isDuplicateEntry(error)) {
             response.status(409).json({
                 success: false,
-                message: "That username is already in use.",
+                message: "That username or recovery email is already in use.",
             });
             return;
         }

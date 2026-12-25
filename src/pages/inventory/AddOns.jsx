@@ -710,18 +710,18 @@ const AddOns = () => {
                                                             title={`Edit ${addOn.name}`}
                                                         >
                                                             <Pencil size={14} />
-                                                            <span>Edit</span>
                                                         </button>
+
                                                         <button
                                                             type="button"
                                                             className="addons-action-button"
                                                             onClick={() => openRecipeModal(addOn)}
                                                             aria-label={`Manage ingredients for ${addOn.name}`}
-                                                            title={`Manage ingredients for ${addOn.name}`}
+                                                            title={`Recipe: ${addOn.name}`}
                                                         >
                                                             <Utensils size={14} />
-                                                            <span>Recipe</span>
                                                         </button>
+
                                                         <button
                                                             type="button"
                                                             className="addons-action-button is-delete"
@@ -730,7 +730,6 @@ const AddOns = () => {
                                                             title={`Delete ${addOn.name}`}
                                                         >
                                                             <Trash2 size={14} />
-                                                            <span>Delete</span>
                                                         </button>
                                                     </div>
                                                 </td>
