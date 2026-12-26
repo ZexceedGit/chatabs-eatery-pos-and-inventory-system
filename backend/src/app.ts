@@ -1,10 +1,10 @@
-
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import path from "node:path";
 import { databaseQuery } from "./database/query";
 import authRouter from "./routes/auth.routes";
+import passwordRecoveryRouter from "./routes/password-recovery.routes";
 import categoriesRouter from "./routes/categories.routes";
 import inventoryItemsRouter from "./routes/inventory-items.routes";
 import menuItemsRouter from "./routes/menu-items.routes";
@@ -118,6 +118,7 @@ app.get("/api/health/database", async (_request, response) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/auth", passwordRecoveryRouter);
 app.use("/api/categories", categoriesRouter);
 app.use("/api/inventory-items", inventoryItemsRouter);
 app.use("/api/menu-items", menuItemsRouter);

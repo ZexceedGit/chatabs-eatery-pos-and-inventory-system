@@ -109,13 +109,7 @@ const Login = ({ onLoginSuccess }) => {
                                     <span>Remember me</span>
                                 </label>
 
-                                <a
-                                    href="/forgot-password"
-                                    onClick={(event) => {
-                                        event.preventDefault();
-                                        setError('Password recovery is not configured yet.');
-                                    }}
-                                >
+                                <a href="/forgot-password">
                                     Forgot password?
                                 </a>
                             </div>

@@ -1,5 +1,6 @@
+
 @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap");
-/* Layout */
+
 .addons-layout {
     --amber: #ffc107;
     --ink: #1d1d1b;
@@ -18,26 +19,33 @@
     color: var(--ink);
     font-family: "Outfit", system-ui, sans-serif;
 }
+
 .addons-layout * {
     box-sizing: border-box;
 }
+
 .addons-layout :is(h1, h2, h3, p) {
     margin: 0;
 }
+
 .addons-layout :is(button, input, select) {
     font-family: inherit;
 }
+
 .addons-layout button {
     cursor: pointer;
 }
+
 .addons-layout button:disabled {
     opacity: 0.45;
     cursor: not-allowed;
 }
+
 .addons-layout button:focus-visible {
     outline: 3px solid var(--ink);
     outline-offset: 2px;
 }
+
 .addons-page {
     flex: 1;
     min-width: 0;
@@ -48,7 +56,9 @@
     background: var(--soft);
     scrollbar-width: thin;
 }
+
 /* Header and alerts */
+
 .addons-header {
     display: flex;
     flex-wrap: wrap;
@@ -57,16 +67,19 @@
     gap: 18px;
     margin-bottom: 24px;
 }
+
 .addons-header h1 {
     font-size: clamp(30px, 3vw, 40px);
     font-weight: 400;
     letter-spacing: -1px;
 }
+
 .addons-header-description {
     margin-top: 4px;
     color: var(--muted);
     font-size: 14px;
 }
+
 .addons-primary-button,
 .addons-save-button,
 .addons-cancel-button,
@@ -84,16 +97,19 @@
     font-size: 13px;
     font-weight: 600;
 }
+
 .addons-cancel-button {
     border-color: var(--line);
     background: #fff;
     font-weight: 500;
 }
+
 .addons-delete-confirm-button {
     border-color: var(--red);
     background: var(--red);
     color: #fff;
 }
+
 .addons-alert {
     display: flex;
     align-items: center;
@@ -103,10 +119,12 @@
     border-radius: 16px;
     font-size: 13px;
 }
+
 .addons-alert > span {
     flex: 1;
     min-width: 0;
 }
+
 .addons-alert button {
     display: inline-flex;
     align-items: center;
@@ -117,21 +135,26 @@
     background: #fff;
     color: inherit;
 }
+
 .addons-alert--error {
     background: var(--red-bg);
     color: var(--red);
 }
+
 .addons-alert--success {
     background: var(--green-bg);
     color: var(--green);
 }
+
 /* Toolbar */
+
 .addons-main-section {
     min-width: 0;
     padding: 20px;
     border-radius: 24px;
     background: #fff;
 }
+
 .addons-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -139,6 +162,7 @@
     gap: 10px;
     margin-bottom: 8px;
 }
+
 .addons-search,
 .addons-filter {
     display: flex;
@@ -151,18 +175,22 @@
     background: var(--soft);
     color: var(--muted);
 }
+
 .addons-search {
     flex: 1;
     min-width: 220px;
 }
+
 .addons-filter {
     min-width: 160px;
 }
+
 .addons-search:focus-within,
 .addons-filter:focus-within {
     border-color: var(--amber);
     box-shadow: 0 0 0 3px #ffc10733;
 }
+
 .addons-search input,
 .addons-filter select {
     width: 100%;
@@ -174,6 +202,7 @@
     color: var(--ink);
     font-size: 13px;
 }
+
 .addons-search button {
     display: grid;
     place-items: center;
@@ -181,6 +210,7 @@
     border: 0;
     background: transparent;
 }
+
 .addons-refresh-button {
     display: grid;
     place-items: center;
@@ -192,22 +222,28 @@
     background: #fff3cd;
     color: var(--ink);
 }
+
 .addons-refresh-button:hover:not(:disabled) {
     background: var(--amber);
 }
+
 .addons-layout .is-spinning {
     animation: addons-spin 0.9s linear infinite;
 }
+
 @keyframes addons-spin {
     to {
         transform: rotate(360deg);
     }
 }
+
 /* Table */
+
 .addons-table-wrapper {
     overflow-x: auto;
     scrollbar-width: thin;
 }
+
 .addons-table {
     width: 100%;
     min-width: 880px;
@@ -215,6 +251,7 @@
     border-spacing: 0 8px;
     text-align: left;
 }
+
 .addons-table th {
     padding: 8px 16px;
     color: var(--muted);
@@ -222,30 +259,37 @@
     font-weight: 500;
     white-space: nowrap;
 }
+
 .addons-table td {
     height: 72px;
     padding: 12px 16px;
     background: var(--soft);
     font-size: 13px;
 }
+
 .addons-table td:first-child {
     border-radius: 18px 0 0 18px;
 }
+
 .addons-table td:last-child {
     border-radius: 0 18px 18px 0;
 }
+
 .addons-table td:only-child {
     border-radius: 18px;
 }
+
 .addons-table tbody tr:hover td {
     background: #fff8e1;
 }
+
 .addons-name-cell {
     display: flex;
     align-items: center;
     gap: 12px;
     min-width: 190px;
 }
+
 .addons-item-icon {
     display: grid;
     place-items: center;
@@ -255,22 +299,26 @@
     border-radius: 14px;
     background: #fff3cd;
 }
+
 .addons-name-cell > div:last-child {
     display: flex;
     flex-direction: column;
     min-width: 0;
     overflow-wrap: anywhere;
 }
+
 .addons-name-cell strong {
     font-size: 14px;
     font-weight: 500;
 }
+
 .addons-price {
     font-size: 16px;
     font-weight: 600;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
+
 .addons-recipe-link {
     display: inline-flex;
     align-items: center;
@@ -283,10 +331,12 @@
     font-size: 12px;
     white-space: nowrap;
 }
+
 .addons-recipe-link:hover {
     border-color: var(--amber);
     background: var(--amber);
 }
+
 .addons-sort-order {
     display: inline-grid;
     place-items: center;
@@ -297,6 +347,7 @@
     background: #fff;
     font-size: 12px;
 }
+
 .addons-status {
     display: inline-flex;
     align-items: center;
@@ -308,50 +359,63 @@
     font-weight: 600;
     white-space: nowrap;
 }
+
 .addons-status > i {
     width: 7px;
     height: 7px;
     border-radius: 50%;
     background: currentColor;
 }
+
 .addons-status.is-active {
     background: var(--green-bg);
     color: var(--green);
 }
+
 .addons-status.is-inactive {
     background: #e9e8e3;
     color: #5f5e58;
 }
+
 .addons-row-actions {
     display: flex;
+    align-items: center;
     gap: 6px;
     white-space: nowrap;
 }
+
 .addons-action-button {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    justify-content: center;
+    flex: 0 0 34px;
+    width: 34px;
+    min-width: 34px;
     height: 34px;
-    padding: 0 14px;
+    padding: 0;
+    aspect-ratio: 1;
     border: 1px solid var(--line);
-    border-radius: 99px;
+    border-radius: 50%;
     background: #fff;
     color: var(--ink);
-    font-size: 12px;
 }
+
 .addons-action-button:hover {
     border-color: var(--ink);
     background: var(--ink);
     color: #fff;
 }
+
 .addons-action-button.is-delete {
     color: var(--red);
 }
+
 .addons-action-button.is-delete:hover {
     border-color: var(--red-bg);
     background: var(--red-bg);
     color: var(--red);
 }
+
 .addons-table-state {
     display: flex;
     flex-direction: column;
@@ -363,9 +427,11 @@
     color: var(--muted);
     text-align: center;
 }
+
 .addons-table-state--empty {
     min-height: 240px;
 }
+
 .addons-table-state > svg {
     width: 52px;
     height: 52px;
@@ -374,12 +440,15 @@
     background: #fff3cd;
     color: var(--ink);
 }
+
 .addons-table-state strong {
     color: var(--ink);
     font-size: 16px;
     font-weight: 500;
 }
+
 /* Side drawer */
+
 .addons-modal-overlay {
     position: fixed;
     inset: 0;
@@ -390,6 +459,7 @@
     background: #1d1d1b66;
     backdrop-filter: blur(3px);
 }
+
 .addons-modal {
     display: flex;
     flex-direction: column;
@@ -402,26 +472,32 @@
     scrollbar-width: thin;
     animation: addons-slide 0.25s ease;
 }
+
 .addons-recipe-modal {
     max-width: 620px;
 }
+
 .addons-modal > * {
     flex-shrink: 0;
 }
+
 @keyframes addons-slide {
     from {
         opacity: 0;
         transform: translateX(40px);
     }
 }
+
 .addons-modal-overlay:has(.addons-delete-warning) {
     align-items: center;
     justify-content: center;
 }
+
 .addons-modal:has(.addons-delete-warning) {
     max-width: 440px;
     max-height: 100%;
 }
+
 .addons-modal-header {
     display: flex;
     align-items: center;
@@ -431,10 +507,12 @@
     padding: 22px;
     background: linear-gradient(120deg, #fff8e1, #ffe08a);
 }
+
 .addons-modal-header h2 {
     font-size: 24px;
     font-weight: 500;
 }
+
 .addons-modal-close {
     display: grid;
     place-items: center;
@@ -446,25 +524,31 @@
     background: #fff;
     color: var(--ink);
 }
+
 /* Forms */
+
 .addons-modal > .addons-form {
     flex: 1 0 auto;
 }
+
 .addons-form {
     display: flex;
     flex-direction: column;
     gap: 16px;
 }
+
 .addons-field {
     display: flex;
     flex-direction: column;
     gap: 7px;
     min-width: 0;
 }
+
 .addons-field label {
     font-size: 13px;
     font-weight: 500;
 }
+
 .addons-field input {
     width: 100%;
     min-height: 46px;
@@ -476,17 +560,20 @@
     color: var(--ink);
     font-size: 14px;
 }
+
 .addons-field input:focus,
 .addons-recipe-select-wrap select:focus,
 .addons-recipe-quantity:focus-within {
     border-color: var(--amber);
     box-shadow: 0 0 0 3px #ffc10733;
 }
+
 .addons-form-row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
 }
+
 .addons-form-note,
 .addons-recipe-note,
 .addons-inline-notice,
@@ -501,6 +588,7 @@
     font-size: 12px;
     line-height: 1.5;
 }
+
 .addons-form-error {
     padding: 11px 14px;
     border-radius: 14px;
@@ -508,6 +596,7 @@
     color: var(--red);
     font-size: 13px;
 }
+
 .addons-modal-actions {
     position: sticky;
     bottom: -22px;
@@ -519,27 +608,33 @@
     border-top: 1px solid var(--line);
     background: #fff;
 }
+
 /* Recipe builder */
+
 .addons-recipe-section-heading {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
     gap: 12px;
 }
+
 .addons-recipe-section-heading h3 {
     font-size: 17px;
     font-weight: 500;
 }
+
 .addons-recipe-section-heading p,
 .addons-recipe-section-heading > span {
     color: var(--muted);
     font-size: 12px;
 }
+
 .addons-recipe-list {
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
+
 .addons-recipe-line {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 130px 36px;
@@ -549,10 +644,12 @@
     border-radius: 18px;
     background: var(--soft);
 }
+
 .addons-recipe-select-wrap {
     position: relative;
     min-width: 0;
 }
+
 .addons-recipe-select-wrap select {
     width: 100%;
     height: 44px;
@@ -565,6 +662,7 @@
     color: var(--ink);
     font-size: 13px;
 }
+
 .addons-recipe-select-wrap > svg {
     position: absolute;
     top: 50%;
@@ -572,6 +670,7 @@
     transform: translateY(-50%);
     pointer-events: none;
 }
+
 .addons-recipe-quantity {
     display: flex;
     align-items: center;
@@ -583,6 +682,7 @@
     border-radius: 14px;
     background: #fff;
 }
+
 .addons-recipe-quantity input {
     width: 100%;
     min-width: 0;
@@ -591,10 +691,12 @@
     background: transparent;
     font-size: 14px;
 }
+
 .addons-recipe-quantity span {
     color: var(--muted);
     font-size: 12px;
 }
+
 .addons-remove-recipe-line {
     display: grid;
     place-items: center;
@@ -605,15 +707,18 @@
     background: #fff;
     color: var(--ink);
 }
+
 .addons-remove-recipe-line:hover:not(:disabled) {
     background: var(--red-bg);
     color: var(--red);
 }
+
 .addons-inactive-ingredient {
     grid-column: 1/-1;
     color: var(--red);
     font-size: 12px;
 }
+
 .addons-add-ingredient-button {
     display: inline-flex;
     align-self: flex-start;
@@ -628,14 +733,18 @@
     font-size: 12px;
     font-weight: 500;
 }
+
 .addons-delete-description {
     font-size: 14px;
     line-height: 1.6;
 }
+
 .addons-delete-warning {
     margin: 14px 0;
 }
+
 /* Responsive */
+
 @media (max-width: 650px) {
     .addons-layout {
         flex-direction: column;
@@ -643,38 +752,52 @@
         min-height: 100vh;
         overflow: visible;
     }
+
     .addons-page {
         margin: 8px;
         padding: 16px 10px;
         overflow: visible;
         border-radius: 20px;
     }
+
     .addons-main-section {
         padding: 12px;
     }
+
     .addons-search {
         flex-basis: 100%;
     }
+
     .addons-filter {
         flex: 1;
         min-width: 0;
     }
+
     .addons-modal-overlay {
         padding: 6px;
     }
 }
+
 @media (max-width: 450px) {
     .addons-form-row {
         grid-template-columns: 1fr;
     }
+
     .addons-recipe-line {
         grid-template-columns: minmax(0, 1fr) 92px 36px;
         gap: 5px;
     }
 }
+
 @media (prefers-reduced-motion: reduce) {
     .addons-layout * {
         animation: none !important;
         transition: none !important;
     }
+}
+
+.addons-filter select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
 }

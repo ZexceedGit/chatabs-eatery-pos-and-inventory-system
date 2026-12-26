@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 
 import Login from "./pages/auth/Login";
 import CashierPin from "./pages/auth/CashierPin";
+import ForgotPassword from "./pages/auth/ForgotPassword";
+import ResetPassword from "./pages/auth/ResetPassword";
 
 import Landing from "./pages/public/Landing";
 import ReviewForm from "./pages/public/ReviewForm";
@@ -47,7 +49,9 @@ const publicPages = {
     "/articles": ArticlesExpanded,
     "/features/friendly-ambiance": FeatureArticle,
     "/features/celebrations": FeatureArticle,
-    "/features/food": FeatureArticle
+    "/features/food": FeatureArticle,
+    "/forgot-password": ForgotPassword,
+    "/reset-password": ResetPassword
 };
 
 const inventoryPages = {

@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     Archive,
@@ -130,7 +131,14 @@ const getPaginationItems = (currentPage, totalPages) => {
     }
 
     if (currentPage >= totalPages - 2) {
-        return [1, "ellipsis", totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+        return [
+            1,
+            "ellipsis",
+            totalPages - 3,
+            totalPages - 2,
+            totalPages - 1,
+            totalPages
+        ];
     }
 
     return [
@@ -287,46 +295,27 @@ const CustomerReviewsManagement = () => {
         return total / ratedReviews.length;
     }, [ratedReviews]);
 
-    const positiveRatingCount = useMemo(
-        () => ratedReviews.filter((review) => review.rating >= 4).length,
-        [ratedReviews]
-    );
-
-    const positiveRatingRate = ratedReviews.length > 0
-        ? Math.round((positiveRatingCount / ratedReviews.length) * 100)
-        : 0;
-
-    const ratingBreakdown = useMemo(
-        () => [5, 4, 3, 2, 1].map((rating) => {
-            const count = ratedReviews.filter(
-                (review) => review.rating === rating
-            ).length;
-
-            return {
-                rating,
-                count,
-                percentage: ratedReviews.length > 0
-                    ? (count / ratedReviews.length) * 100
-                    : 0
-            };
-        }),
-        [ratedReviews]
-    );
-
     const totalPages = Math.max(
         1,
         Math.ceil(filteredReviews.length / REVIEWS_PER_PAGE)
     );
 
     const safeCurrentPage = Math.min(currentPage, totalPages);
+
     const paginatedReviews = filteredReviews.slice(
         (safeCurrentPage - 1) * REVIEWS_PER_PAGE,
         safeCurrentPage * REVIEWS_PER_PAGE
     );
-    const paginationItems = getPaginationItems(safeCurrentPage, totalPages);
+
+    const paginationItems = getPaginationItems(
+        safeCurrentPage,
+        totalPages
+    );
+
     const firstVisibleReview = filteredReviews.length > 0
         ? (safeCurrentPage - 1) * REVIEWS_PER_PAGE + 1
         : 0;
+
     const lastVisibleReview = Math.min(
         safeCurrentPage * REVIEWS_PER_PAGE,
         filteredReviews.length
@@ -588,6 +577,7 @@ const CustomerReviewsManagement = () => {
                                     <span className="customer-reviews-management-average-label">
                                         Average rating
                                     </span>
+
                                     <span className="customer-reviews-management-average-count">
                                         {ratedReviews.length} {ratedReviews.length === 1 ? "rating" : "ratings"}
                                     </span>
@@ -595,49 +585,30 @@ const CustomerReviewsManagement = () => {
 
                                 <div className="customer-reviews-management-average-main">
                                     <strong className="customer-reviews-management-average-value">
-                                        {ratedReviews.length > 0 ? averageRating.toFixed(1) : "—"}
+                                        {ratedReviews.length > 0
+                                            ? averageRating.toFixed(1)
+                                            : "—"}
                                     </strong>
+
                                     <div className="customer-reviews-management-average-stars">
                                         <CustomerReviewsManagementStars
                                             rating={Math.round(averageRating)}
-                                            size={17}
+                                            size={21}
                                         />
                                     </div>
                                 </div>
-                            </div>
 
-                            <div className="customer-reviews-management-breakdown">
-                                <div className="customer-reviews-management-breakdown-rows">
-                                    {ratingBreakdown.map((item) => (
-                                        <div
-                                            className="customer-reviews-management-breakdown-row"
-                                            key={item.rating}
-                                        >
-                                            <span className="customer-reviews-management-breakdown-label">
-                                                {item.rating} <Star size={11} fill="currentColor" />
-                                            </span>
-                                            <div className="customer-reviews-management-breakdown-track">
-                                                <span
-                                                    className="customer-reviews-management-breakdown-fill"
-                                                    style={{ width: `${item.percentage}%` }}
-                                                />
-                                            </div>
-                                            <span className="customer-reviews-management-breakdown-count">
-                                                {item.count}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                <div className="customer-reviews-management-positive-rate">
-                                    <span>Positive ratings (4–5 stars)</span>
-                                    <strong>{ratedReviews.length > 0 ? `${positiveRatingRate}%` : "—"}</strong>
-                                </div>
+                                <span className="customer-reviews-management-average-supporting">
+                                    Overall customer experience
+                                </span>
                             </div>
                         </div>
 
                         <div className="customer-reviews-management-overview-image">
-                            <img src={reviewerImage} alt="Customer sharing feedback" />
+                            <img
+                                src={reviewerImage}
+                                alt="Customer sharing feedback"
+                            />
                             <div className="customer-reviews-management-overview-image-overlay">
                                 <h2>Every review helps us serve you better.</h2>
                             </div>
@@ -645,7 +616,11 @@ const CustomerReviewsManagement = () => {
                     </section>
 
                     <section className="customer-reviews-management-toolbar">
-                        <div className="customer-reviews-management-filters" role="tablist" aria-label="Filter reviews">
+                        <div
+                            className="customer-reviews-management-filters"
+                            role="tablist"
+                            aria-label="Filter reviews"
+                        >
                             {filterOptions.map((filter) => (
                                 <button
                                     type="button"
@@ -656,6 +631,7 @@ const CustomerReviewsManagement = () => {
                                     onClick={() => setActiveFilter(filter)}
                                 >
                                     {filter}
+
                                     {filter === "Pending" && pendingCount > 0 && (
                                         <span className="customer-reviews-management-filter-count">
                                             {pendingCount}
@@ -673,6 +649,7 @@ const CustomerReviewsManagement = () => {
                                 value={searchTerm}
                                 onChange={(event) => setSearchTerm(event.target.value)}
                             />
+
                             {searchTerm && (
                                 <button
                                     type="button"
@@ -712,8 +689,13 @@ const CustomerReviewsManagement = () => {
                                     >
                                         <div className="customer-reviews-management-customer">
                                             <div className="customer-reviews-management-avatar">
-                                                <img src={reviewerImage} alt="" aria-hidden="true" />
+                                                <img
+                                                    src={reviewerImage}
+                                                    alt=""
+                                                    aria-hidden="true"
+                                                />
                                             </div>
+
                                             <div className="customer-reviews-management-customer-info">
                                                 <strong>{review.customer}</strong>
                                                 <span>{formatDate(review.submittedAt)}</span>
@@ -722,7 +704,11 @@ const CustomerReviewsManagement = () => {
 
                                         <div className="customer-reviews-management-review">
                                             <div className="customer-reviews-management-review-header">
-                                                <CustomerReviewsManagementStars rating={review.rating} size={16} />
+                                                <CustomerReviewsManagementStars
+                                                    rating={review.rating}
+                                                    size={16}
+                                                />
+
                                                 <span className={`customer-reviews-management-status ${review.status.toLowerCase()}`}>
                                                     {review.status}
                                                 </span>
@@ -743,6 +729,7 @@ const CustomerReviewsManagement = () => {
                                             {review.improvements.slice(0, 3).map((item) => (
                                                 <span key={item}>{item}</span>
                                             ))}
+
                                             {review.improvements.length > 3 && (
                                                 <span className="customer-reviews-management-card-tag-more">
                                                     +{review.improvements.length - 3}
@@ -752,6 +739,7 @@ const CustomerReviewsManagement = () => {
 
                                         <div className="customer-reviews-management-actions">
                                             {getStatusActions(review)}
+
                                             <button
                                                 type="button"
                                                 className="customer-reviews-management-action delete"
@@ -768,9 +756,13 @@ const CustomerReviewsManagement = () => {
                         ) : (
                             <div className="customer-reviews-management-empty">
                                 <MessageSquare size={26} />
+
                                 <strong>
-                                    {searchTerm ? "No matching reviews" : "No reviews found"}
+                                    {searchTerm
+                                        ? "No matching reviews"
+                                        : "No reviews found"}
                                 </strong>
+
                                 <p>
                                     {searchTerm
                                         ? "Try another search term or change the selected filter."
@@ -785,11 +777,15 @@ const CustomerReviewsManagement = () => {
                     {!loading && filteredReviews.length > 0 && (
                         <div className="customer-reviews-management-pagination">
                             <span className="customer-reviews-management-pagination-summary">
-                                Showing <strong>{firstVisibleReview}–{lastVisibleReview}</strong> of <strong>{filteredReviews.length}</strong> reviews
+                                Showing <strong>{firstVisibleReview}–{lastVisibleReview}</strong> of{" "}
+                                <strong>{filteredReviews.length}</strong> reviews
                             </span>
 
                             {totalPages > 1 && (
-                                <nav className="customer-reviews-management-pagination-controls" aria-label="Review pages">
+                                <nav
+                                    className="customer-reviews-management-pagination-controls"
+                                    aria-label="Review pages"
+                                >
                                     <button
                                         type="button"
                                         className="customer-reviews-management-page-button previous"
@@ -854,9 +850,12 @@ const CustomerReviewsManagement = () => {
                     >
                         <header className="customer-reviews-management-modal-header">
                             <div>
-                                <h2 id="customer-reviews-management-modal-title">Review Details</h2>
+                                <h2 id="customer-reviews-management-modal-title">
+                                    Review Details
+                                </h2>
                                 <p>Customer feedback submission</p>
                             </div>
+
                             <button
                                 type="button"
                                 className="customer-reviews-management-modal-close"
@@ -870,34 +869,54 @@ const CustomerReviewsManagement = () => {
                         <div className="customer-reviews-management-modal-body">
                             <div className="customer-reviews-management-detail-customer">
                                 <div className="customer-reviews-management-avatar large">
-                                    <img src={reviewerImage} alt="" aria-hidden="true" />
+                                    <img
+                                        src={reviewerImage}
+                                        alt=""
+                                        aria-hidden="true"
+                                    />
                                 </div>
+
                                 <div>
                                     <strong>{selectedReview.customer}</strong>
-                                    <span>Submitted {formatDate(selectedReview.submittedAt)}</span>
+                                    <span>
+                                        Submitted {formatDate(selectedReview.submittedAt)}
+                                    </span>
                                 </div>
+
                                 <span className={`customer-reviews-management-status ${selectedReview.status.toLowerCase()}`}>
                                     {selectedReview.status}
                                 </span>
                             </div>
 
                             <div className="customer-reviews-management-detail-section">
-                                <span className="customer-reviews-management-detail-label">Rating</span>
+                                <span className="customer-reviews-management-detail-label">
+                                    Rating
+                                </span>
+
                                 <div className="customer-reviews-management-rating-detail">
-                                    <CustomerReviewsManagementStars rating={selectedReview.rating} size={19} />
+                                    <CustomerReviewsManagementStars
+                                        rating={selectedReview.rating}
+                                        size={19}
+                                    />
                                     <strong>{selectedReview.rating} out of 5</strong>
                                 </div>
                             </div>
 
                             <div className="customer-reviews-management-detail-section">
-                                <span className="customer-reviews-management-detail-label">Comments</span>
+                                <span className="customer-reviews-management-detail-label">
+                                    Comments
+                                </span>
+
                                 <p className="customer-reviews-management-detail-comment">
                                     {selectedReview.message || "No comment was provided."}
                                 </p>
                             </div>
 
                             <div className="customer-reviews-management-detail-section">
-                                <span className="customer-reviews-management-detail-label">What could we improve?</span>
+                                <span className="customer-reviews-management-detail-label">
+                                    What could we improve?
+                                </span>
+
                                 {selectedReview.improvements.length > 0 ? (
                                     <div className="customer-reviews-management-improvements">
                                         {selectedReview.improvements.map((item) => (
@@ -912,7 +931,10 @@ const CustomerReviewsManagement = () => {
                             </div>
 
                             <div className="customer-reviews-management-detail-section">
-                                <span className="customer-reviews-management-detail-label">How did you dine?</span>
+                                <span className="customer-reviews-management-detail-label">
+                                    How did you dine?
+                                </span>
+
                                 <p className="customer-reviews-management-detail-value">
                                     {formatDiningMethod(selectedReview.diningMethod)}
                                 </p>
@@ -929,6 +951,7 @@ const CustomerReviewsManagement = () => {
                                 <Trash2 size={14} />
                                 Delete
                             </button>
+
                             <div>
                                 {getStatusActions(selectedReview)}
                             </div>
