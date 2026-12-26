@@ -60,6 +60,21 @@ interface ModifyResult {
   affectedRows: number;
 }
 
+interface InventoryReferenceRow {
+  tableName: string;
+  columnName: string;
+}
+
+interface InventoryReferenceCountRow {
+  referenceCount: number | string;
+}
+
+interface InventoryItemLockRow {
+  id: string;
+  name: string;
+  imagePath: string | null;
+}
+
 interface InventoryItemInput {
   sku: string | null;
   name: string;
@@ -411,9 +426,7 @@ const findInventoryCategory = async (
   return categories[0] || null;
 };
 
-const findInventoryItem = async (
-  id: string
-): Promise<InventoryItemRow | null> => {
+const findInventoryItem = async (id: string): Promise<InventoryItemRow | null> => {
   const items = await databaseQuery<InventoryItemRow[]>(
     `SELECT
       CAST(i.id AS CHAR) AS id,
@@ -519,6 +532,14 @@ const isDuplicateEntry = (error: unknown): boolean => {
   );
 };
 
+const isForeignKeyReferenceError = (error: unknown): boolean => {
+  return (
+    isRecord(error) &&
+    (error.code === "ER_ROW_IS_REFERENCED_2" ||
+      error.code === "ER_ROW_IS_REFERENCED")
+  );
+};
+
 const sendDatabaseError = (
   response: Response,
   error: unknown,
@@ -530,6 +551,15 @@ const sendDatabaseError = (
     response.status(409).json({
       success: false,
       message: "An inventory item with this SKU already exists.",
+    });
+
+    return;
+  }
+
+  if (isForeignKeyReferenceError(error)) {
+    response.status(409).json({
+      success: false,
+      message: "This inventory item is still referenced by another record and cannot be permanently deleted.",
     });
 
     return;
@@ -1027,7 +1057,7 @@ router.post("/:id/adjustments", async (request, response) => {
 
         response.status(404).json({
           success: false,
-          message: "Inventory item not found.",
+          message: "Inventory item not found or inactive.",
         });
 
         return;
@@ -1106,33 +1136,47 @@ router.post("/:id/adjustments", async (request, response) => {
 });
 
 router.delete("/:id", async (request, response) => {
+  const manager = await requireManager(request, response);
+
+  if (!manager) {
+    return;
+  }
+
+  const id = request.params.id;
+
+  if (!isValidDatabaseId(id)) {
+    response.status(400).json({
+      success: false,
+      message: "Invalid inventory item ID.",
+    });
+
+    return;
+  }
+
+  const connection = await databasePool.getConnection();
+  let imagePath: string | null = null;
+  let deletedName = "Inventory item";
+
   try {
-    const manager = await requireManager(request, response);
+    await connection.beginTransaction();
 
-    if (!manager) {
-      return;
-    }
-
-    const id = request.params.id;
-
-    if (!isValidDatabaseId(id)) {
-      response.status(400).json({
-        success: false,
-        message: "Invalid inventory item ID.",
-      });
-
-      return;
-    }
-
-    const result = await databaseQuery<ModifyResult>(
-      `UPDATE inventory_items
-      SET is_active = FALSE
+    const rows = await connection.query(
+      `SELECT
+        CAST(id AS CHAR) AS id,
+        name,
+        image_path AS imagePath
+      FROM inventory_items
       WHERE id = ?
-        AND is_active = TRUE`,
+      LIMIT 1
+      FOR UPDATE`,
       [id]
-    );
+    ) as InventoryItemLockRow[];
 
-    if (result.affectedRows === 0) {
+    const item = rows[0];
+
+    if (!item) {
+      await connection.rollback();
+
       response.status(404).json({
         success: false,
         message: "Inventory item not found.",
@@ -1141,17 +1185,137 @@ router.delete("/:id", async (request, response) => {
       return;
     }
 
-    response.status(200).json({
-      success: true,
-      message: "Inventory item deactivated successfully.",
-    });
+    imagePath = item.imagePath;
+    deletedName = item.name;
+
+    const references = await connection.query(
+      `SELECT
+        TABLE_NAME AS tableName,
+        COLUMN_NAME AS columnName
+      FROM information_schema.KEY_COLUMN_USAGE
+      WHERE CONSTRAINT_SCHEMA = DATABASE()
+        AND REFERENCED_TABLE_SCHEMA = DATABASE()
+        AND REFERENCED_TABLE_NAME = 'inventory_items'
+        AND REFERENCED_COLUMN_NAME = 'id'
+      UNION
+      SELECT
+        TABLE_NAME AS tableName,
+        COLUMN_NAME AS columnName
+      FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND COLUMN_NAME = 'inventory_item_id'
+        AND TABLE_NAME IN (
+          'stock_movements',
+          'recipe_ingredients',
+          'menu_item_extra_ingredients',
+          'add_on_ingredients'
+        )`
+    ) as InventoryReferenceRow[];
+
+    const dependencies: string[] = [];
+
+    for (const reference of references) {
+      const safeTableName = String(reference.tableName).replace(/`/g, "``");
+      const safeColumnName = String(reference.columnName).replace(/`/g, "``");
+
+      const countRows =
+        reference.tableName === "stock_movements" &&
+        reference.columnName === "inventory_item_id"
+          ? await connection.query(
+              `SELECT COUNT(*) AS referenceCount
+              FROM stock_movements
+              WHERE inventory_item_id = ?
+                AND COALESCE(reference_type, '') <> 'initial_stock'`,
+              [id]
+            ) as InventoryReferenceCountRow[]
+          : await connection.query(
+              `SELECT COUNT(*) AS referenceCount
+              FROM \`${safeTableName}\`
+              WHERE \`${safeColumnName}\` = ?`,
+              [id]
+            ) as InventoryReferenceCountRow[];
+
+      const referenceCount = Number(countRows[0]?.referenceCount ?? 0);
+
+      if (referenceCount > 0) {
+        const readableName = String(reference.tableName)
+          .replace(/_/g, " ")
+          .replace(/\b\w/g, (character) => character.toUpperCase());
+
+        dependencies.push(`${readableName} (${referenceCount})`);
+      }
+    }
+
+    if (dependencies.length > 0) {
+      await connection.rollback();
+
+      response.status(409).json({
+        success: false,
+        message: `Cannot permanently delete ${deletedName} because it is still referenced by ${dependencies.join(", ")}. The item must remain in inventory to preserve its linked records.`,
+        dependencies,
+      });
+
+      return;
+    }
+
+    await connection.query(
+      `DELETE FROM stock_movements
+      WHERE inventory_item_id = ?
+        AND reference_type = 'initial_stock'`,
+      [id]
+    );
+
+    const deleteResult = await connection.query(
+      `DELETE FROM inventory_items
+      WHERE id = ?`,
+      [id]
+    ) as unknown as ModifyResult;
+
+    if (Number(deleteResult.affectedRows) !== 1) {
+      await connection.rollback();
+
+      response.status(404).json({
+        success: false,
+        message: "Inventory item could not be deleted because it no longer exists.",
+      });
+
+      return;
+    }
+
+    await connection.commit();
   } catch (error) {
+    try {
+      await connection.rollback();
+    } catch (rollbackError) {
+      console.error("Inventory item deletion rollback failed:", rollbackError);
+    }
+
+    if (isForeignKeyReferenceError(error)) {
+      response.status(409).json({
+        success: false,
+        message: "This item is still referenced by another record and cannot be permanently deleted.",
+      });
+
+      return;
+    }
+
     sendDatabaseError(
       response,
       error,
-      "Failed to deactivate inventory item."
+      "Failed to permanently delete inventory item."
     );
+
+    return;
+  } finally {
+    connection.release();
   }
+
+  await removeInventoryImage(imagePath);
+
+  response.status(200).json({
+    success: true,
+    message: `${deletedName} was permanently deleted.`,
+  });
 });
 
 export default router;

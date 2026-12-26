@@ -18,7 +18,8 @@ import {
     ImagePlus,
     RefreshCw,
     ChevronLeft,
-    ChevronRight
+    ChevronRight,
+    Trash2
 } from "lucide-react";
 
 const API_BASE_URL =
@@ -54,7 +55,6 @@ const normalizeItem = (item) => ({
     lowStockAt: Number(item.reorderLevel ?? 0),
     costPerUnit: Number(item.costPerUnit || 0),
     imagePath: item.imagePath || null,
-    isActive: Boolean(item.isActive),
     createdAt: item.createdAt || null,
     updatedAt: item.updatedAt || null
 });
@@ -124,6 +124,9 @@ const Stocks = () => {
     const [form, setForm] = useState(emptyForm);
     const [formError, setFormError] = useState("");
     const [pageError, setPageError] = useState("");
+    const [pageNotice, setPageNotice] = useState("");
+    const [pageNoticeType, setPageNoticeType] = useState("success");
+    const [actionError, setActionError] = useState("");
 
     const [imageFile, setImageFile] = useState(null);
     const [imagePreview, setImagePreview] = useState("");
@@ -131,10 +134,16 @@ const Stocks = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+    const [isProcessingAction, setIsProcessingAction] = useState(false);
 
     const [adjustmentType, setAdjustmentType] = useState("Stock In");
     const [adjustmentQuantity, setAdjustmentQuantity] = useState("");
     const [adjustmentReason, setAdjustmentReason] = useState("");
+
+    const showOperationFeedback = (type, message) => {
+        setPageNoticeType(type);
+        setPageNotice(message);
+    };
 
     const loadInventory = useCallback(async (manual = false) => {
         if (manual) {
@@ -374,13 +383,55 @@ const Stocks = () => {
         setModal("add");
     };
 
+
+    const openDeleteModal = (item) => {
+        setSelectedItem(item);
+        setActionError("");
+        setModal("delete");
+    };
+
     const closeModal = () => {
-        if (isSaving) return;
+        if (isSaving || isProcessingAction) return;
 
         setModal("");
         setSelectedItem(null);
         setFormError("");
+        setActionError("");
         setImageFile(null);
+    };
+
+
+    const handleDeleteItem = async () => {
+        if (!selectedItem || isProcessingAction) return;
+
+        setIsProcessingAction(true);
+        setActionError("");
+        setPageError("");
+
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/inventory-items/${selectedItem.id}`,
+                { method: "DELETE", credentials: "include" }
+            );
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok || data.success === false) {
+                throw new Error(data.message || "Unable to permanently delete this item.");
+            }
+
+            const deletedName = selectedItem.name;
+            setItems((current) => current.filter((item) => item.id !== selectedItem.id));
+            showOperationFeedback("success", `${deletedName} was permanently deleted.`);
+            setModal("");
+            setSelectedItem(null);
+        } catch (error) {
+            const message = error.message || "Unable to permanently delete this item.";
+            setActionError(message);
+            showOperationFeedback("error", message);
+        } finally {
+            setIsProcessingAction(false);
+        }
     };
 
     const handleFormChange = (field, value) => {
@@ -491,7 +542,7 @@ const Stocks = () => {
 
             const data = await response.json().catch(() => ({}));
 
-            if (!response.ok) {
+            if (!response.ok || data.success === false) {
                 throw new Error(
                     data.message || "Unable to save inventory item."
                 );
@@ -514,10 +565,16 @@ const Stocks = () => {
             setSelectedItem(null);
             setFormError("");
             setImageFile(null);
-        } catch (error) {
-            setFormError(
-                error.message || "Unable to save inventory item."
+            showOperationFeedback(
+                "success",
+                isAdding
+                    ? `${savedItem.name} was added to inventory.`
+                    : `${savedItem.name} was updated successfully.`
             );
+        } catch (error) {
+            const message = error.message || "Unable to save inventory item.";
+            setFormError(message);
+            showOperationFeedback("error", message);
         } finally {
             setIsSaving(false);
         }
@@ -563,7 +620,7 @@ const Stocks = () => {
 
             const data = await response.json().catch(() => ({}));
 
-            if (!response.ok) {
+            if (!response.ok || data.success === false) {
                 throw new Error(
                     data.message || "Unable to adjust inventory stock."
                 );
@@ -579,11 +636,18 @@ const Stocks = () => {
                 );
             }
 
+            const adjustedItemName = selectedItem.name;
             setModal("");
             setSelectedItem(null);
             setFormError("");
+            showOperationFeedback(
+                "success",
+                `Stock for ${adjustedItemName} was adjusted successfully.`
+            );
         } catch (error) {
-            setFormError(error.message || "Unable to adjust stock.");
+            const message = error.message || "Unable to adjust stock.";
+            setFormError(message);
+            showOperationFeedback("error", message);
         } finally {
             setIsSaving(false);
         }
@@ -645,6 +709,28 @@ const Stocks = () => {
                             </button>
                         </div>
                     </header>
+
+                    {pageNotice && (
+                        <div
+                            className={`stocks-page-notice ${pageNoticeType === "error" ? "is-error" : "is-success"}`}
+                            role={pageNoticeType === "error" ? "alert" : "status"}
+                            aria-live={pageNoticeType === "error" ? "assertive" : "polite"}
+                        >
+                            {pageNoticeType === "error" ? (
+                                <AlertTriangle size={17} />
+                            ) : (
+                                <CheckCircle2 size={17} />
+                            )}
+                            <span>{pageNotice}</span>
+                            <button
+                                type="button"
+                                onClick={() => setPageNotice("")}
+                                aria-label="Dismiss message"
+                            >
+                                <X size={15} />
+                            </button>
+                        </div>
+                    )}
 
                     {pageError && (
                         <div className="stocks-page-error" role="alert">
@@ -770,6 +856,7 @@ const Stocks = () => {
                                 </select>
                             </label>
 
+
                             {(search ||
                                 categoryFilter !== "All Categories" ||
                                 statusFilter !== "All Status") && (
@@ -892,6 +979,7 @@ const Stocks = () => {
                                                         </span>
                                                     </td>
 
+
                                                     <td data-label="Actions">
                                                         <div className="stocks-item-actions">
                                                             <button
@@ -902,7 +990,6 @@ const Stocks = () => {
                                                                 title="View details"
                                                             >
                                                                 <Eye size={16} />
-                                                                <span>View</span>
                                                             </button>
 
                                                             <button
@@ -913,7 +1000,6 @@ const Stocks = () => {
                                                                 title="Adjust stock"
                                                             >
                                                                 <SlidersHorizontal size={15} />
-                                                                <span>Adjust</span>
                                                             </button>
 
                                                             <button
@@ -924,7 +1010,17 @@ const Stocks = () => {
                                                                 title="Edit item"
                                                             >
                                                                 <Pencil size={15} />
-                                                                <span>Edit</span>
+                                                            </button>
+
+
+                                                            <button
+                                                                type="button"
+                                                                className="stocks-item-action stocks-delete-action"
+                                                                onClick={() => openDeleteModal(item)}
+                                                                aria-label={`Permanently delete ${item.name}`}
+                                                                title="Permanently delete item"
+                                                            >
+                                                                <Trash2 size={15} />
                                                             </button>
                                                         </div>
                                                     </td>
@@ -1073,7 +1169,9 @@ const Stocks = () => {
                                             ? "Adjust Stock"
                                             : modal === "edit"
                                                 ? "Edit Item"
-                                                : "Add New Item"}
+                                                : modal === "delete"
+                                                    ? "Delete Item"
+                                                    : "Add New Item"}
                                 </h2>
                             </div>
 
@@ -1123,6 +1221,7 @@ const Stocks = () => {
                                         {getItemStatus(selectedItem)}
                                     </span>
                                 </div>
+
 
                                 <div className="stocks-details-grid">
                                     <div className="stocks-detail-stock">
@@ -1554,6 +1653,48 @@ const Stocks = () => {
                                 </div>
                             </form>
                         )}
+
+                        {modal === "delete" && selectedItem && (
+                            <div className="stocks-action-confirmation">
+                                <div className="stocks-action-confirmation-icon is-danger">
+                                    <Trash2 size={23} />
+                                </div>
+
+                                <div className="stocks-action-confirmation-copy">
+                                    <h3>Permanently delete item?</h3>
+                                    <p>
+                                        You are about to permanently delete <strong>{selectedItem.name}</strong>. This is only allowed when the item has no recipe or stock history references.
+                                    </p>
+                                </div>
+
+                                {actionError && (
+                                    <div className="stocks-action-error" role="alert">
+                                        <AlertTriangle size={16} />
+                                        <span>{actionError}</span>
+                                    </div>
+                                )}
+
+                                <div className="stocks-modal-actions">
+                                    <button
+                                        type="button"
+                                        className="stocks-modal-cancel"
+                                        onClick={closeModal}
+                                        disabled={isProcessingAction}
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="stocks-modal-danger"
+                                        onClick={handleDeleteItem}
+                                        disabled={isProcessingAction}
+                                    >
+                                        {isProcessingAction ? "Deleting..." : "Delete Permanently"}
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
                     </section>
                 </div>
             )}
