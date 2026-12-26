@@ -160,14 +160,10 @@ For additional setup information, refer to the project's documentation as develo
 
 ## 👤 Developer
 
-**Developed for:** Chatabs
+**Developed for:** Chatabs Eatery
 
 **Developer:**
-- Your Name
-
-**Institution:** Add institution name
-
-**Academic Program:** Add degree program
+- Cedrick Eusebio
 
 **Academic Year:** 2026–2027
 
