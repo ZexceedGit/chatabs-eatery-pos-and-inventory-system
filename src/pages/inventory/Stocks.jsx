@@ -38,6 +38,15 @@ const emptyForm = {
     costPerUnit: "0"
 };
 
+const formatDisplayName = (value) =>
+    String(value ?? "")
+        .toLocaleLowerCase("en-PH")
+        .replace(
+            /(^|[\s\-\/'&(.])([\p{L}\p{N}])/gu,
+            (_, prefix, character) =>
+                `${prefix}${character.toLocaleUpperCase("en-PH")}`
+        );
+
 const getImageUrl = (imagePath) => {
     if (!imagePath) return "";
 
@@ -383,7 +392,6 @@ const Stocks = () => {
         setModal("add");
     };
 
-
     const openDeleteModal = (item) => {
         setSelectedItem(item);
         setActionError("");
@@ -399,7 +407,6 @@ const Stocks = () => {
         setActionError("");
         setImageFile(null);
     };
-
 
     const handleDeleteItem = async () => {
         if (!selectedItem || isProcessingAction) return;
@@ -417,16 +424,28 @@ const Stocks = () => {
             const data = await response.json().catch(() => ({}));
 
             if (!response.ok || data.success === false) {
-                throw new Error(data.message || "Unable to permanently delete this item.");
+                throw new Error(
+                    data.message || "Unable to permanently delete this item."
+                );
             }
 
             const deletedName = selectedItem.name;
-            setItems((current) => current.filter((item) => item.id !== selectedItem.id));
-            showOperationFeedback("success", `${deletedName} was permanently deleted.`);
+
+            setItems((current) =>
+                current.filter((item) => item.id !== selectedItem.id)
+            );
+
+            showOperationFeedback(
+                "success",
+                `${formatDisplayName(deletedName)} was permanently deleted.`
+            );
+
             setModal("");
             setSelectedItem(null);
         } catch (error) {
-            const message = error.message || "Unable to permanently delete this item.";
+            const message =
+                error.message || "Unable to permanently delete this item.";
+
             setActionError(message);
             showOperationFeedback("error", message);
         } finally {
@@ -552,7 +571,9 @@ const Stocks = () => {
 
             if (isAdding) {
                 setItems((current) => [...current, savedItem]);
-                setCurrentPage(Math.ceil((items.length + 1) / ITEMS_PER_PAGE));
+                setCurrentPage(
+                    Math.ceil((items.length + 1) / ITEMS_PER_PAGE)
+                );
             } else {
                 setItems((current) =>
                     current.map((item) =>
@@ -565,14 +586,17 @@ const Stocks = () => {
             setSelectedItem(null);
             setFormError("");
             setImageFile(null);
+
             showOperationFeedback(
                 "success",
                 isAdding
-                    ? `${savedItem.name} was added to inventory.`
-                    : `${savedItem.name} was updated successfully.`
+                    ? `${formatDisplayName(savedItem.name)} was added to inventory.`
+                    : `${formatDisplayName(savedItem.name)} was updated successfully.`
             );
         } catch (error) {
-            const message = error.message || "Unable to save inventory item.";
+            const message =
+                error.message || "Unable to save inventory item.";
+
             setFormError(message);
             showOperationFeedback("error", message);
         } finally {
@@ -637,15 +661,18 @@ const Stocks = () => {
             }
 
             const adjustedItemName = selectedItem.name;
+
             setModal("");
             setSelectedItem(null);
             setFormError("");
+
             showOperationFeedback(
                 "success",
-                `Stock for ${adjustedItemName} was adjusted successfully.`
+                `Stock for ${formatDisplayName(adjustedItemName)} was adjusted successfully.`
             );
         } catch (error) {
             const message = error.message || "Unable to adjust stock.";
+
             setFormError(message);
             showOperationFeedback("error", message);
         } finally {
@@ -721,7 +748,9 @@ const Stocks = () => {
                             ) : (
                                 <CheckCircle2 size={17} />
                             )}
+
                             <span>{pageNotice}</span>
+
                             <button
                                 type="button"
                                 onClick={() => setPageNotice("")}
@@ -834,7 +863,7 @@ const Stocks = () => {
 
                                     {categoryNames.map((category) => (
                                         <option key={category} value={category}>
-                                            {category}
+                                            {formatDisplayName(category)}
                                         </option>
                                     ))}
                                 </select>
@@ -856,7 +885,6 @@ const Stocks = () => {
                                 </select>
                             </label>
 
-
                             {(search ||
                                 categoryFilter !== "All Categories" ||
                                 statusFilter !== "All Status") && (
@@ -870,10 +898,7 @@ const Stocks = () => {
                                 </button>
                             )}
 
-                            <span
-                                className="stocks-result-count"
-                                style={{ marginLeft: "auto" }}
-                            >
+                            <span className="stocks-result-count" style={{ marginLeft: "auto" }}>
                                 {filteredItems.length.toLocaleString("en-PH")}{" "}
                                 {filteredItems.length === 1 ? "item" : "items"}
                             </span>
@@ -924,7 +949,7 @@ const Stocks = () => {
                                                             {item.imagePath ? (
                                                                 <img
                                                                     src={getImageUrl(item.imagePath)}
-                                                                    alt={item.name}
+                                                                    alt={formatDisplayName(item.name)}
                                                                     className="stocks-table-item-icon"
                                                                 />
                                                             ) : (
@@ -934,7 +959,9 @@ const Stocks = () => {
                                                             )}
 
                                                             <div className="stocks-item-info">
-                                                                <strong>{item.name}</strong>
+                                                                <strong>
+                                                                    {formatDisplayName(item.name)}
+                                                                </strong>
 
                                                                 <span>
                                                                     {item.sku
@@ -947,7 +974,7 @@ const Stocks = () => {
 
                                                     <td data-label="Category">
                                                         <span className="stocks-table-category">
-                                                            {item.category}
+                                                            {formatDisplayName(item.category)}
                                                         </span>
                                                     </td>
 
@@ -979,14 +1006,13 @@ const Stocks = () => {
                                                         </span>
                                                     </td>
 
-
                                                     <td data-label="Actions">
                                                         <div className="stocks-item-actions">
                                                             <button
                                                                 type="button"
                                                                 className="stocks-item-action"
                                                                 onClick={() => openDetails(item)}
-                                                                aria-label={`View ${item.name} details`}
+                                                                aria-label={`View ${formatDisplayName(item.name)} details`}
                                                                 title="View details"
                                                             >
                                                                 <Eye size={16} />
@@ -996,7 +1022,7 @@ const Stocks = () => {
                                                                 type="button"
                                                                 className="stocks-item-action"
                                                                 onClick={() => openAdjust(item)}
-                                                                aria-label={`Adjust ${item.name} stock`}
+                                                                aria-label={`Adjust ${formatDisplayName(item.name)} stock`}
                                                                 title="Adjust stock"
                                                             >
                                                                 <SlidersHorizontal size={15} />
@@ -1006,18 +1032,17 @@ const Stocks = () => {
                                                                 type="button"
                                                                 className="stocks-item-action"
                                                                 onClick={() => openEdit(item)}
-                                                                aria-label={`Edit ${item.name}`}
+                                                                aria-label={`Edit ${formatDisplayName(item.name)}`}
                                                                 title="Edit item"
                                                             >
                                                                 <Pencil size={15} />
                                                             </button>
 
-
                                                             <button
                                                                 type="button"
                                                                 className="stocks-item-action stocks-delete-action"
                                                                 onClick={() => openDeleteModal(item)}
-                                                                aria-label={`Permanently delete ${item.name}`}
+                                                                aria-label={`Permanently delete ${formatDisplayName(item.name)}`}
                                                                 title="Permanently delete item"
                                                             >
                                                                 <Trash2 size={15} />
@@ -1192,7 +1217,7 @@ const Stocks = () => {
                                     {selectedItem.imagePath ? (
                                         <img
                                             src={getImageUrl(selectedItem.imagePath)}
-                                            alt={selectedItem.name}
+                                            alt={formatDisplayName(selectedItem.name)}
                                             className="stocks-details-icon"
                                         />
                                     ) : (
@@ -1202,8 +1227,13 @@ const Stocks = () => {
                                     )}
 
                                     <div className="stocks-details-name">
-                                        <h3>{selectedItem.name}</h3>
-                                        <span>{selectedItem.category}</span>
+                                        <h3>
+                                            {formatDisplayName(selectedItem.name)}
+                                        </h3>
+
+                                        <span>
+                                            {formatDisplayName(selectedItem.category)}
+                                        </span>
 
                                         <span className="stocks-details-sku">
                                             {selectedItem.sku
@@ -1221,7 +1251,6 @@ const Stocks = () => {
                                         {getItemStatus(selectedItem)}
                                     </span>
                                 </div>
-
 
                                 <div className="stocks-details-grid">
                                     <div className="stocks-detail-stock">
@@ -1246,7 +1275,9 @@ const Stocks = () => {
 
                                     <div>
                                         <span>Category</span>
-                                        <strong>{selectedItem.category}</strong>
+                                        <strong>
+                                            {formatDisplayName(selectedItem.category)}
+                                        </strong>
                                     </div>
 
                                     <div>
@@ -1292,7 +1323,7 @@ const Stocks = () => {
                                     {selectedItem.imagePath ? (
                                         <img
                                             src={getImageUrl(selectedItem.imagePath)}
-                                            alt={selectedItem.name}
+                                            alt={formatDisplayName(selectedItem.name)}
                                             className="stocks-table-item-icon"
                                         />
                                     ) : (
@@ -1302,7 +1333,10 @@ const Stocks = () => {
                                     )}
 
                                     <div>
-                                        <strong>{selectedItem.name}</strong>
+                                        <strong>
+                                            {formatDisplayName(selectedItem.name)}
+                                        </strong>
+
                                         <span>
                                             Current stock:{" "}
                                             {selectedItem.quantity} {selectedItem.unit}
@@ -1525,7 +1559,7 @@ const Stocks = () => {
                                                 key={category.id}
                                                 value={category.id}
                                             >
-                                                {category.name}
+                                                {formatDisplayName(category.name)}
                                             </option>
                                         ))}
                                     </select>
@@ -1662,8 +1696,14 @@ const Stocks = () => {
 
                                 <div className="stocks-action-confirmation-copy">
                                     <h3>Permanently delete item?</h3>
+
                                     <p>
-                                        You are about to permanently delete <strong>{selectedItem.name}</strong>. This is only allowed when the item has no recipe or stock history references.
+                                        You are about to permanently delete{" "}
+                                        <strong>
+                                            {formatDisplayName(selectedItem.name)}
+                                        </strong>
+                                        . This is only allowed when the item has
+                                        no recipe or stock history references.
                                     </p>
                                 </div>
 
@@ -1683,18 +1723,20 @@ const Stocks = () => {
                                     >
                                         Cancel
                                     </button>
+
                                     <button
                                         type="button"
                                         className="stocks-modal-danger"
                                         onClick={handleDeleteItem}
                                         disabled={isProcessingAction}
                                     >
-                                        {isProcessingAction ? "Deleting..." : "Delete Permanently"}
+                                        {isProcessingAction
+                                            ? "Deleting..."
+                                            : "Delete Permanently"}
                                     </button>
                                 </div>
                             </div>
                         )}
-
                     </section>
                 </div>
             )}

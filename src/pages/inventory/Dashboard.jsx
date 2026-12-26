@@ -30,6 +30,15 @@ const toBoolean = (value, fallback = true) => {
     );
 };
 
+const formatDisplayName = (value) =>
+    String(value ?? "")
+        .toLocaleLowerCase("en-PH")
+        .replace(
+            /(^|[\s\-\/'&(.])([\p{L}\p{N}])/gu,
+            (_, prefix, character) =>
+                `${prefix}${character.toLocaleUpperCase("en-PH")}`,
+        );
+
 const normalizeInventoryItem = (item) => ({
     id: String(item.id),
     name: item.name || "Unnamed item",
@@ -123,8 +132,8 @@ const IngredientAvatar = ({ item }) => {
     return (
         <span
             className="dashboard-hero-avatar"
-            title={item.name}
-            aria-label={item.name}
+            title={formatDisplayName(item.name)}
+            aria-label={formatDisplayName(item.name)}
         >
             {item.image && !imageFailed ? (
                 <img
@@ -254,6 +263,7 @@ const Dashboard = () => {
 
     const displayedRestockItems = lowStockItems.slice(0, 5);
     const heroRestockItems = lowStockItems.slice(0, 3);
+
     const otherRestockCount = Math.max(
         lowStockItems.length - heroRestockItems.length,
         0,
@@ -437,7 +447,12 @@ const Dashboard = () => {
                                             : "Pantry status"}
                                     </span>
 
-                                    <h2>{hero.title}</h2>
+                                    <h2>
+                                        {urgent && !loading && !invError
+                                            ? formatDisplayName(hero.title)
+                                            : hero.title}
+                                    </h2>
+
                                     <p>{hero.text}</p>
 
                                     {urgent && !loading && !invError && (
@@ -605,7 +620,7 @@ const Dashboard = () => {
                                                 >
                                                     <div className="dashboard-stock-name">
                                                         <strong>
-                                                            {item.name}
+                                                            {formatDisplayName(item.name)}
                                                         </strong>
                                                         <small>
                                                             Reorder at{" "}
@@ -818,7 +833,7 @@ const Dashboard = () => {
 
                                                     <div className="dashboard-restock-item-copy">
                                                         <strong>
-                                                            {item.name}
+                                                            {formatDisplayName(item.name)}
                                                         </strong>
                                                         <span>
                                                             Reorder at{" "}
