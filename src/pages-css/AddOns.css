@@ -795,3 +795,9 @@
         transition: none !important;
     }
 }
+
+.addons-filter select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+}

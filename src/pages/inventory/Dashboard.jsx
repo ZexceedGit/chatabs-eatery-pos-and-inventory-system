@@ -1,14 +1,16 @@
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import InventoryBar from "../../components/InventoryBar/InventoryBar";
 import "../../pages-css/Dashboard.css";
 import {
     AlertTriangle,
     ArrowUpRight,
-    CheckCircle2,
     Bell,
+    CheckCircle2,
     Package,
     RefreshCw,
     UtensilsCrossed,
+    Wheat,
 } from "lucide-react";
 
 const API_BASE_URL =
@@ -38,6 +40,13 @@ const normalizeInventoryItem = (item) => ({
     lowStockAt: Number(
         item.reorderLevel ?? item.reorder_level ?? item.lowStockAt ?? 0,
     ),
+    image:
+        item.imageUrl ??
+        item.image_url ??
+        item.image ??
+        item.photoUrl ??
+        item.photo_url ??
+        "",
     isActive: toBoolean(item.isActive ?? item.is_active),
 });
 
@@ -46,6 +55,7 @@ const normalizeMenuItem = (item) => {
     const isAvailable = toBoolean(
         item.isAvailable ?? item.is_available ?? item.available,
     );
+
     return {
         id: String(item.id),
         name: item.name || "Unnamed menu item",
@@ -66,7 +76,12 @@ const getStockPercentage = (item) => {
     return Math.min(Math.round((item.quantity / item.lowStockAt) * 100), 100);
 };
 
-const STATUS_ORDER = { "Out of Stock": 0, "Low Stock": 1, "In Stock": 2 };
+const STATUS_ORDER = {
+    "Out of Stock": 0,
+    "Low Stock": 1,
+    "In Stock": 2,
+};
+
 const STATUS_CLASS = {
     "Out of Stock": "out",
     "Low Stock": "low",
@@ -74,11 +89,17 @@ const STATUS_CLASS = {
 };
 
 const formatNumber = (value) => Number(value || 0).toLocaleString("en-PH");
+
 const formatQuantity = (value) =>
-    Number(value || 0).toLocaleString("en-PH", { maximumFractionDigits: 3 });
+    Number(value || 0).toLocaleString("en-PH", {
+        maximumFractionDigits: 3,
+    });
+
 const percent = (part, total) =>
     total > 0 ? Math.round((part / total) * 100) : 0;
+
 const formatPercent = (value) => `${Math.round(Number(value) || 0)}%`;
+
 const plural = (count, one, many) =>
     `${formatNumber(count)} ${count === 1 ? one : many}`;
 
@@ -90,9 +111,32 @@ const getGreeting = () => {
             timeZone: "Asia/Manila",
         }).format(new Date()),
     );
+
     if (hour < 12) return "Good morning";
     if (hour < 18) return "Good afternoon";
     return "Good evening";
+};
+
+const IngredientAvatar = ({ item }) => {
+    const [imageFailed, setImageFailed] = useState(false);
+
+    return (
+        <span
+            className="dashboard-hero-avatar"
+            title={item.name}
+            aria-label={item.name}
+        >
+            {item.image && !imageFailed ? (
+                <img
+                    src={item.image}
+                    alt=""
+                    onError={() => setImageFailed(true)}
+                />
+            ) : (
+                <Wheat size={17} strokeWidth={1.8} />
+            )}
+        </span>
+    );
 };
 
 const Empty = ({ icon: Icon, spin, className, children }) => (
@@ -107,6 +151,7 @@ const Dashboard = () => {
     const [menuItems, setMenuItems] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+
     const [resourceErrors, setResourceErrors] = useState({
         inventory: "",
         menu: "",
@@ -115,16 +160,20 @@ const Dashboard = () => {
     const loadDashboard = useCallback(async (manual = false) => {
         if (manual) setRefreshing(true);
         else setLoading(true);
+
         setResourceErrors({ inventory: "", menu: "" });
 
         const fetchResource = async (endpoint, fallbackMessage) => {
             const response = await fetch(`${API_BASE_URL}${endpoint}`, {
                 credentials: "include",
             });
+
             const payload = await response.json().catch(() => ({}));
+
             if (!response.ok || payload.success === false) {
                 throw new Error(payload.message || fallbackMessage);
             }
+
             return payload;
         };
 
@@ -135,6 +184,7 @@ const Dashboard = () => {
             ),
             fetchResource("/api/menu-items", "Unable to load menu items."),
         ]);
+
         const errors = { inventory: "", menu: "" };
 
         if (inventory.status === "fulfilled") {
@@ -175,9 +225,11 @@ const Dashboard = () => {
             activeInventoryItems.reduce(
                 (counts, item) => {
                     const status = getItemStatus(item);
+
                     if (status === "In Stock") counts.inStock += 1;
                     if (status === "Low Stock") counts.lowStock += 1;
                     if (status === "Out of Stock") counts.outOfStock += 1;
+
                     return counts;
                 },
                 { inStock: 0, lowStock: 0, outOfStock: 0 },
@@ -201,6 +253,11 @@ const Dashboard = () => {
     );
 
     const displayedRestockItems = lowStockItems.slice(0, 5);
+    const heroRestockItems = lowStockItems.slice(0, 3);
+    const otherRestockCount = Math.max(
+        lowStockItems.length - heroRestockItems.length,
+        0,
+    );
 
     const displayedStockItems = useMemo(
         () =>
@@ -218,14 +275,17 @@ const Dashboard = () => {
     const availableCount = menuItems.filter((item) => item.available).length;
     const unavailableCount = menuItems.length - availableCount;
     const availabilityPercent = percent(availableCount, menuItems.length);
+
     const attentionRate = percent(
         lowStockItems.length,
         activeInventoryItems.length,
     );
+
     const stockHealthRate = percent(
         stockCounts.inStock,
         activeInventoryItems.length,
     );
+
     const urgent = lowStockItems[0];
 
     const operationalAlerts = useMemo(
@@ -255,6 +315,7 @@ const Dashboard = () => {
 
     const invError = resourceErrors.inventory;
     const menuError = resourceErrors.menu;
+
     const invValue = (value) => (loading || invError ? "—" : value);
     const menuValue = (value) => (loading || menuError ? "—" : value);
 
@@ -291,26 +352,28 @@ const Dashboard = () => {
         title: "Your pantry is stocked",
         text: "Every active ingredient is above its reorder level.",
     };
-    if (loading)
+
+    if (loading) {
         hero = {
             title: "Checking the pantry",
             text: "Loading your stock levels.",
         };
-    else if (invError)
+    } else if (invError) {
         hero = {
             title: "Stock levels unavailable",
             text: "Refresh to try loading your inventory again.",
         };
-    else if (urgent)
+    } else if (urgent) {
         hero = {
             title: urgent.name,
-            text: `${formatQuantity(urgent.quantity)} ${urgent.unit} left. Reorder level is ${formatQuantity(urgent.lowStockAt)} ${urgent.unit}.`,
+            text: "This ingredient is at or below its reorder point.",
         };
-    else if (!activeInventoryItems.length)
+    } else if (!activeInventoryItems.length) {
         hero = {
             title: "Set up your pantry",
             text: "Add ingredients to start tracking stock.",
         };
+    }
 
     return (
         <div className="inventory-layout inventory-dashboard-layout">
@@ -320,11 +383,13 @@ const Dashboard = () => {
                 <div className="dashboard-container">
                     <header className="dashboard-topbar">
                         <div className="dashboard-heading">
-                            <h1>{getGreeting()}, Mr. Richard</h1>
+                            <h1>{getGreeting()}, Mr. Richard 👋</h1>
                             <p>Here’s your kitchen stock today.</p>
                         </div>
+
                         <div className="dashboard-topbar-actions">
                             <span className="dashboard-date">{dateToday}</span>
+
                             <button
                                 type="button"
                                 className="dashboard-refresh"
@@ -336,7 +401,7 @@ const Dashboard = () => {
                                     className={
                                         refreshing ? "dashboard-spinning" : ""
                                     }
-                                />{" "}
+                                />
                                 Refresh
                             </button>
                         </div>
@@ -346,9 +411,12 @@ const Dashboard = () => {
                         <div className="dashboard-error-banner" role="alert">
                             <AlertTriangle size={18} />
                             <span>
-                                <strong>Some information didn’t load.</strong>{" "}
+                                <strong>
+                                    Some information didn’t load.
+                                </strong>{" "}
                                 {invError} {menuError}
                             </span>
+
                             <button
                                 type="button"
                                 onClick={() => loadDashboard(true)}
@@ -368,19 +436,51 @@ const Dashboard = () => {
                                             ? "Restock next"
                                             : "Pantry status"}
                                     </span>
+
                                     <h2>{hero.title}</h2>
                                     <p>{hero.text}</p>
+
+                                    {urgent && !loading && !invError && (
+                                        <div className="dashboard-hero-restock-summary">
+                                            <div
+                                                className="dashboard-hero-avatar-stack"
+                                                role="group"
+                                                aria-label="Ingredients needing restocking"
+                                            >
+                                                {heroRestockItems.map(
+                                                    (item) => (
+                                                        <IngredientAvatar
+                                                            key={item.id}
+                                                            item={item}
+                                                        />
+                                                    ),
+                                                )}
+                                            </div>
+
+                                            <span className="dashboard-hero-restock-summary-text">
+                                                {otherRestockCount > 0
+                                                    ? `+${otherRestockCount} other ${otherRestockCount === 1 ? "item" : "items"} need attention`
+                                                    : plural(
+                                                          lowStockItems.length,
+                                                          "ingredient needs restocking",
+                                                          "ingredients need restocking",
+                                                      )}
+                                            </span>
+                                        </div>
+                                    )}
                                 </div>
+
                                 <div className="dashboard-hero-actions">
                                     <a
                                         href="/inventory/categories"
                                         className="dashboard-hero-secondary"
                                     >
-                                        <UtensilsCrossed size={15} /> Manage
-                                        menu
+                                        <UtensilsCrossed size={15} />
+                                        Manage menu
                                     </a>
+
                                     <a href="/inventory/items">
-                                        View inventory{" "}
+                                        View inventory
                                         <ArrowUpRight size={15} />
                                     </a>
                                 </div>
@@ -396,15 +496,18 @@ const Dashboard = () => {
                                             )}
                                         </span>
                                     </div>
+
                                     <strong className="dashboard-metric-value">
                                         {invValue(
                                             formatNumber(lowStockItems.length),
                                         )}
                                     </strong>
+
                                     <span className="dashboard-metric-description">
                                         Of active stock items
                                     </span>
                                 </article>
+
                                 <article className="dashboard-metric">
                                     <div className="dashboard-metric-top">
                                         <span>Inventory items</span>
@@ -414,6 +517,7 @@ const Dashboard = () => {
                                             )}
                                         </span>
                                     </div>
+
                                     <strong className="dashboard-metric-value">
                                         {invValue(
                                             formatNumber(
@@ -421,10 +525,12 @@ const Dashboard = () => {
                                             ),
                                         )}
                                     </strong>
+
                                     <span className="dashboard-metric-description">
                                         Active stock items
                                     </span>
                                 </article>
+
                                 <article className="dashboard-metric">
                                     <div className="dashboard-metric-top">
                                         <span>Available menu</span>
@@ -436,11 +542,13 @@ const Dashboard = () => {
                                             )}
                                         </span>
                                     </div>
+
                                     <strong className="dashboard-metric-value">
                                         {menuValue(
                                             formatNumber(availableCount),
                                         )}
                                     </strong>
+
                                     <span className="dashboard-metric-description">
                                         Ready for POS
                                     </span>
@@ -450,6 +558,7 @@ const Dashboard = () => {
                             <section className="dashboard-panel dashboard-stock-panel">
                                 <div className="dashboard-stock-header">
                                     <h3>Kitchen stock</h3>
+
                                     {!invError &&
                                         activeInventoryItems.length > 5 && (
                                             <span className="dashboard-stock-count">
@@ -488,6 +597,7 @@ const Dashboard = () => {
                                     <div className="dashboard-stock-list">
                                         {displayedStockItems.map((item) => {
                                             const status = getItemStatus(item);
+
                                             return (
                                                 <div
                                                     className={`dashboard-stock-row ${STATUS_CLASS[status]}`}
@@ -505,6 +615,7 @@ const Dashboard = () => {
                                                             {item.unit}
                                                         </small>
                                                     </div>
+
                                                     <div className="dashboard-stock-level">
                                                         <strong className="dashboard-stock-level-value">
                                                             {formatQuantity(
@@ -512,6 +623,7 @@ const Dashboard = () => {
                                                             )}{" "}
                                                             {item.unit}
                                                         </strong>
+
                                                         <div className="dashboard-stock-meter">
                                                             <span
                                                                 style={{
@@ -520,6 +632,7 @@ const Dashboard = () => {
                                                             />
                                                         </div>
                                                     </div>
+
                                                     <span className="dashboard-stock-status">
                                                         {status}
                                                     </span>
@@ -532,10 +645,72 @@ const Dashboard = () => {
                         </div>
 
                         <aside className="dashboard-overview-aside">
+                            <section className="dashboard-panel dashboard-notifications-panel">
+                                <div className="dashboard-panel-heading">
+                                    <h3>Notifications</h3>
+                                    <span>
+                                        {loading
+                                            ? "—"
+                                            : plural(
+                                                  operationalAlerts.length,
+                                                  "alert",
+                                                  "alerts",
+                                              )}
+                                    </span>
+                                </div>
+
+                                {loading ? (
+                                    <Empty
+                                        className="dashboard-aside-loading"
+                                        icon={RefreshCw}
+                                        spin
+                                    >
+                                        Checking operations…
+                                    </Empty>
+                                ) : operationalAlerts.length ? (
+                                    <div className="dashboard-alert-list">
+                                        {operationalAlerts.map((alert) => (
+                                            <div
+                                                className={`dashboard-alert-item ${alert.type}`}
+                                                key={alert.id}
+                                            >
+                                                <div className="dashboard-alert-indicator">
+                                                    <Bell size={16} />
+                                                </div>
+
+                                                <div className="dashboard-alert-copy">
+                                                    <strong>
+                                                        {alert.title}
+                                                    </strong>
+                                                    <span>
+                                                        {alert.description}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : invError || menuError ? (
+                                    <Empty
+                                        className="dashboard-notification-empty"
+                                        icon={AlertTriangle}
+                                    >
+                                        Some information could not be checked.
+                                    </Empty>
+                                ) : (
+                                    <Empty
+                                        className="dashboard-notification-empty is-clear"
+                                        icon={CheckCircle2}
+                                    >
+                                        All clear. No issues need attention.
+                                    </Empty>
+                                )}
+                            </section>
+
                             <section className="dashboard-panel dashboard-health-panel">
                                 <div className="dashboard-panel-heading">
                                     <h3>Stock health</h3>
                                 </div>
+
                                 <div className="dashboard-health-gauge">
                                     <svg
                                         viewBox="0 0 170 170"
@@ -549,6 +724,7 @@ const Dashboard = () => {
                                                           ring.count,
                                                           activeInventoryItems.length,
                                                       );
+
                                             return (
                                                 <g
                                                     key={ring.tone}
@@ -560,6 +736,7 @@ const Dashboard = () => {
                                                         cy="85"
                                                         r={ring.radius}
                                                     />
+
                                                     {share > 0 && (
                                                         <circle
                                                             className={`dashboard-health-arc ${ring.tone}`}
@@ -574,10 +751,12 @@ const Dashboard = () => {
                                             );
                                         })}
                                     </svg>
+
                                     <strong>
                                         {invValue(`${stockHealthRate}%`)}
                                     </strong>
                                 </div>
+
                                 {rings.map((ring) => (
                                     <div
                                         className={`dashboard-health-legend ${ring.tone}`}
@@ -600,6 +779,7 @@ const Dashboard = () => {
                                         )}
                                     </span>
                                 </div>
+
                                 {loading ? (
                                     <Empty
                                         className="dashboard-restock-message"
@@ -635,6 +815,7 @@ const Dashboard = () => {
                                                             index + 1,
                                                         ).padStart(2, "0")}
                                                     </span>
+
                                                     <div className="dashboard-restock-item-copy">
                                                         <strong>
                                                             {item.name}
@@ -647,6 +828,7 @@ const Dashboard = () => {
                                                             {item.unit}
                                                         </span>
                                                     </div>
+
                                                     <div
                                                         className={`dashboard-restock-quantity ${item.quantity <= 0 ? "out" : ""}`}
                                                     >
@@ -663,65 +845,6 @@ const Dashboard = () => {
                                             ),
                                         )}
                                     </div>
-                                )}
-                            </section>
-
-                            <section className="dashboard-panel dashboard-notifications-panel">
-                                <div className="dashboard-panel-heading">
-                                    <h3>Notifications</h3>
-                                    <span>
-                                        {loading
-                                            ? "—"
-                                            : plural(
-                                                  operationalAlerts.length,
-                                                  "alert",
-                                                  "alerts",
-                                              )}
-                                    </span>
-                                </div>
-                                {loading ? (
-                                    <Empty
-                                        className="dashboard-aside-loading"
-                                        icon={RefreshCw}
-                                        spin
-                                    >
-                                        Checking operations…
-                                    </Empty>
-                                ) : operationalAlerts.length ? (
-                                    <div className="dashboard-alert-list">
-                                        {operationalAlerts.map((alert) => (
-                                            <div
-                                                className={`dashboard-alert-item ${alert.type}`}
-                                                key={alert.id}
-                                            >
-                                                <div className="dashboard-alert-indicator">
-                                                    <Bell size={16} />
-                                                </div>
-                                                <div className="dashboard-alert-copy">
-                                                    <strong>
-                                                        {alert.title}
-                                                    </strong>
-                                                    <span>
-                                                        {alert.description}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                ) : invError || menuError ? (
-                                    <Empty
-                                        className="dashboard-notification-empty"
-                                        icon={AlertTriangle}
-                                    >
-                                        Some information could not be checked.
-                                    </Empty>
-                                ) : (
-                                    <Empty
-                                        className="dashboard-notification-empty is-clear"
-                                        icon={CheckCircle2}
-                                    >
-                                        All clear. No issues need attention.
-                                    </Empty>
                                 )}
                             </section>
                         </aside>
