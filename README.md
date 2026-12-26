@@ -1,107 +1,123 @@
-
 # CHATABS
 ### Restaurant Management System
 
 <p align="center">
-  A centralized platform for Chatabs, integrating restaurant transactions, inventory monitoring, and online promotion.
+  A centralized restaurant management platform for Chatabs, designed to streamline restaurant operations through point-of-sale transactions, inventory management, and online promotion.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white" alt="Node.js">
-  <img src="https://img.shields.io/badge/Express-000000?logo=express&logoColor=white" alt="Express.js">
-  <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
-  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/Express.js-000000?logo=express&logoColor=white" alt="Express.js">
   <img src="https://img.shields.io/badge/React-61DAFB?logo=react&logoColor=black" alt="React">
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black" alt="JavaScript">
+  <img src="https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white" alt="HTML5">
   <img src="https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white" alt="CSS3">
+  <img src="https://img.shields.io/badge/MariaDB-003545?logo=mariadb&logoColor=white" alt="MariaDB">
 </p>
+
 ---
 
 ## 📌 About
 
-**Chatabs** is a web-based restaurant management system developed specifically for Chatabs to replace manual operational processes with a centralized digital platform.
+**Chatabs** is a web-based restaurant management system currently under development, specifically designed for Chatabs to help modernize and centralize its daily restaurant operations.
 
-The project is being developed with the intention of being published and implemented in an actual restaurant environment, making it more than just an academic project or system prototype. It aims to provide a practical and fully functional solution that can be used by Chatabs for its daily restaurant operations. Through its planned real-world deployment, the system seeks to improve operational efficiency, streamline business processes, minimize manual work, and provide a more organized way of managing restaurant transactions, inventory, and customer engagement. The development focuses on meeting the actual needs of the restaurant while ensuring that the platform can serve as a reliable tool for its staff, management, and customers.
+The project aims to provide a practical digital solution that reduces reliance on manual processes, improves operational efficiency, and makes restaurant management more organized and accessible.
 
-The system brings together three major components:
+Unlike a simple demonstration or prototype, Chatabs is being developed with the intention of future implementation in an actual restaurant environment. Its development focuses on addressing practical restaurant needs while considering usability, functionality, and maintainability.
 
-- **Point-of-Sale (POS)** – Handles customer orders, table assignments, kitchen order monitoring, and sales transactions.
-- **Promotional Website** – Showcases Chatabs' menu, food offerings, announcements, customer reviews, and restaurant information.
-- **Inventory Management** – Maintains ingredient and supply records, monitors stock quantities, and supports restocking.
+The system is designed around three major components:
+
+- **Point-of-Sale (POS)** – Manages customer orders, table assignments, kitchen order monitoring, and sales transactions.
+- **Promotional Website** – Provides an online platform to showcase the restaurant's menu, food offerings, announcements, customer reviews, and business information.
+- **Inventory Management** – Organizes ingredient and supply records, monitors stock quantities, and supports inventory tracking and restocking.
+
+## 🚧 Development Status
+
+Chatabs is currently under active development. Its features and components are being implemented and refined as the project progresses.
+
+The system is not yet considered a finalized or production-ready application. Additional development, testing, and improvements will be conducted before its intended real-world implementation.
 
 ## 📸 Screenshots
 
+Screenshots will be added as the system's interfaces and functionalities continue to develop.
+
 ### Point-of-Sale
+
 <p align="center">
-  <img src="YOUR-POS-SCREENSHOT-URL" width="850" alt="Chatabs POS">
+  <img src="YOUR-POS-SCREENSHOT-URL" width="850" alt="Chatabs Point-of-Sale">
 </p>
 
 ### Promotional Website
+
 <p align="center">
-  <img src="YOUR-WEBSITE-SCREENSHOT-URL" width="850" alt="Chatabs Website">
+  <img src="YOUR-WEBSITE-SCREENSHOT-URL" width="850" alt="Chatabs Promotional Website">
 </p>
 
 ### Inventory Management
+
 <p align="center">
-  <img src="YOUR-INVENTORY-SCREENSHOT-URL" width="850" alt="Chatabs Inventory">
+  <img src="YOUR-INVENTORY-SCREENSHOT-URL" width="850" alt="Chatabs Inventory Management">
 </p>
 
 ## ✨ Core Features
 
 ### 1. Point-of-Sale (POS)
+
 - Customer order creation and modification
 - Table-based order assignment
-- Kitchen order monitoring and status updates
-- Transaction processing and sales records
+- Kitchen order monitoring and status management
+- Transaction processing
+- Sales record management
 
 ### 2. Promotional Website
+
 - Restaurant menu with food descriptions and prices
 - News and announcements
 - Customer reviews
 - Restaurant information and business details
 
 ### 3. Inventory Management
-- Ingredient and supply records
-- Stock quantity and unit management
+
+- Ingredient and supply management
+- Stock quantity and unit tracking
 - Inventory adjustments
 - Restocking monitoring
-- Integration with POS operations
+- Inventory integration with POS operations
 
 ## 🛠️ Tech Stack
 
 | Technology | Usage |
 |---|---|
-| PHP | Backend language |
-| Laravel | Backend framework |
-| PostgreSQL | Database |
+| Node.js | JavaScript runtime environment |
+| Express.js | Backend web framework |
 | React | Frontend library |
-| JSX | React component syntax |
 | JavaScript | Application functionality |
-| CSS | Interface styling |
+| HTML5 | Web page structure |
+| CSS3 | Interface styling |
+| MariaDB | Relational database management |
 
-## 🏗️ Architecture
+## 🏗️ System Architecture
 
-The system uses Laravel and PHP for backend operations, React for the frontend, and PostgreSQL for database management.
+Chatabs follows a client-server architecture, using React for the frontend, Node.js and Express.js for backend operations, and MariaDB for database management.
 
-- **Frontend:** React, JSX, JavaScript, and CSS
-- **Backend:** PHP and Laravel
-- **Database:** PostgreSQL
+- **Frontend:** React, JavaScript, HTML5, and CSS3
+- **Backend:** Node.js and Express.js
+- **Database:** MariaDB
 - **Communication:** HTTP requests and API endpoints
 
 ## 📂 Project Structure
+
+The project is organized into separate frontend and backend directories to maintain a clear separation of responsibilities.
 
 ```text
 chatabs/
 │
 ├── backend/
-│   ├── app/
-│   ├── bootstrap/
-│   ├── config/
-│   ├── database/
+│   ├── src/
 │   ├── routes/
-│   ├── storage/
-│   ├── tests/
-│   └── composer.json
+│   ├── controllers/
+│   ├── models/
+│   └── package.json
 │
 ├── frontend/
 │   ├── public/
@@ -115,88 +131,39 @@ chatabs/
 └── README.md
 ```
 
+*Note: The directory structure above serves as a general representation and may change as development progresses.*
+
 ## 🚀 Getting Started
 
 ### Prerequisites
 
-- PHP
-- Composer
-- Node.js and npm
-- PostgreSQL
-- Git
+The following tools are commonly used for working with the project:
 
-### 1. Clone the Repository
+- [Node.js](https://nodejs.org/)
+- npm (included with Node.js)
+- [MariaDB](https://mariadb.org/)
+- [Git](https://git-scm.com/)
+
+### Clone the Repository
 
 ```bash
 git clone https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
+
 cd YOUR-REPOSITORY
 ```
 
-### 2. Set Up the Backend
+### Project Setup
 
-```bash
-cd backend
-composer install
-```
+The frontend and backend have separate dependencies. Refer to their respective project directories and `package.json` files for the available scripts and development requirements.
 
-Create the environment file:
+For additional setup information, refer to the project's documentation as development progresses.
 
-```bash
-cp .env.example .env
-```
-
-Generate the application key:
-
-```bash
-php artisan key:generate
-```
-
-Configure PostgreSQL in your `.env` file:
-
-```env
-DB_CONNECTION=pgsql
-DB_HOST=127.0.0.1
-DB_PORT=5432
-DB_DATABASE=chatabs
-DB_USERNAME=your_username
-DB_PASSWORD=your_password
-```
-
-Run migrations:
-
-```bash
-php artisan migrate
-```
-
-Start the backend:
-
-```bash
-php artisan serve
-```
-
-### 3. Set Up the Frontend
-
-Open another terminal:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Open the frontend URL displayed in the terminal.
-
-> Ensure that the frontend is configured to communicate with the Laravel backend and that the required CORS settings are properly configured.
-
-## 👥 Contributors
+## 👤 Developer
 
 **Developed for:** Chatabs
 
-**Development Team:**
-- Add contributor name
-- Add contributor name
-- Add contributor name
-- Add contributor name
+**Developer:**
+- Your Name
 
 **Institution:** Add institution name
 
@@ -204,16 +171,19 @@ Open the frontend URL displayed in the terminal.
 
 **Academic Year:** 2026–2027
 
-## 🙏 Credits
+## 🙏 Technologies & Credits
 
-- [Laravel](https://laravel.com/)
+- [Node.js](https://nodejs.org/)
+- [Express.js](https://expressjs.com/)
 - [React](https://react.dev/)
-- [PostgreSQL](https://www.postgresql.org/)
-- [PHP](https://www.php.net/)
+- [JavaScript](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+- [HTML5](https://developer.mozilla.org/en-US/docs/Web/HTML)
+- [CSS3](https://developer.mozilla.org/en-US/docs/Web/CSS)
+- [MariaDB](https://mariadb.org/)
 
 ## 📄 License
 
-Developed as an academic research and software development project.
+This project is developed as an academic research and software development project.
 
 Unless otherwise specified, all original project materials remain the property of their respective authors.
 
