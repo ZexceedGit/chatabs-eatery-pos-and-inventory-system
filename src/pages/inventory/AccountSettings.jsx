@@ -1,9 +1,7 @@
-
 import { useCallback, useEffect, useState } from "react";
 import InventoryBar from "../../components/InventoryBar/InventoryBar";
 import "../../pages-css/AccountSettings.css";
 import {
-    UserRound,
     ShieldCheck,
     LockKeyhole,
     Info,
@@ -41,7 +39,10 @@ const getRoleLabel = (role) => {
     return "Staff";
 };
 
-const AccountSettings = ({ user }) => {
+const AccountSettings = ({
+    user,
+    ownerAccounts: providedOwnerAccounts = []
+}) => {
     const [activeTab, setActiveTab] = useState("profile");
 
     const [fullName, setFullName] = useState(user?.fullName || "");
@@ -86,6 +87,15 @@ const AccountSettings = ({ user }) => {
 
     const displayRole = getRoleLabel(user?.role);
 
+    const ownerAccounts =
+        Array.isArray(providedOwnerAccounts) && providedOwnerAccounts.length > 0
+            ? providedOwnerAccounts
+            : Array.isArray(user?.ownerAccounts) && user.ownerAccounts.length > 0
+                ? user.ownerAccounts
+                : user && canManageAccounts
+                    ? [user]
+                    : [];
+
     useEffect(() => {
         setFullName(user?.fullName || "");
         setUsername(user?.username || "");
@@ -106,7 +116,9 @@ const AccountSettings = ({ user }) => {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || "Failed to load cashier accounts.");
+                throw new Error(
+                    data.message || "Failed to load cashier accounts."
+                );
             }
 
             setCashierAccounts(
@@ -128,10 +140,15 @@ const AccountSettings = ({ user }) => {
     }, [activeTab, canManageAccounts, loadCashiers]);
 
     useEffect(() => {
-        if (!isCreateModalOpen && !selectedCashier) return;
+        if (!isCreateModalOpen && !selectedCashier) return undefined;
 
         const handleEscape = (event) => {
-            if (event.key === "Escape" && !isCreatingCashier && !isDeletingCashier) {
+            if (
+                event.key === "Escape" &&
+                !isCreatingCashier &&
+                !isDeletingCashier &&
+                !isResettingPin
+            ) {
                 setIsCreateModalOpen(false);
                 setSelectedCashier(null);
             }
@@ -146,7 +163,8 @@ const AccountSettings = ({ user }) => {
         isCreateModalOpen,
         selectedCashier,
         isCreatingCashier,
-        isDeletingCashier
+        isDeletingCashier,
+        isResettingPin
     ]);
 
     const handleProfileSubmit = async (event) => {
@@ -159,7 +177,8 @@ const AccountSettings = ({ user }) => {
         if (!trimmedName || trimmedName.length > 100) {
             setProfileFeedback({
                 type: "error",
-                message: "Enter a valid full name with a maximum of 100 characters."
+                message:
+                    "Enter a valid full name with a maximum of 100 characters."
             });
             return;
         }
@@ -167,7 +186,8 @@ const AccountSettings = ({ user }) => {
         if (!/^[A-Za-z0-9._-]{3,50}$/.test(trimmedUsername)) {
             setProfileFeedback({
                 type: "error",
-                message: "Username must be 3–50 characters and use letters, numbers, periods, underscores, or hyphens."
+                message:
+                    "Username must be 3–50 characters and use letters, numbers, periods, underscores, or hyphens."
             });
             return;
         }
@@ -190,7 +210,9 @@ const AccountSettings = ({ user }) => {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || "Failed to update your profile.");
+                throw new Error(
+                    data.message || "Failed to update your profile."
+                );
             }
 
             setFullName(data.user?.fullName || trimmedName);
@@ -225,7 +247,8 @@ const AccountSettings = ({ user }) => {
         if (newPassword.length < 8 || newPassword.length > 128) {
             setPasswordFeedback({
                 type: "error",
-                message: "Your new password must be between 8 and 128 characters."
+                message:
+                    "Your new password must be between 8 and 128 characters."
             });
             return;
         }
@@ -256,7 +279,9 @@ const AccountSettings = ({ user }) => {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || "Failed to update your password.");
+                throw new Error(
+                    data.message || "Failed to update your password."
+                );
             }
 
             setCurrentPassword("");
@@ -292,12 +317,16 @@ const AccountSettings = ({ user }) => {
         const trimmedName = newCashierName.trim();
 
         if (!trimmedName || trimmedName.length > 100) {
-            setCashierCreateError("Enter a valid cashier name with a maximum of 100 characters.");
+            setCashierCreateError(
+                "Enter a valid cashier name with a maximum of 100 characters."
+            );
             return;
         }
 
         if (!/^\d{4}$/.test(newCashierPin)) {
-            setCashierCreateError("The cashier PIN must contain exactly four digits.");
+            setCashierCreateError(
+                "The cashier PIN must contain exactly four digits."
+            );
             return;
         }
 
@@ -324,7 +353,9 @@ const AccountSettings = ({ user }) => {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || "Failed to create cashier account.");
+                throw new Error(
+                    data.message || "Failed to create cashier account."
+                );
             }
 
             setIsCreateModalOpen(false);
@@ -362,7 +393,9 @@ const AccountSettings = ({ user }) => {
         setPinResetSuccess("");
 
         if (!/^\d{4}$/.test(replacementPin)) {
-            setPinResetError("The new PIN must contain exactly four digits.");
+            setPinResetError(
+                "The new PIN must contain exactly four digits."
+            );
             return;
         }
 
@@ -391,12 +424,16 @@ const AccountSettings = ({ user }) => {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || "Failed to reset cashier PIN.");
+                throw new Error(
+                    data.message || "Failed to reset cashier PIN."
+                );
             }
 
             setReplacementPin("");
             setConfirmReplacementPin("");
-            setPinResetSuccess("Cashier PIN has been updated successfully.");
+            setPinResetSuccess(
+                "Cashier PIN has been updated successfully."
+            );
 
             setCashierFeedback({
                 type: "success",
@@ -435,7 +472,9 @@ const AccountSettings = ({ user }) => {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || "Failed to delete cashier account.");
+                throw new Error(
+                    data.message || "Failed to delete cashier account."
+                );
             }
 
             const deletedName = selectedCashier.fullName;
@@ -565,19 +604,6 @@ const AccountSettings = ({ user }) => {
                             className="account-settings-tab-content"
                             role="tabpanel"
                         >
-                            <div className="account-settings-section-heading">
-                                <div className="account-settings-heading-icon">
-                                    <UserRound size={19} />
-                                </div>
-
-                                <div>
-                                    <h3>Personal Information</h3>
-                                    <p>
-                                        Manage the name and username associated with your account.
-                                    </p>
-                                </div>
-                            </div>
-
                             <form
                                 className="account-settings-form"
                                 onSubmit={handleProfileSubmit}
@@ -619,12 +645,15 @@ const AccountSettings = ({ user }) => {
                                 </div>
 
                                 {profileFeedback && (
-                                    <div className={`account-settings-feedback ${profileFeedback.type}`}>
+                                    <div
+                                        className={`account-settings-feedback ${profileFeedback.type}`}
+                                    >
                                         {profileFeedback.type === "success" ? (
                                             <CircleCheck size={16} />
                                         ) : (
                                             <Info size={16} />
                                         )}
+
                                         <span>{profileFeedback.message}</span>
                                     </div>
                                 )}
@@ -639,7 +668,9 @@ const AccountSettings = ({ user }) => {
                                         disabled={isSavingProfile}
                                     >
                                         <Save size={15} />
-                                        {isSavingProfile ? "Saving..." : "Save Profile"}
+                                        {isSavingProfile
+                                            ? "Saving..."
+                                            : "Save Profile"}
                                     </button>
                                 </div>
                             </form>
@@ -651,19 +682,6 @@ const AccountSettings = ({ user }) => {
                             className="account-settings-tab-content"
                             role="tabpanel"
                         >
-                            <div className="account-settings-section-heading">
-                                <div className="account-settings-heading-icon">
-                                    <ShieldCheck size={19} />
-                                </div>
-
-                                <div>
-                                    <h3>Login & Security</h3>
-                                    <p>
-                                        Change your password and protect your account.
-                                    </p>
-                                </div>
-                            </div>
-
                             <div className="account-settings-security-notice">
                                 <Info size={17} />
 
@@ -752,12 +770,15 @@ const AccountSettings = ({ user }) => {
                                 </div>
 
                                 {passwordFeedback && (
-                                    <div className={`account-settings-feedback ${passwordFeedback.type}`}>
+                                    <div
+                                        className={`account-settings-feedback ${passwordFeedback.type}`}
+                                    >
                                         {passwordFeedback.type === "success" ? (
                                             <CircleCheck size={16} />
                                         ) : (
                                             <Info size={16} />
                                         )}
+
                                         <span>{passwordFeedback.message}</span>
                                     </div>
                                 )}
@@ -772,7 +793,9 @@ const AccountSettings = ({ user }) => {
                                         disabled={isSavingPassword}
                                     >
                                         <Pencil size={15} />
-                                        {isSavingPassword ? "Updating..." : "Update Password"}
+                                        {isSavingPassword
+                                            ? "Updating..."
+                                            : "Update Password"}
                                     </button>
                                 </div>
                             </form>
@@ -784,136 +807,193 @@ const AccountSettings = ({ user }) => {
                             className="account-settings-tab-content account-settings-staff-content"
                             role="tabpanel"
                         >
-                            <div className="account-settings-section-heading">
-                                <div className="account-settings-heading-icon">
-                                    <Users size={19} />
-                                </div>
-
-                                <div>
-                                    <h3>Staff Accounts</h3>
-                                    <p>
-                                        View the owner account and manage cashier accounts.
-                                    </p>
-                                </div>
-                            </div>
-
                             {cashierFeedback && (
-                                <div className={`account-settings-feedback ${cashierFeedback.type}`}>
+                                <div
+                                    className={`account-settings-feedback ${cashierFeedback.type}`}
+                                >
                                     {cashierFeedback.type === "success" ? (
                                         <CircleCheck size={16} />
                                     ) : (
                                         <Info size={16} />
                                     )}
+
                                     <span>{cashierFeedback.message}</span>
                                 </div>
                             )}
 
-                            <div className="account-settings-staff-toolbar">
-                                <div>
-                                    <h4>Existing Accounts</h4>
-                                    <p>
-                                        {1 + cashierAccounts.length} registered account
-                                        {1 + cashierAccounts.length === 1 ? "" : "s"}
-                                    </p>
-                                </div>
-
-                                <div className="account-settings-staff-toolbar-actions">
-                                    <button
-                                        type="button"
-                                        className="account-settings-refresh-button"
-                                        onClick={loadCashiers}
-                                        disabled={isLoadingCashiers}
-                                        title="Refresh accounts"
-                                    >
-                                        <RefreshCw
-                                            size={15}
-                                            className={isLoadingCashiers ? "account-settings-spinning" : ""}
-                                        />
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        className="account-settings-open-create-button"
-                                        onClick={openCreateModal}
-                                    >
-                                        <UserPlus size={15} />
-                                        Create Cashier
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div className="account-settings-account-list">
-                                <div className="account-settings-account-row owner">
-                                    <div className="account-settings-account-avatar owner">
-                                        {getInitials(displayName)}
-                                    </div>
-
-                                    <div className="account-settings-account-details">
-                                        <h5>{displayName}</h5>
+                            <section className="account-settings-account-section">
+                                <div className="account-settings-account-section-heading">
+                                    <div>
+                                        <h4>Owner Accounts</h4>
                                         <p>
-                                            @{username || "account"} · Management account
+                                            Accounts with access to system management and settings.
                                         </p>
                                     </div>
 
-                                    <span className="account-settings-account-role owner">
-                                        Owner / Admin
+                                    <span className="account-settings-account-count">
+                                        {ownerAccounts.length}{" "}
+                                        {ownerAccounts.length === 1
+                                            ? "account"
+                                            : "accounts"}
                                     </span>
                                 </div>
 
-                                {isLoadingCashiers && cashierAccounts.length === 0 && (
-                                    <div className="account-settings-account-state">
-                                        Loading cashier accounts...
-                                    </div>
-                                )}
+                                <div className="account-settings-account-list account-settings-owner-list">
+                                    {ownerAccounts.length > 0 ? (
+                                        ownerAccounts.map((owner, index) => {
+                                            const ownerName =
+                                                owner.fullName ||
+                                                owner.full_name ||
+                                                owner.username ||
+                                                "Owner Account";
 
-                                {!isLoadingCashiers && cashierLoadError && (
-                                    <div className="account-settings-account-state error">
-                                        {cashierLoadError}
-                                    </div>
-                                )}
+                                            const ownerUsername = owner.username
+                                                ? `@${owner.username}`
+                                                : owner.email || "Management account";
 
-                                {!isLoadingCashiers &&
-                                    !cashierLoadError &&
-                                    cashierAccounts.length === 0 && (
+                                            return (
+                                                <div
+                                                    className="account-settings-account-row owner"
+                                                    key={
+                                                        owner.id ??
+                                                        owner.username ??
+                                                        `owner-${index}`
+                                                    }
+                                                >
+                                                    <div className="account-settings-account-avatar owner">
+                                                        {getInitials(ownerName)}
+                                                    </div>
+
+                                                    <div className="account-settings-account-details">
+                                                        <h5>{ownerName}</h5>
+                                                        <p>{ownerUsername}</p>
+                                                    </div>
+
+                                                    <span className="account-settings-account-role owner">
+                                                        {getRoleLabel(
+                                                            owner.role || "owner"
+                                                        )}
+                                                    </span>
+                                                </div>
+                                            );
+                                        })
+                                    ) : (
                                         <div className="account-settings-empty-cashiers">
-                                            <Users size={27} />
-                                            <h5>No cashier accounts yet</h5>
+                                            <ShieldCheck size={27} />
+                                            <h5>No owner accounts available</h5>
                                             <p>
-                                                Create a cashier account to get started.
+                                                Owner accounts will appear here when available.
                                             </p>
                                         </div>
                                     )}
+                                </div>
+                            </section>
 
-                                {cashierAccounts.map((cashier) => (
-                                    <button
-                                        type="button"
-                                        className="account-settings-account-row account-settings-cashier-row"
-                                        key={cashier.id}
-                                        onClick={() => openCashierDetails(cashier)}
-                                    >
-                                        <div className="account-settings-account-avatar">
-                                            {getInitials(cashier.fullName)}
-                                        </div>
+                            <section className="account-settings-account-section">
+                                <div className="account-settings-account-section-heading">
+                                    <div>
+                                        <h4>Cashier Accounts</h4>
+                                        <p>
+                                            Accounts with PIN-based cashier access.
+                                        </p>
+                                    </div>
 
-                                        <div className="account-settings-account-details">
-                                            <h5>{cashier.fullName}</h5>
-                                            <p>Cashier account · PIN sign-in</p>
-                                        </div>
-
-                                        <span className="account-settings-account-role">
-                                            Cashier
+                                    <div className="account-settings-staff-toolbar-actions">
+                                        <span className="account-settings-account-count">
+                                            {cashierAccounts.length}{" "}
+                                            {cashierAccounts.length === 1
+                                                ? "account"
+                                                : "accounts"}
                                         </span>
 
-                                        <ChevronRight
-                                            className="account-settings-cashier-chevron"
-                                            size={17}
-                                        />
-                                    </button>
-                                ))}
-                            </div>
+                                        <button
+                                            type="button"
+                                            className="account-settings-refresh-button"
+                                            onClick={loadCashiers}
+                                            disabled={isLoadingCashiers}
+                                            title="Refresh cashier accounts"
+                                            aria-label="Refresh cashier accounts"
+                                        >
+                                            <RefreshCw
+                                                size={15}
+                                                className={
+                                                    isLoadingCashiers
+                                                        ? "account-settings-spinning"
+                                                        : ""
+                                                }
+                                            />
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="account-settings-open-create-button"
+                                            onClick={openCreateModal}
+                                        >
+                                            <UserPlus size={15} />
+                                            Create Cashier
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="account-settings-account-list">
+                                    {isLoadingCashiers &&
+                                        cashierAccounts.length === 0 && (
+                                            <div className="account-settings-account-state">
+                                                Loading cashier accounts...
+                                            </div>
+                                        )}
+
+                                    {!isLoadingCashiers && cashierLoadError && (
+                                        <div className="account-settings-account-state error">
+                                            {cashierLoadError}
+                                        </div>
+                                    )}
+
+                                    {!isLoadingCashiers &&
+                                        !cashierLoadError &&
+                                        cashierAccounts.length === 0 && (
+                                            <div className="account-settings-empty-cashiers">
+                                                <Users size={27} />
+                                                <h5>No cashier accounts yet</h5>
+                                                <p>
+                                                    Create a cashier account to get started.
+                                                </p>
+                                            </div>
+                                        )}
+
+                                    {cashierAccounts.map((cashier) => (
+                                        <button
+                                            type="button"
+                                            className="account-settings-account-row account-settings-cashier-row"
+                                            key={cashier.id}
+                                            onClick={() =>
+                                                openCashierDetails(cashier)
+                                            }
+                                        >
+                                            <div className="account-settings-account-avatar">
+                                                {getInitials(cashier.fullName)}
+                                            </div>
+
+                                            <div className="account-settings-account-details">
+                                                <h5>{cashier.fullName}</h5>
+                                                <p>Cashier account · PIN sign-in</p>
+                                            </div>
+
+                                            <span className="account-settings-account-role">
+                                                Cashier
+                                            </span>
+
+                                            <ChevronRight
+                                                className="account-settings-cashier-chevron"
+                                                size={17}
+                                            />
+                                        </button>
+                                    ))}
+                                </div>
+                            </section>
 
                             <p className="account-settings-staff-note">
-                                Select a cashier to view their account information, reset their PIN, or delete their account.
+                                Select a cashier to view their account information, reset their PIN, or deactivate their account.
                             </p>
                         </section>
                     )}
@@ -929,7 +1009,10 @@ const AccountSettings = ({ user }) => {
                 <div
                     className="account-settings-modal-overlay"
                     onMouseDown={(event) => {
-                        if (event.target === event.currentTarget && !isCreatingCashier) {
+                        if (
+                            event.target === event.currentTarget &&
+                            !isCreatingCashier
+                        ) {
                             setIsCreateModalOpen(false);
                         }
                     }}
@@ -945,9 +1028,11 @@ const AccountSettings = ({ user }) => {
                                 <span className="account-settings-modal-eyebrow">
                                     STAFF MANAGEMENT
                                 </span>
+
                                 <h2 id="account-settings-create-title">
                                     Create Cashier
                                 </h2>
+
                                 <p>
                                     Add a new cashier account to your team.
                                 </p>
@@ -970,6 +1055,7 @@ const AccountSettings = ({ user }) => {
                         >
                             <label className="account-settings-cashier-field">
                                 <span>Full Name</span>
+
                                 <input
                                     type="text"
                                     value={newCashierName}
@@ -987,12 +1073,15 @@ const AccountSettings = ({ user }) => {
 
                             <label className="account-settings-cashier-field">
                                 <span>Four-Digit PIN</span>
+
                                 <input
                                     type="password"
                                     value={newCashierPin}
                                     onChange={(event) => {
                                         setNewCashierPin(
-                                            event.target.value.replace(/\D/g, "").slice(0, 4)
+                                            event.target.value
+                                                .replace(/\D/g, "")
+                                                .slice(0, 4)
                                         );
                                         setCashierCreateError("");
                                     }}
@@ -1006,12 +1095,15 @@ const AccountSettings = ({ user }) => {
 
                             <label className="account-settings-cashier-field">
                                 <span>Confirm PIN</span>
+
                                 <input
                                     type="password"
                                     value={confirmCashierPin}
                                     onChange={(event) => {
                                         setConfirmCashierPin(
-                                            event.target.value.replace(/\D/g, "").slice(0, 4)
+                                            event.target.value
+                                                .replace(/\D/g, "")
+                                                .slice(0, 4)
                                         );
                                         setCashierCreateError("");
                                     }}
@@ -1038,7 +1130,9 @@ const AccountSettings = ({ user }) => {
                                 <button
                                     type="button"
                                     className="account-settings-modal-cancel"
-                                    onClick={() => setIsCreateModalOpen(false)}
+                                    onClick={() =>
+                                        setIsCreateModalOpen(false)
+                                    }
                                     disabled={isCreatingCashier}
                                 >
                                     Cancel
@@ -1050,7 +1144,9 @@ const AccountSettings = ({ user }) => {
                                     disabled={isCreatingCashier}
                                 >
                                     <UserPlus size={15} />
-                                    {isCreatingCashier ? "Creating..." : "Create Account"}
+                                    {isCreatingCashier
+                                        ? "Creating..."
+                                        : "Create Account"}
                                 </button>
                             </div>
                         </form>
@@ -1082,9 +1178,11 @@ const AccountSettings = ({ user }) => {
                                 <span className="account-settings-modal-eyebrow">
                                     CASHIER ACCOUNT
                                 </span>
+
                                 <h2 id="account-settings-cashier-title">
                                     Account Details
                                 </h2>
+
                                 <p>
                                     View account information and manage PIN access.
                                 </p>
@@ -1095,7 +1193,9 @@ const AccountSettings = ({ user }) => {
                                 className="account-settings-modal-close"
                                 onClick={() => setSelectedCashier(null)}
                                 aria-label="Close modal"
-                                disabled={isResettingPin || isDeletingCashier}
+                                disabled={
+                                    isResettingPin || isDeletingCashier
+                                }
                             >
                                 <X size={19} />
                             </button>
@@ -1108,6 +1208,7 @@ const AccountSettings = ({ user }) => {
 
                             <div>
                                 <h3>{selectedCashier.fullName}</h3>
+
                                 <span>
                                     <CircleCheck size={13} />
                                     Active cashier
@@ -1142,6 +1243,7 @@ const AccountSettings = ({ user }) => {
 
                         <div className="account-settings-pin-security-note">
                             <LockKeyhole size={16} />
+
                             <p>
                                 Existing PINs are encrypted and cannot be viewed. You can replace this cashier's PIN below.
                             </p>
@@ -1153,17 +1255,22 @@ const AccountSettings = ({ user }) => {
                         >
                             <div className="account-settings-reset-heading">
                                 <h4>Reset Cashier PIN</h4>
-                                <p>Set a new four-digit PIN for this cashier.</p>
+                                <p>
+                                    Set a new four-digit PIN for this cashier.
+                                </p>
                             </div>
 
                             <label className="account-settings-cashier-field">
                                 <span>New PIN</span>
+
                                 <input
                                     type="password"
                                     value={replacementPin}
                                     onChange={(event) => {
                                         setReplacementPin(
-                                            event.target.value.replace(/\D/g, "").slice(0, 4)
+                                            event.target.value
+                                                .replace(/\D/g, "")
+                                                .slice(0, 4)
                                         );
                                         setPinResetError("");
                                         setPinResetSuccess("");
@@ -1178,12 +1285,15 @@ const AccountSettings = ({ user }) => {
 
                             <label className="account-settings-cashier-field">
                                 <span>Confirm New PIN</span>
+
                                 <input
                                     type="password"
                                     value={confirmReplacementPin}
                                     onChange={(event) => {
                                         setConfirmReplacementPin(
-                                            event.target.value.replace(/\D/g, "").slice(0, 4)
+                                            event.target.value
+                                                .replace(/\D/g, "")
+                                                .slice(0, 4)
                                         );
                                         setPinResetError("");
                                         setPinResetSuccess("");
@@ -1211,35 +1321,48 @@ const AccountSettings = ({ user }) => {
                             )}
 
                             <div className="account-settings-modal-actions account-settings-cashier-actions">
-                                <button
-                                    type="button"
-                                    className="account-settings-delete-cashier-button"
-                                    onClick={handleDeleteCashier}
-                                    disabled={isDeletingCashier || isResettingPin}
-                                >
-                                    <Trash2 size={15} />
-                                    {isDeletingCashier ? "Deleting..." : "Delete Cashier"}
-                                </button>
-
-                                <div className="account-settings-modal-actions-right">
+                                <div className="account-settings-modal-actions-left">
                                     <button
                                         type="button"
-                                        className="account-settings-modal-cancel"
-                                        onClick={() => setSelectedCashier(null)}
-                                        disabled={isDeletingCashier || isResettingPin}
+                                        className="account-settings-delete-cashier-button"
+                                        onClick={handleDeleteCashier}
+                                        disabled={
+                                            isDeletingCashier ||
+                                            isResettingPin
+                                        }
                                     >
-                                        Close
+                                        <Trash2 size={15} />
+                                        {isDeletingCashier
+                                            ? "Deleting..."
+                                            : "Delete Cashier"}
                                     </button>
 
                                     <button
                                         type="submit"
                                         className="account-settings-modal-submit"
-                                        disabled={isDeletingCashier || isResettingPin}
+                                        disabled={
+                                            isDeletingCashier ||
+                                            isResettingPin
+                                        }
                                     >
                                         <KeyRound size={15} />
-                                        {isResettingPin ? "Updating..." : "Update PIN"}
+                                        {isResettingPin
+                                            ? "Updating..."
+                                            : "Update PIN"}
                                     </button>
                                 </div>
+
+                                <button
+                                    type="button"
+                                    className="account-settings-modal-cancel"
+                                    onClick={() => setSelectedCashier(null)}
+                                    disabled={
+                                        isDeletingCashier ||
+                                        isResettingPin
+                                    }
+                                >
+                                    Close
+                                </button>
                             </div>
                         </form>
                     </section>

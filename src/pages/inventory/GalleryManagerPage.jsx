@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import InventoryBar from "../../components/InventoryBar/InventoryBar";
 import "../../pages-css/GalleryManagerPage.css";
@@ -115,6 +114,7 @@ const readImageFile = (file) =>
 const GalleryManagerPage = () => {
     const [posts, setPosts] = useState([]);
     const [searchQuery, setSearchQuery] = useState("");
+    const [viewMode, setViewMode] = useState("uploads");
 
     const [editorOpen, setEditorOpen] = useState(false);
     const [editingPost, setEditingPost] = useState(null);
@@ -331,21 +331,30 @@ const GalleryManagerPage = () => {
         [posts]
     );
 
-    const galleryPhotos = useMemo(() => {
+    const visiblePosts = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
 
-        return posts
-            .flatMap((post) =>
+        return posts.filter(
+            (post) => !query || post.caption.toLowerCase().includes(query)
+        );
+    }, [posts, searchQuery]);
+
+    const galleryPhotos = useMemo(
+        () =>
+            visiblePosts.flatMap((post) =>
                 post.images.map((photo) => ({
                     ...photo,
                     post
                 }))
-            )
-            .filter(({ post }) =>
-                !query ||
-                post.caption.toLowerCase().includes(query)
-            );
-    }, [posts, searchQuery]);
+            ),
+        [visiblePosts]
+    );
+
+    const showingUploads = viewMode === "uploads";
+
+    const hasResults = showingUploads
+        ? visiblePosts.length > 0
+        : galleryPhotos.length > 0;
 
     const uploadCount =
         (editingPost?.images.length || 0) + imageFiles.length;
@@ -591,6 +600,92 @@ const GalleryManagerPage = () => {
         });
     };
 
+    const renderActions = (post, postTitle) => (
+        <div className="gallery-manager-photo-actions">
+            <button
+                type="button"
+                onClick={() => openEditor(post)}
+                disabled={busyPostId === post.id}
+                aria-label={`Edit ${postTitle}`}
+                title="Edit upload"
+            >
+                <Pencil size={15} />
+            </button>
+
+            <button
+                type="button"
+                className="delete"
+                onClick={() => setConfirmDeletePost(post)}
+                disabled={busyPostId === post.id}
+                aria-label={`Delete ${postTitle}`}
+                title="Delete upload"
+            >
+                <Trash2 size={15} />
+            </button>
+        </div>
+    );
+
+    const renderUpload = (post) => {
+        const postTitle = post.caption.trim() || "Untitled upload";
+        const covers = post.images.slice(0, 3);
+        const extraCount = post.images.length - covers.length;
+
+        return (
+            <article
+                className="gallery-manager-album-card"
+                key={post.id}
+                aria-label={`Gallery upload: ${postTitle}`}
+            >
+                <div
+                    className={`gallery-manager-album-cover count-${covers.length}`}
+                >
+                    {covers.map((photo, index) => (
+                        <button
+                            type="button"
+                            className="gallery-manager-image-button"
+                            key={photo.id}
+                            onClick={() => openPhotoPreview(photo, post)}
+                            aria-label={`Preview photo ${index + 1} of ${postTitle}`}
+                            aria-haspopup="dialog"
+                        >
+                            <img
+                                src={photo.image}
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                            />
+
+                            {index === 2 && extraCount > 0 && (
+                                <span className="gallery-manager-album-more">
+                                    +{extraCount}
+                                </span>
+                            )}
+                        </button>
+                    ))}
+
+                    {covers.length === 0 && (
+                        <ImageIcon size={28} aria-hidden="true" />
+                    )}
+                </div>
+
+                <div className="gallery-manager-album-info">
+                    <div className="gallery-manager-photo-info">
+                        <h3>{postTitle}</h3>
+
+                        <span>{formatPublishedDate(post.createdAt)}</span>
+
+                        <span>
+                            {post.images.length}{" "}
+                            {post.images.length === 1 ? "photo" : "photos"}
+                        </span>
+                    </div>
+
+                    {renderActions(post, postTitle)}
+                </div>
+            </article>
+        );
+    };
+
     const renderPhoto = (photo, post) => {
         const postTitle = post.caption.trim() || "Untitled upload";
 
@@ -616,28 +711,7 @@ const GalleryManagerPage = () => {
                         />
                     </button>
 
-                    <div className="gallery-manager-photo-actions">
-                        <button
-                            type="button"
-                            onClick={() => openEditor(post)}
-                            disabled={busyPostId === post.id}
-                            aria-label={`Edit ${postTitle}`}
-                            title="Edit upload"
-                        >
-                            <Pencil size={15} />
-                        </button>
-
-                        <button
-                            type="button"
-                            className="delete"
-                            onClick={() => setConfirmDeletePost(post)}
-                            disabled={busyPostId === post.id}
-                            aria-label={`Delete ${postTitle}`}
-                            title="Delete upload"
-                        >
-                            <Trash2 size={15} />
-                        </button>
-                    </div>
+                    {renderActions(post, postTitle)}
                 </div>
 
                 <div className="gallery-manager-photo-info">
@@ -727,16 +801,25 @@ const GalleryManagerPage = () => {
                         aria-label="Gallery controls"
                     >
                         <div
-                            className="gallery-manager-photo-count"
-                            role="status"
-                            aria-live="polite"
-                            aria-atomic="true"
+                            className="gallery-manager-view-toggle"
+                            role="group"
+                            aria-label="Gallery view"
                         >
-                            <strong>{totalPhotos}</strong>
+                            <button
+                                type="button"
+                                aria-pressed={showingUploads}
+                                onClick={() => setViewMode("uploads")}
+                            >
+                                Uploads
+                            </button>
 
-                            <span>
-                                {totalPhotos === 1 ? "Photo" : "Photos"}
-                            </span>
+                            <button
+                                type="button"
+                                aria-pressed={!showingUploads}
+                                onClick={() => setViewMode("photos")}
+                            >
+                                All photos
+                            </button>
                         </div>
 
                         <label className="gallery-manager-search">
@@ -780,15 +863,24 @@ const GalleryManagerPage = () => {
                             <strong>Loading gallery...</strong>
                             <p>Your published photos will appear here.</p>
                         </div>
-                    ) : galleryPhotos.length > 0 ? (
-                        <section
-                            className="gallery-manager-photo-grid"
-                            aria-label="Gallery photos"
-                        >
-                            {galleryPhotos.map(({ post, ...photo }) =>
-                                renderPhoto(photo, post)
-                            )}
-                        </section>
+                    ) : hasResults ? (
+                        showingUploads ? (
+                            <section
+                                className="gallery-manager-album-grid"
+                                aria-label="Gallery uploads"
+                            >
+                                {visiblePosts.map(renderUpload)}
+                            </section>
+                        ) : (
+                            <section
+                                className="gallery-manager-photo-grid"
+                                aria-label="Gallery photos"
+                            >
+                                {galleryPhotos.map(({ post, ...photo }) =>
+                                    renderPhoto(photo, post)
+                                )}
+                            </section>
+                        )
                     ) : (
                         <div className="gallery-manager-empty">
                             <div className="gallery-manager-empty-icon">
@@ -819,14 +911,15 @@ const GalleryManagerPage = () => {
                         </div>
                     )}
 
-                    {!loading && galleryPhotos.length > 0 && (
+                    {!loading && hasResults && (
                         <div
                             className="gallery-manager-footer"
                             role="status"
                             aria-live="polite"
                         >
-                            Showing {galleryPhotos.length} of {totalPhotos}{" "}
-                            {totalPhotos === 1 ? "photo" : "photos"}
+                            {showingUploads
+                                ? `Showing ${visiblePosts.length} of ${posts.length} ${posts.length === 1 ? "upload" : "uploads"}`
+                                : `Showing ${galleryPhotos.length} of ${totalPhotos} ${totalPhotos === 1 ? "photo" : "photos"}`}
                         </div>
                     )}
                 </div>
@@ -1156,6 +1249,24 @@ const GalleryManagerPage = () => {
                                         {formatPublishedDate(previewPhoto.post.createdAt)}
                                     </span>
                                 </div>
+
+                                {previewPhoto.post.images.length > 1 && (
+                                    <div className="gallery-manager-preview-thumbnails">
+                                        {previewPhoto.post.images.map((photo, index) => (
+                                            <button
+                                                type="button"
+                                                key={photo.id}
+                                                onClick={() =>
+                                                    openPhotoPreview(photo, previewPhoto.post)
+                                                }
+                                                aria-label={`Show photo ${index + 1}`}
+                                                aria-pressed={photo.id === previewPhoto.id}
+                                            >
+                                                <img src={photo.image} alt="" />
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
 
                             <div className="gallery-manager-preview-actions">
