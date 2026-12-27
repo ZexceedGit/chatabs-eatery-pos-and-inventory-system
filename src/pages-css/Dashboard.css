@@ -165,14 +165,7 @@
     min-height: 250px;
     padding: 22px;
     border-radius: 22px;
-    background: linear-gradient(
-        115deg,
-        #ffc107 0%,
-        #ffedb0 28%,
-        #fffdf7 62%,
-        #ffffff 100%
-    );
-}
+background: linear-gradient(90deg, #ffc107, #ff9800);}
 
 .dashboard-hero-caption {
     display: inline-block;

@@ -15,6 +15,7 @@ import {
     Wrench,
     CircleHelp,
     ArrowRight,
+    Play,
     Lightbulb,
     AlertTriangle,
     ClipboardList,
@@ -755,6 +756,37 @@ const HELP_GUIDES = [
     }
 ];
 
+const POS_TOURS = [
+    {
+        id: "orders",
+        label: "Orders",
+        path: "/cashier/orders",
+        icon: ShoppingCart,
+        description: "Explore the menu, customize items, build the cart, and choose how an order is sent to the kitchen."
+    },
+    {
+        id: "tables",
+        label: "Tables",
+        path: "/cashier/tables",
+        icon: Table2,
+        description: "Understand table availability and review active dine-in, takeout, and delivery orders."
+    },
+    {
+        id: "kitchen",
+        label: "Kitchen",
+        path: "/cashier/kitchen",
+        icon: ChefHat,
+        description: "Learn how to review incoming tickets, read item instructions, and mark prepared orders as ready."
+    },
+    {
+        id: "history",
+        label: "History",
+        path: "/cashier/history",
+        icon: History,
+        description: "Find previous transactions, use filters, inspect receipts, and understand refund records."
+    }
+];
+
 const getGuideSearchText = (guide) => {
     const blockText = guide.blocks.map((block) => {
         const itemText = (block.items || [])
@@ -856,6 +888,12 @@ const Help = () => {
     const openGuide = (guideId) => {
         setActiveGuide(guideId);
         setSearchQuery("");
+    };
+
+    const startTour = (tour) => {
+        const destination = new URL(tour.path, window.location.origin);
+        destination.searchParams.set("tour", tour.id);
+        window.location.assign(destination.toString());
     };
 
     const renderBlock = (block, index) => {
@@ -1026,6 +1064,61 @@ const Help = () => {
                         )}
                     </label>
                 </header>
+
+                {!searchQuery.trim() && (
+                    <section className="pos-help-tour-library">
+                        <div className="pos-help-tour-heading">
+                            <div>
+                                <span className="pos-help-content-kicker">
+                                    INTERACTIVE WALKTHROUGHS
+                                </span>
+                                <h2>Explore the POS, step by step</h2>
+                                <p>
+                                    Choose a page to see its main controls and how each part is used.
+                                </p>
+                            </div>
+
+                            <span className="pos-help-tour-count">4 PAGE TOURS</span>
+                        </div>
+
+                        <div className="pos-help-tour-grid">
+                            {POS_TOURS.map((tour) => {
+                                const Icon = tour.icon;
+
+                                return (
+                                    <article className="pos-help-tour-card" key={tour.id}>
+                                        <div className="pos-help-tour-card-top">
+                                            <div className="pos-help-tour-icon">
+                                                <Icon size={18} />
+                                            </div>
+                                            <span>POS PAGE</span>
+                                        </div>
+
+                                        <h3>{tour.label}</h3>
+                                        <p>{tour.description}</p>
+
+                                        <button
+                                            type="button"
+                                            className="pos-help-tour-start"
+                                            onClick={() => startTour(tour)}
+                                        >
+                                            <Play size={13} fill="currentColor" />
+                                            Start tour
+                                            <ArrowRight size={14} />
+                                        </button>
+                                    </article>
+                                );
+                            })}
+                        </div>
+
+                        <div className="pos-help-tour-footnote">
+                            <Lightbulb size={15} />
+                            <span>
+                                Tours only highlight and explain the interface. They do not create orders or change transaction records.
+                            </span>
+                        </div>
+                    </section>
+                )}
 
                 <div className="pos-help-workspace">
                     <aside className="pos-help-sidebar">

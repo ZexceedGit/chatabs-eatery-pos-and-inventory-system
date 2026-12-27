@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import '../../pages-css/Login.css';
 import Logo from '../../assets/images/Logo.png';
@@ -7,12 +6,50 @@ const API_BASE_URL =
     import.meta.env.VITE_API_URL ||
     `${window.location.protocol}//${window.location.hostname}:3000`;
 
+const getGreetingData = () => {
+    const hour = Number(
+        new Intl.DateTimeFormat('en-PH', {
+            timeZone: 'Asia/Manila',
+            hour: '2-digit',
+            hourCycle: 'h23',
+        }).format(new Date())
+    );
+
+    if (hour >= 5 && hour < 12) {
+        return {
+            greeting: 'Morning',
+            message: 'Ready na po ba tayong simulan ang araw?',
+        };
+    }
+
+    if (hour >= 12 && hour < 17) {
+        return {
+            greeting: 'Afternoon',
+            message: 'Kumusta po ang araw ninyo? Tuloy lang po tayo.',
+        };
+    }
+
+    return {
+        greeting: 'Evening',
+        message: "Let's make sure everything is in order po.",
+    };
+};
+
 const Login = ({ onLoginSuccess }) => {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [successUser, setSuccessUser] = useState(null);
+    const [greetingData, setGreetingData] = useState(getGreetingData);
+
+    useEffect(() => {
+        const greetingTimer = window.setInterval(() => {
+            setGreetingData(getGreetingData());
+        }, 60000);
+
+        return () => window.clearInterval(greetingTimer);
+    }, []);
 
     useEffect(() => {
         if (!successUser) return;
@@ -69,10 +106,12 @@ const Login = ({ onLoginSuccess }) => {
                 <div className="login-content">
                     <div className="login-heading">
                         <h1>
+                            {greetingData.greeting}, Sir{' '}
+                            <span className="ignited1">Richard!</span>
                             <span className="greeting-emoji">👋</span>
-                            Morning, Sir <span className="ignited1">Richard!</span>
                         </h1>
-                        <p>Welcome back! Tara, let's get the restaurant going!</p>
+
+                        <p>{greetingData.message}</p>
                     </div>
 
                     <div className="login-form-container">
@@ -125,7 +164,9 @@ const Login = ({ onLoginSuccess }) => {
                                 type="submit"
                                 disabled={isSubmitting || !!successUser}
                             >
-                                {isSubmitting ? 'Signing in...' : 'Login to Dashboard'}
+                                {isSubmitting
+                                    ? 'Signing in...'
+                                    : 'Login to Dashboard'}
                                 <span>→</span>
                             </button>
                         </form>

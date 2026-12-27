@@ -892,3 +892,183 @@
         animation: none !important;
     }
 }
+
+
+.pos-help-page .pos-help-tour-library {
+    margin: 0 0 20px;
+    padding: 20px;
+    border: 1px solid #e6e6e6;
+    border-radius: 9px;
+    background: #ffffff;
+}
+
+.pos-help-page .pos-help-tour-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 15px;
+}
+
+.pos-help-page .pos-help-tour-heading h2 {
+    margin: 0;
+    color: #292929;
+    font-size: 17px;
+    font-weight: 750;
+    letter-spacing: -0.35px;
+}
+
+.pos-help-page .pos-help-tour-heading p {
+    margin: 5px 0 0;
+    color: #858585;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.pos-help-page .pos-help-tour-count {
+    flex-shrink: 0;
+    padding-bottom: 2px;
+    color: #999999;
+    font-size: 8px;
+    font-weight: 750;
+    letter-spacing: 0.9px;
+}
+
+.pos-help-page .pos-help-tour-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.pos-help-page .pos-help-tour-card {
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid #eaeaea;
+    border-radius: 7px;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.pos-help-page .pos-help-tour-card:hover {
+    border-color: #e1d3ae;
+    background: #fffefa;
+}
+
+.pos-help-page .pos-help-tour-card-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.pos-help-page .pos-help-tour-card-top > span {
+    color: #aaaaaa;
+    font-size: 7px;
+    font-weight: 750;
+    letter-spacing: 0.8px;
+}
+
+.pos-help-page .pos-help-tour-icon {
+    width: 31px;
+    height: 31px;
+    border: 1px solid #eee8d9;
+    border-radius: 7px;
+    background: #faf7ef;
+    color: #947d43;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pos-help-page .pos-help-tour-card h3 {
+    margin: 11px 0 5px;
+    color: #353535;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.pos-help-page .pos-help-tour-card > p {
+    min-height: 57px;
+    margin: 0 0 12px;
+    color: #858585;
+    font-size: 9px;
+    line-height: 1.65;
+}
+
+.pos-help-page .pos-help-tour-start {
+    width: 100%;
+    min-height: 34px;
+    margin-top: auto;
+    padding: 0 9px;
+    border: 1px solid #ead9a9;
+    border-radius: 6px;
+    background: #fffaf0;
+    color: #725b27;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-family: inherit;
+    font-size: 9px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.pos-help-page .pos-help-tour-start svg:last-child {
+    margin-left: auto;
+    color: #a18a4d;
+}
+
+.pos-help-page .pos-help-tour-start:hover {
+    border-color: #d7bd79;
+    background: #fff4d7;
+}
+
+.pos-help-page .pos-help-tour-footnote {
+    margin-top: 13px;
+    color: #929292;
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    font-size: 9px;
+    line-height: 1.55;
+}
+
+.pos-help-page .pos-help-tour-footnote svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: #a18a4d;
+}
+
+@media (max-width: 1150px) {
+    .pos-help-page .pos-help-tour-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 850px) {
+    .pos-help-page .pos-help-tour-library {
+        padding: 16px;
+    }
+}
+
+@media (max-width: 560px) {
+    .pos-help-page .pos-help-tour-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .pos-help-page .pos-help-tour-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pos-help-page .pos-help-tour-card > p {
+        min-height: 0;
+    }
+}

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 import Login from "./pages/auth/Login";
@@ -30,6 +29,8 @@ import Tables from "./pages/pos/Table";
 import Kitchen from "./pages/pos/Kitchen";
 import History from "./pages/pos/History";
 import Help from "./pages/pos/Help";
+
+import PosGuidedTour from "./components/POSGuidedTour/POSGuidedTour";
 
 const API_BASE_URL =
     import.meta.env.VITE_API_URL ||
@@ -210,7 +211,12 @@ const App = () => {
             const PageComponent =
                 cashierPages[currentPath] || Order;
 
-            return <PageComponent />;
+            return (
+                <>
+                    <PageComponent />
+                    <PosGuidedTour />
+                </>
+            );
         }
 
         if (user?.role === "owner" || user?.role === "admin") {
