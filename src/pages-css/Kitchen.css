@@ -1193,3 +1193,71 @@
         transition: none;
     }
 }
+.pos-kitchen-ticket:has(> .pos-kitchen-ticket-elapsed.pos-kitchen-wait-delayed) {
+    animation: pos-kitchen-overdue-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes pos-kitchen-overdue-pulse {
+    0%, 100% {
+        box-shadow:
+            0 3px 10px rgba(0, 0, 0, 0.035),
+            0 0 0 0 rgba(178, 82, 75, 0);
+    }
+
+    50% {
+        box-shadow:
+            0 9px 25px rgba(178, 82, 75, 0.2),
+            0 0 0 5px rgba(178, 82, 75, 0.13);
+    }
+}
+
+.pos-kitchen-ticket:has(> .pos-kitchen-ticket-elapsed.pos-kitchen-wait-delayed)
+.pos-kitchen-ticket-elapsed {
+    animation: pos-kitchen-overdue-badge 2.6s ease-in-out infinite;
+}
+
+@keyframes pos-kitchen-overdue-badge {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(178, 82, 75, 0);
+        background: #fcf2f1;
+    }
+
+    50% {
+        box-shadow: 0 0 0 4px rgba(178, 82, 75, 0.12);
+        background: #f9e5e2;
+    }
+}
+
+.pos-kitchen-wait-delayed .pos-kitchen-wait-indicator {
+    position: relative;
+}
+
+.pos-kitchen-wait-delayed .pos-kitchen-wait-indicator::after {
+    position: absolute;
+    inset: -5px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    content: "";
+    animation: pos-kitchen-overdue-ring 1.8s ease-out infinite;
+}
+
+@keyframes pos-kitchen-overdue-ring {
+    0% {
+        opacity: 0.8;
+        transform: scale(0.8);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(2.7);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pos-kitchen-ticket:has(> .pos-kitchen-ticket-elapsed.pos-kitchen-wait-delayed),
+    .pos-kitchen-ticket:has(> .pos-kitchen-ticket-elapsed.pos-kitchen-wait-delayed)
+    .pos-kitchen-ticket-elapsed,
+    .pos-kitchen-wait-delayed .pos-kitchen-wait-indicator::after {
+        animation: none !important;
+    }
+}

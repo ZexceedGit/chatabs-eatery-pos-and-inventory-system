@@ -15,7 +15,7 @@
     min-width: 0;
     min-height: 0;
     height: 100%;
-    padding: 30px clamp(18px, 2.8vw, 40px);
+    padding: 28px clamp(20px, 3vw, 46px) 36px;
     overflow-y: auto;
     overflow-x: hidden;
     box-sizing: border-box;
@@ -36,851 +36,482 @@
     background: #d7d7d7;
 }
 
+.pos-help-page .pos-help-header,
+.pos-help-page .pos-help-hero,
+.pos-help-page .pos-help-flow-connector,
+.pos-help-page .pos-help-tours {
+    width: 100%;
+    max-width: 1400px;
+    margin-right: auto;
+    margin-left: auto;
+}
+
 .pos-help-page .pos-help-header {
-    width: 100%;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 25px;
-    margin-bottom: 25px;
+    margin-bottom: 3px;
 }
 
-.pos-help-page .pos-help-heading {
-    min-width: 0;
-}
-
-.pos-help-page .pos-help-eyebrow {
-    display: block;
-    margin-bottom: 8px;
-    color: #a18a4d;
-    font-size: 9px;
-    font-weight: 750;
-    letter-spacing: 1.3px;
-}
-
-.pos-help-page .pos-help-heading h1 {
+.pos-help-page .pos-help-header h1 {
     margin: 0;
-    color: #222222;
-    font-size: clamp(27px, 2.2vw, 34px);
-    font-weight: 750;
-    letter-spacing: -0.9px;
-    line-height: 1.15;
+    color: #282828;
+    font-size: clamp(28px, 2.1vw, 34px);
+    font-weight: 780;
+    letter-spacing: -1px;
+    line-height: 1.2;
 }
 
-.pos-help-page .pos-help-heading p {
-    margin: 8px 0 0;
-    color: #858585;
-    font-size: 12px;
-    line-height: 1.6;
-}
-
-.pos-help-page .pos-help-search {
-    width: min(350px, 40%);
-    height: 42px;
-    flex-shrink: 0;
-    padding: 0 12px;
-    border: 1px solid #e4e4e4;
-    border-radius: 7px;
-    background: #ffffff;
-    color: #969696;
-    display: flex;
+.pos-help-page .pos-help-hero {
+    position: relative;
+    min-height: 325px;
+    padding: 12px 25px 18px;
+    border-bottom: 1px solid #e8e6df;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
     align-items: center;
-    gap: 9px;
+    gap: 20px;
     box-sizing: border-box;
-    transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
-.pos-help-page .pos-help-search:focus-within {
-    border-color: #d3bd7c;
-    box-shadow: 0 0 0 3px rgba(211, 189, 124, 0.1);
-}
-
-.pos-help-page .pos-help-search > svg {
-    flex-shrink: 0;
-}
-
-.pos-help-page .pos-help-search input {
-    width: 100%;
+.pos-help-page .pos-help-hero-visual {
+    position: relative;
     min-width: 0;
-    height: 100%;
-    padding: 0;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: #333333;
-    font-family: inherit;
-    font-size: 11px;
-}
-
-.pos-help-page .pos-help-search input::placeholder {
-    color: #a3a3a3;
-}
-
-.pos-help-page .pos-help-search input::-webkit-search-cancel-button {
-    display: none;
-}
-
-.pos-help-page .pos-help-clear-search {
-    width: 25px;
-    height: 25px;
-    padding: 0;
-    flex-shrink: 0;
-    border: 0;
-    border-radius: 5px;
-    background: transparent;
-    color: #888888;
+    height: 330px;
     display: flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
+    isolation: isolate;
 }
 
-.pos-help-page .pos-help-clear-search:hover {
-    background: #f3f3f3;
-    color: #333333;
-}
-
-.pos-help-page .pos-help-workspace {
-    display: grid;
-    grid-template-columns: 218px minmax(0, 1fr);
-    align-items: start;
-    gap: 16px;
-}
-
-.pos-help-page .pos-help-sidebar {
-    position: sticky;
-    top: 0;
-    min-width: 0;
-    padding: 15px 10px 12px;
-    border: 1px solid #e6e6e6;
-    border-radius: 9px;
-    background: #ffffff;
-    box-sizing: border-box;
-}
-
-.pos-help-page .pos-help-sidebar-heading {
-    padding: 2px 9px 12px;
-}
-
-.pos-help-page .pos-help-sidebar-heading span {
-    color: #999999;
-    font-size: 9px;
-    font-weight: 750;
-    letter-spacing: 1px;
-}
-
-.pos-help-page .pos-help-topic-list {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.pos-help-page .pos-help-topic {
-    position: relative;
-    width: 100%;
-    min-height: 41px;
-    padding: 0 9px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: #707070;
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    text-align: left;
-    font-family: inherit;
-    font-size: 11px;
-    font-weight: 550;
-    cursor: pointer;
-    transition: background 0.16s ease, color 0.16s ease;
-}
-
-.pos-help-page .pos-help-topic:hover {
-    background: #f6f6f6;
-    color: #292929;
-}
-
-.pos-help-page .pos-help-topic.active {
-    background: #fff8e8;
-    color: #755e27;
-    font-weight: 700;
-}
-
-.pos-help-page .pos-help-topic.active::before {
+.pos-help-page .pos-help-hero-glow {
     position: absolute;
-    top: 9px;
-    bottom: 9px;
-    left: 0;
-    width: 2px;
-    border-radius: 2px;
-    background: #d5ad4b;
+    z-index: -1;
+    width: min(75%, 340px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        rgba(255, 193, 7, 0.2) 0%,
+        rgba(255, 193, 7, 0.1) 55%,
+        rgba(255, 193, 7, 0) 75%
+    );
+}
+
+.pos-help-page .pos-help-hero-visual::before {
+    position: absolute;
+    z-index: -1;
+    width: min(86%, 410px);
+    height: 230px;
+    border: 1px dashed rgba(209, 174, 69, 0.3);
+    border-radius: 50%;
+    transform: rotate(-12deg);
     content: "";
 }
 
-.pos-help-page .pos-help-topic > svg:first-child {
-    flex-shrink: 0;
-    color: #969696;
-}
-
-.pos-help-page .pos-help-topic.active > svg:first-child {
-    color: #967b3c;
-}
-
-.pos-help-page .pos-help-topic > span {
-    min-width: 0;
-    flex: 1;
-}
-
-.pos-help-page .pos-help-topic-arrow {
-    flex-shrink: 0;
-    color: #b6b6b6;
-    opacity: 0;
-    transform: translateX(-3px);
-    transition: opacity 0.16s ease, transform 0.16s ease;
-}
-
-.pos-help-page .pos-help-topic:hover .pos-help-topic-arrow,
-.pos-help-page .pos-help-topic.active .pos-help-topic-arrow {
-    opacity: 1;
-    transform: translateX(0);
-}
-
-.pos-help-page .pos-help-sidebar-note {
-    margin-top: 19px;
-    padding: 13px 9px 2px;
-    border-top: 1px solid #eeeeee;
-    display: flex;
-    align-items: flex-start;
-    gap: 9px;
-}
-
-.pos-help-page .pos-help-sidebar-note > svg {
-    flex-shrink: 0;
-    margin-top: 1px;
-    color: #a18a4d;
-}
-
-.pos-help-page .pos-help-sidebar-note strong {
+.pos-help-page .pos-help-illustration {
     display: block;
-    color: #4d4d4d;
-    font-size: 10px;
-    font-weight: 700;
+    width: 100%;
+    max-width: 490px;
+    height: 350px;
+    object-fit: contain;
+    object-position: center;
+    transform: scale(1.12);
+    user-select: none;
+    pointer-events: none;
 }
 
-.pos-help-page .pos-help-sidebar-note p {
-    margin: 5px 0 0;
-    color: #909090;
-    font-size: 9px;
-    line-height: 1.6;
-}
-
-.pos-help-page .pos-help-main {
-    min-width: 0;
-    min-height: 570px;
-    padding: clamp(19px, 2vw, 27px);
-    border: 1px solid #e6e6e6;
-    border-radius: 9px;
-    background: #ffffff;
-    box-sizing: border-box;
-}
-
-.pos-help-page .pos-help-guide-header {
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    padding-bottom: 21px;
-    border-bottom: 1px solid #eeeeee;
-}
-
-.pos-help-page .pos-help-guide-icon {
-    width: 43px;
-    height: 43px;
-    flex-shrink: 0;
-    border: 1px solid #eee8d9;
-    border-radius: 8px;
-    background: #faf7ef;
-    color: #947d43;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.pos-help-page .pos-help-content-kicker {
-    display: block;
-    margin-bottom: 6px;
-    color: #a18a4d;
-    font-size: 8px;
-    font-weight: 750;
-    letter-spacing: 1.1px;
-}
-
-.pos-help-page .pos-help-guide-header h2 {
-    margin: 0;
-    color: #292929;
-    font-size: clamp(17px, 1.5vw, 21px);
-    font-weight: 750;
-    letter-spacing: -0.35px;
-    line-height: 1.35;
-}
-
-.pos-help-page .pos-help-guide-header p {
-    max-width: 720px;
-    margin: 6px 0 0;
-    color: #858585;
-    font-size: 11px;
-    line-height: 1.7;
-}
-
-.pos-help-page .pos-help-guide-content {
-    display: flex;
-    flex-direction: column;
-}
-
-.pos-help-page .pos-help-guide-section {
-    padding: 21px 0;
-    border-bottom: 1px solid #eeeeee;
-}
-
-.pos-help-page .pos-help-section-heading {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 15px;
-    margin-bottom: 13px;
-}
-
-.pos-help-page .pos-help-section-heading h3 {
-    margin: 0;
-    color: #333333;
-    font-size: 12px;
-    font-weight: 750;
-    letter-spacing: -0.1px;
-}
-
-.pos-help-page .pos-help-section-heading p {
-    margin: 5px 0 0;
-    color: #929292;
-    font-size: 10px;
-    line-height: 1.55;
-}
-
-.pos-help-page .pos-help-flow-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 9px;
-}
-
-.pos-help-page .pos-help-flow-card {
+.pos-help-page .pos-help-hero-copy {
     position: relative;
     min-width: 0;
-    min-height: 140px;
-    padding: 13px 12px;
-    border: 1px solid #eaeaea;
-    border-radius: 7px;
-    background: #ffffff;
-    box-sizing: border-box;
+    padding: 15px 15px 15px 22px;
 }
 
-.pos-help-page .pos-help-step-number {
-    width: 25px;
-    height: 25px;
-    flex-shrink: 0;
-    border: 1px solid #eee5cd;
-    border-radius: 6px;
-    background: #fbf8ef;
-    color: #947b3e;
-    display: inline-flex;
+.pos-help-page .pos-help-hero-accent {
+    display: block;
+    width: 39px;
+    height: 5px;
+    margin-bottom: 21px;
+    border-radius: 5px;
+    background: #ffc107;
+}
+
+.pos-help-page .pos-help-hero-copy h2 {
+    margin: 0;
+    color: #292929;
+    font-size: clamp(35px, 3.2vw, 47px);
+    font-weight: 780;
+    letter-spacing: -1.6px;
+    line-height: 1.2;
+}
+
+.pos-help-page .pos-help-hero-copy h2 span {
+    position: relative;
+    z-index: 0;
+    white-space: nowrap;
+}
+
+.pos-help-page .pos-help-hero-copy h2 span::after {
+    position: absolute;
+    z-index: -1;
+    right: -3px;
+    bottom: 1px;
+    left: -3px;
+    height: 10px;
+    border-radius: 3px;
+    background: #ffc107;
+    opacity: 0.8;
+    content: "";
+}
+
+.pos-help-page .pos-help-hero-copy p {
+    max-width: 360px;
+    margin: 15px 0 0;
+    color: #777777;
+    font-size: 15px;
+    line-height: 1.75;
+}
+
+.pos-help-page .pos-help-flow-connector {
+    height: 56px;
+    margin-top: 0;
+    margin-bottom: 19px;
+    display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 9px;
+}
+
+.pos-help-page .pos-help-flow-line {
+    width: 100%;
+    max-width: 170px;
+    height: 1px;
+    background: #e2ded3;
+}
+
+.pos-help-page .pos-help-flow-marker {
+    width: 33px;
+    height: 33px;
+    margin: 0 13px;
+    border: 1px solid #f0dc9f;
+    border-radius: 50%;
+    background: #fffaf0;
+    color: #292929;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pos-help-page .pos-help-flow-marker svg {
+    color: #292929;
+}
+
+.pos-help-page .pos-help-tours {
+    margin-top: 0;
+}
+
+.pos-help-page .pos-help-tours-heading {
+    margin-bottom: 17px;
+}
+
+.pos-help-page .pos-help-tours-heading h2 {
+    margin: 0;
+    color: #292929;
+    font-size: 21px;
     font-weight: 750;
+    letter-spacing: -0.45px;
+}
+
+.pos-help-page .pos-help-tour-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.pos-help-page .pos-help-tour-card {
+    position: relative;
+    min-width: 0;
+    min-height: 275px;
+    padding: 21px 20px 0;
+    border: 1px solid #e6e4df;
+    border-radius: 13px;
+    background: #fffefa;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    overflow: hidden;
+    box-sizing: border-box;
+    box-shadow: 0 3px 9px rgba(30, 30, 30, 0.018);
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.pos-help-page .pos-help-tour-card:hover {
+    transform: translateY(-4px);
+    border-color: #e8d18c;
+    box-shadow: 0 12px 26px rgba(53, 44, 20, 0.065);
+}
+
+.pos-help-page .pos-help-tour-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.pos-help-page .pos-help-tour-number {
+    color: #292929;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
     font-variant-numeric: tabular-nums;
 }
 
-.pos-help-page .pos-help-flow-card h4 {
-    margin: 10px 0 5px;
-    color: #424242;
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.pos-help-page .pos-help-flow-card p {
-    margin: 0;
-    color: #858585;
+.pos-help-page .pos-help-tour-number span {
+    color: #aaa69d;
     font-size: 9px;
-    line-height: 1.65;
+    font-weight: 600;
 }
 
-.pos-help-page .pos-help-flow-arrow {
-    position: absolute;
-    top: 17px;
-    right: -14px;
-    z-index: 1;
-    color: #b5a577;
-    background: #ffffff;
-}
-
-.pos-help-page .pos-help-steps-list {
-    display: flex;
-    flex-direction: column;
-}
-
-.pos-help-page .pos-help-step {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 12px 2px;
-    border-bottom: 1px solid #f0f0f0;
-}
-
-.pos-help-page .pos-help-step:first-child {
-    padding-top: 3px;
-}
-
-.pos-help-page .pos-help-step:last-child {
-    padding-bottom: 2px;
-    border-bottom: 0;
-}
-
-.pos-help-page .pos-help-step > div {
-    min-width: 0;
-    padding-top: 2px;
-}
-
-.pos-help-page .pos-help-step h4 {
-    margin: 0;
-    color: #454545;
-    font-size: 10.5px;
-    font-weight: 700;
-    line-height: 1.5;
-}
-
-.pos-help-page .pos-help-step p {
-    margin: 4px 0 0;
-    color: #858585;
-    font-size: 10px;
-    line-height: 1.7;
-}
-
-.pos-help-page .pos-help-reference-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
-}
-
-.pos-help-page .pos-help-reference-item {
-    min-width: 0;
-    padding: 12px 13px;
-    border: 1px solid #ededed;
-    border-radius: 7px;
-    background: #ffffff;
-}
-
-.pos-help-page .pos-help-reference-item h4 {
-    margin: 0;
-    color: #494949;
-    font-size: 10.5px;
-    font-weight: 700;
-    line-height: 1.45;
-}
-
-.pos-help-page .pos-help-reference-item p {
-    margin: 5px 0 0;
-    color: #898989;
-    font-size: 9.5px;
-    line-height: 1.7;
-}
-
-.pos-help-page .pos-help-note {
-    margin-top: 15px;
-    padding: 13px 14px;
-    border: 1px solid #eee9dd;
-    border-radius: 7px;
-    background: #fcfaf5;
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-}
-
-.pos-help-page .pos-help-note-important {
-    border-color: #eee4d9;
-    background: #fdf9f5;
-}
-
-.pos-help-page .pos-help-note-icon {
-    width: 27px;
-    height: 27px;
+.pos-help-page .pos-help-tour-icon {
+    width: 51px;
+    height: 51px;
     flex-shrink: 0;
-    border-radius: 6px;
-    background: #f5efdf;
-    color: #987d3d;
+    border: 1px solid #f0d987;
+    border-radius: 13px;
+    background: #fff7df;
+    color: #292929;
     display: flex;
     align-items: center;
     justify-content: center;
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease;
 }
 
-.pos-help-page .pos-help-note-important .pos-help-note-icon {
-    background: #f7eee6;
-    color: #a06d48;
+.pos-help-page .pos-help-tour-card:hover .pos-help-tour-icon {
+    background: #ffc107;
+    transform: rotate(-4deg);
 }
 
-.pos-help-page .pos-help-note > div:last-child {
-    min-width: 0;
-    padding-top: 1px;
+.pos-help-page .pos-help-tour-card-content {
+    margin-top: 21px;
 }
 
-.pos-help-page .pos-help-note strong {
-    display: block;
-    color: #514a3b;
-    font-size: 10px;
-    font-weight: 750;
-    line-height: 1.45;
-}
-
-.pos-help-page .pos-help-note p {
-    margin: 4px 0 0;
-    color: #817d72;
-    font-size: 9.5px;
-    line-height: 1.7;
-}
-
-.pos-help-page .pos-help-guide-footer {
-    padding-top: 15px;
-    color: #999999;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 9px;
-    line-height: 1.5;
-}
-
-.pos-help-page .pos-help-guide-footer svg {
-    flex-shrink: 0;
-    color: #a18a4d;
-}
-
-.pos-help-page .pos-help-search-view {
-    min-width: 0;
-}
-
-.pos-help-page .pos-help-results-header {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 15px;
-    margin-bottom: 18px;
-    padding-bottom: 17px;
-    border-bottom: 1px solid #eeeeee;
-}
-
-.pos-help-page .pos-help-results-header h2 {
+.pos-help-page .pos-help-tour-card-content h3 {
     margin: 0;
-    color: #292929;
-    font-size: 19px;
-    font-weight: 750;
+    color: #303030;
+    font-size: 20px;
+    font-weight: 760;
     letter-spacing: -0.4px;
 }
 
-.pos-help-page .pos-help-results-header p {
-    margin: 5px 0 0;
-    color: #909090;
-    font-size: 10px;
-    line-height: 1.5;
+.pos-help-page .pos-help-tour-card-content p {
+    min-height: 66px;
+    margin: 8px 0 17px;
+    color: #81817d;
+    font-size: 12px;
+    line-height: 1.7;
 }
 
-.pos-help-page .pos-help-results-count {
+.pos-help-page .pos-help-tour-perforation {
+    position: relative;
+    width: calc(100% + 40px);
+    height: 1px;
     flex-shrink: 0;
-    color: #929292;
-    font-size: 8px;
-    font-weight: 750;
-    letter-spacing: 0.8px;
+    margin: auto -20px 0;
+    border-top: 1px dashed #e4e0d6;
 }
 
-.pos-help-page .pos-help-search-results {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+.pos-help-page .pos-help-tour-perforation::before,
+.pos-help-page .pos-help-tour-perforation::after {
+    position: absolute;
+    top: -8px;
+    width: 15px;
+    height: 15px;
+    border: 1px solid #e6e4df;
+    border-radius: 50%;
+    background: #f5f5f5;
+    content: "";
 }
 
-.pos-help-page .pos-help-search-result {
+.pos-help-page .pos-help-tour-perforation::before {
+    left: -8px;
+    border-left-color: transparent;
+}
+
+.pos-help-page .pos-help-tour-perforation::after {
+    right: -8px;
+    border-right-color: transparent;
+}
+
+.pos-help-page .pos-help-tour-start {
     width: 100%;
-    padding: 13px 14px;
-    border: 1px solid #eaeaea;
-    border-radius: 7px;
-    background: #ffffff;
+    min-height: 55px;
+    padding: 0 0 2px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #292929;
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 750;
     text-align: left;
     cursor: pointer;
-    transition: border-color 0.16s ease, background 0.16s ease;
+    transition: color 0.2s ease;
 }
 
-.pos-help-page .pos-help-search-result:hover {
-    border-color: #ded2ad;
-    background: #fffdf8;
+.pos-help-page .pos-help-tour-start svg {
+    flex-shrink: 0;
+    color: #292929;
+    transition: transform 0.2s ease;
 }
 
-.pos-help-page .pos-help-result-category {
-    margin-bottom: 5px;
-    color: #a18a4d;
-    font-size: 8px;
-    font-weight: 750;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
+.pos-help-page .pos-help-tour-start:hover {
+    color: #8b6800;
 }
 
-.pos-help-page .pos-help-search-result strong {
-    color: #424242;
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.pos-help-page .pos-help-search-result p {
-    max-width: 850px;
-    margin: 5px 0 0;
-    color: #858585;
-    font-size: 9.5px;
-    line-height: 1.65;
-}
-
-.pos-help-page .pos-help-result-action {
-    margin-top: 9px;
-    color: #8f783f;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 9px;
-    font-weight: 700;
-}
-
-.pos-help-page .pos-help-empty {
-    min-height: 270px;
-    padding: 25px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-}
-
-.pos-help-page .pos-help-empty-icon {
-    width: 42px;
-    height: 42px;
-    margin-bottom: 12px;
-    border: 1px solid #e9e9e9;
-    border-radius: 50%;
-    color: #a18a4d;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.pos-help-page .pos-help-empty h3 {
-    margin: 0;
-    color: #3d3d3d;
-    font-size: 12px;
-    font-weight: 750;
-}
-
-.pos-help-page .pos-help-empty p {
-    max-width: 320px;
-    margin: 7px 0 13px;
-    color: #929292;
-    font-size: 10px;
-    line-height: 1.6;
-}
-
-.pos-help-page .pos-help-empty button {
-    min-height: 33px;
-    padding: 0 12px;
-    border: 1px solid #e4d9bb;
-    border-radius: 6px;
-    background: #fffaf0;
-    color: #826b34;
-    font-family: inherit;
-    font-size: 9px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.pos-help-page .pos-help-empty button:hover {
-    background: #fff4d7;
+.pos-help-page .pos-help-tour-start:hover svg {
+    color: #8b6800;
+    transform: translateX(4px);
 }
 
 .pos-help-page button:focus-visible {
-    outline: 2px solid #b99538;
-    outline-offset: 2px;
+    outline: 2px solid #ffc107;
+    outline-offset: 3px;
 }
 
-@media (max-width: 1150px) {
-    .pos-help-page .pos-help-workspace {
-        grid-template-columns: 190px minmax(0, 1fr);
-        gap: 12px;
-    }
-
-    .pos-help-page .pos-help-main {
-        padding: 19px;
-    }
-
-    .pos-help-page .pos-help-flow-grid {
+@media (max-width: 1250px) {
+    .pos-help-page .pos-help-tour-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .pos-help-page .pos-help-flow-arrow {
-        display: none;
+    .pos-help-page .pos-help-tour-card {
+        min-height: 255px;
     }
 }
 
 @media (max-width: 850px) {
     .pos-help-layout .pos-help-page {
-        padding: 24px 18px;
+        padding: 24px 18px 30px;
     }
 
-    .pos-help-page .pos-help-header {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 15px;
-    }
-
-    .pos-help-page .pos-help-search {
-        width: 100%;
-        max-width: 450px;
-    }
-
-    .pos-help-page .pos-help-workspace {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .pos-help-page .pos-help-sidebar {
-        position: static;
-        padding: 12px;
-    }
-
-    .pos-help-page .pos-help-sidebar-heading {
-        padding-bottom: 9px;
-    }
-
-    .pos-help-page .pos-help-topic-list {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 4px;
-    }
-
-    .pos-help-page .pos-help-topic {
-        min-height: 38px;
-        padding: 0 8px;
-        font-size: 10px;
-    }
-
-    .pos-help-page .pos-help-topic-arrow {
-        display: none;
-    }
-
-    .pos-help-page .pos-help-sidebar-note {
-        margin-top: 10px;
-        padding-top: 10px;
-    }
-}
-
-@media (max-width: 560px) {
-    .pos-help-layout .pos-help-page {
-        padding: 19px 12px;
-    }
-
-    .pos-help-page .pos-help-heading h1 {
-        font-size: 27px;
-    }
-
-    .pos-help-page .pos-help-heading p {
-        max-width: 360px;
-        font-size: 11px;
-    }
-
-    .pos-help-page .pos-help-topic-list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .pos-help-page .pos-help-topic {
-        min-height: 37px;
-        font-size: 9.5px;
-    }
-
-    .pos-help-page .pos-help-main {
-        min-height: 0;
-        padding: 16px 13px;
-    }
-
-    .pos-help-page .pos-help-guide-header {
+    .pos-help-page .pos-help-hero {
+        min-height: 280px;
+        grid-template-columns: minmax(0, 1fr) minmax(240px, 0.9fr);
         gap: 10px;
-        padding-bottom: 16px;
+        padding-right: 8px;
+        padding-left: 8px;
     }
 
-    .pos-help-page .pos-help-guide-icon {
-        width: 37px;
-        height: 37px;
+    .pos-help-page .pos-help-hero-visual {
+        height: 265px;
     }
 
-    .pos-help-page .pos-help-guide-header h2 {
-        font-size: 16px;
+    .pos-help-page .pos-help-illustration {
+        height: 285px;
+        transform: scale(1.08);
     }
 
-    .pos-help-page .pos-help-guide-header p {
-        font-size: 10px;
+    .pos-help-page .pos-help-hero-copy {
+        padding-left: 8px;
     }
 
-    .pos-help-page .pos-help-guide-section {
-        padding: 17px 0;
+    .pos-help-page .pos-help-hero-copy h2 {
+        font-size: 34px;
     }
 
-    .pos-help-page .pos-help-flow-grid,
-    .pos-help-page .pos-help-reference-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .pos-help-page .pos-help-flow-card {
-        min-height: 0;
-        padding: 12px;
-    }
-
-    .pos-help-page .pos-help-flow-card h4 {
-        margin-top: 8px;
-    }
-
-    .pos-help-page .pos-help-step {
-        gap: 9px;
-        padding: 10px 0;
-    }
-
-    .pos-help-page .pos-help-step p,
-    .pos-help-page .pos-help-reference-item p,
-    .pos-help-page .pos-help-note p {
-        font-size: 9px;
-    }
-
-    .pos-help-page .pos-help-results-header {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 8px;
+    .pos-help-page .pos-help-hero-copy p {
+        font-size: 13px;
     }
 }
 
-@media (max-height: 650px) and (min-width: 851px) {
+@media (max-width: 600px) {
     .pos-help-layout .pos-help-page {
-        padding-top: 18px;
-        padding-bottom: 18px;
+        padding: 21px 14px 30px;
     }
 
-    .pos-help-page .pos-help-header {
+    .pos-help-page .pos-help-header h1 {
+        font-size: 29px;
+    }
+
+    .pos-help-page .pos-help-hero {
+        min-height: 0;
+        padding: 7px 5px 15px;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .pos-help-page .pos-help-hero-visual {
+        height: 235px;
+        grid-row: 1;
+    }
+
+    .pos-help-page .pos-help-illustration {
+        max-width: 340px;
+        height: 255px;
+        transform: scale(1.08);
+    }
+
+    .pos-help-page .pos-help-hero-copy {
+        padding: 0 5px 10px;
+        text-align: center;
+    }
+
+    .pos-help-page .pos-help-hero-accent {
+        width: 30px;
+        height: 4px;
+        margin: 0 auto 13px;
+    }
+
+    .pos-help-page .pos-help-hero-copy h2 {
+        font-size: 32px;
+    }
+
+    .pos-help-page .pos-help-hero-copy p {
+        margin: 8px auto 0;
+        font-size: 13px;
+    }
+
+    .pos-help-page .pos-help-flow-connector {
+        height: 42px;
         margin-bottom: 16px;
     }
 
-    .pos-help-page .pos-help-main {
-        min-height: 0;
+    .pos-help-page .pos-help-flow-line {
+        max-width: 90px;
     }
 
-    .pos-help-page .pos-help-guide-section {
-        padding: 15px 0;
+    .pos-help-page .pos-help-tours-heading h2 {
+        font-size: 19px;
+    }
+
+    .pos-help-page .pos-help-tour-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 13px;
+    }
+
+    .pos-help-page .pos-help-tour-card {
+        min-height: 0;
+        padding: 18px 18px 0;
+    }
+
+    .pos-help-page .pos-help-tour-card-content {
+        margin-top: 15px;
+    }
+
+    .pos-help-page .pos-help-tour-card-content p {
+        min-height: 0;
+        margin-bottom: 15px;
+        font-size: 12px;
+    }
+
+    .pos-help-page .pos-help-tour-perforation {
+        width: calc(100% + 36px);
+        margin-right: -18px;
+        margin-left: -18px;
     }
 }
 
@@ -889,6 +520,5 @@
     .pos-help-page *::before,
     .pos-help-page *::after {
         transition: none !important;
-        animation: none !important;
     }
 }

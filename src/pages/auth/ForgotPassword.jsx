@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import "../../pages-css/ForgotPassword.css";
 import logo from "../../assets/images/logo.png";
+import forgotIllustration from "../../assets/images/forgot_illustrations.png";
 
 const API_BASE = (
     import.meta.env.VITE_API_URL ||
@@ -15,23 +16,11 @@ const BrandLogo = () => (
 );
 
 const RecoveryIllustration = () => (
-    <div className="forgot-password-illustration" aria-hidden="true">
-        <svg viewBox="0 0 260 220" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="130" cy="110" r="94" fill="#FFF5D8" />
-            <circle cx="130" cy="110" r="75" fill="#FFE8A1" />
-            <path d="M130 35L181 56V102C181 139 159 168 130 183C101 168 79 139 79 102V56L130 35Z" fill="#FFC107" fillOpacity="0.3" />
-            <rect x="79" y="92" width="102" height="86" rx="17" fill="#FFFFFF" stroke="#E9D8A7" strokeWidth="2" />
-            <path d="M101 92V76C101 59.984 113.984 47 130 47C146.016 47 159 59.984 159 76V92" stroke="#292929" strokeWidth="9" strokeLinecap="round" />
-            <circle cx="130" cy="125" r="12" fill="#FFC107" />
-            <path d="M130 137V151" stroke="#292929" strokeWidth="7" strokeLinecap="round" />
-            <circle cx="194" cy="68" r="18" fill="#FFFFFF" />
-            <path d="M186 68L192 74L203 62" stroke="#B88B0D" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="58" cy="135" r="13" fill="#FFFFFF" />
-            <path d="M53 135L57 139L64 130" stroke="#B88B0D" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="196" cy="163" r="5" fill="#D8A400" />
-            <circle cx="62" cy="75" r="5" fill="#D8A400" />
-            <path d="M210 111L215 121L225 126L215 131L210 141L205 131L195 126L205 121L210 111Z" fill="#FFFFFF" />
-        </svg>
+    <div className="forgot-password-illustration">
+        <img
+            src={forgotIllustration}
+            alt="Account recovery illustration"
+        />
     </div>
 );
 
@@ -103,16 +92,11 @@ const ForgotPassword = () => {
                         </h1>
 
                         <p>
-                            Your business is right where you left it. Recover
-                            your account and get back to managing Chatabs.
+                            Recover your account and get back to managing Chatabs.
                         </p>
                     </div>
 
                     <RecoveryIllustration />
-                </div>
-
-                <div className="forgot-password-left-footer">
-                    CHATABS POS & INVENTORY SYSTEM
                 </div>
             </section>
 
@@ -214,11 +198,6 @@ const ForgotPassword = () => {
                         Back to sign in
                     </a>
                 </footer>
-
-                <div className="forgot-password-page-footer">
-                    <span>CHATABS POS</span>
-                    <span>© {new Date().getFullYear()} Chatabs</span>
-                </div>
             </section>
         </main>
     );

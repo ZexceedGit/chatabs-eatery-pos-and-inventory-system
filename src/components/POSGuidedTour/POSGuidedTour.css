@@ -1,0 +1,75 @@
+.driver-popover.chatabs-driver-popover {
+    width: min(360px, calc(100vw - 32px));
+    padding: 17px 17px 13px;
+    border: 1px solid #e8e2d4;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #333333;
+    box-shadow: 0 14px 42px rgba(28, 25, 18, 0.16);
+    font-family: inherit;
+}
+
+.driver-popover.chatabs-driver-popover .driver-popover-title {
+    margin-bottom: 7px;
+    color: #292929;
+    font-size: 14px;
+    font-weight: 750;
+    letter-spacing: -0.2px;
+}
+
+.driver-popover.chatabs-driver-popover .driver-popover-description {
+    color: #747474;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.driver-popover.chatabs-driver-popover .driver-popover-progress-text {
+    color: #999999;
+    font-size: 9px;
+    font-weight: 650;
+}
+
+.driver-popover.chatabs-driver-popover .driver-popover-footer {
+    margin-top: 14px;
+}
+
+.driver-popover.chatabs-driver-popover .driver-popover-navigation-btns button {
+    min-height: 31px;
+    padding: 0 11px;
+    border: 1px solid #e5e1d8;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #5d5a53;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    text-shadow: none;
+}
+
+.driver-popover.chatabs-driver-popover .driver-popover-navigation-btns .driver-popover-next-btn {
+    border-color: #e2b21c;
+    background: #ffc107;
+    color: #302600;
+}
+
+.driver-popover.chatabs-driver-popover .driver-popover-navigation-btns button:hover {
+    filter: brightness(0.97);
+}
+
+.driver-popover.chatabs-driver-popover .driver-popover-close-btn {
+    color: #929292;
+}
+
+.driver-popover.chatabs-driver-popover .driver-popover-arrow-side-left .driver-popover-arrow,
+.driver-popover.chatabs-driver-popover .driver-popover-arrow-side-right .driver-popover-arrow,
+.driver-popover.chatabs-driver-popover .driver-popover-arrow-side-top .driver-popover-arrow,
+.driver-popover.chatabs-driver-popover .driver-popover-arrow-side-bottom .driver-popover-arrow {
+    border-color: #ffffff;
+}
+
+@media (max-width: 560px) {
+    .driver-popover.chatabs-driver-popover {
+        max-width: calc(100vw - 28px);
+        padding: 15px 14px 12px;
+    }
+}

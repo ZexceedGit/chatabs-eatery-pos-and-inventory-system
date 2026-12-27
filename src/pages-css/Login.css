@@ -1,7 +1,11 @@
+.login-page,
+.login-page * {
+    box-sizing: border-box;
+}
 
 .login-page {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     min-height: 100vh;
     width: 100%;
     background: #fff;
@@ -32,19 +36,20 @@
 
 .login-heading {
     margin-bottom: 35px;
-    text-align: center;
+    text-align: left;
 }
 
 .login-heading h1 {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 8px;
     font-size: clamp(27px, 2.5vw, 35px);
     font-weight: 700;
     line-height: 1.2;
     margin-bottom: 5px;
+    text-align: left;
 }
 
 .greeting-emoji {
@@ -57,6 +62,7 @@
     color: var(--muted);
     font-size: 15px;
     line-height: 1.7;
+    text-align: left;
 }
 
 .login-form {
@@ -225,14 +231,16 @@
 
 .login-right {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
     min-width: 0;
     min-height: calc(100vh - 30px);
-    margin: 15px 0;
-    border-radius: 60px 0 0 60px;
+    margin: 15px 15px 15px 0;
+    border-radius: 60px 0 60px 0;
     overflow: hidden;
     background: url("../assets/images/Login1.png") center / cover no-repeat;
-    display: flex;
-    align-items: flex-end;
     padding: clamp(30px, 6vw, 80px);
     color: #fff;
 }
@@ -254,7 +262,7 @@
     z-index: 2;
     width: 100%;
     max-width: 550px;
-    margin: 0 0 5px;
+    margin: auto 0 5px;
 }
 
 .login-right-content h4 {
@@ -399,7 +407,7 @@
 
 @media (max-width: 990px) {
     .login-page {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
 
     .login-left {
@@ -412,7 +420,8 @@
 
     .login-right {
         padding: 35px;
-        border-radius: 40px 0 0 40px;
+        border-radius: 40px 0 40px 0;
+        margin-right: 12px;
     }
 
     .login-right-logo {
@@ -447,15 +456,16 @@
         height: auto;
         margin: 0;
         padding: 30px 7%;
-        border-radius: 0 0 30px 30px;
+        border-radius: 30px 0 30px 0;
         background-position: center 45%;
-        align-items: flex-end;
-        box-sizing: border-box;
+        justify-content: flex-end;
+        align-items: flex-start;
     }
 
     .login-right-content {
+        width: 100%;
         max-width: 550px;
-        margin: 0;
+        margin: auto 0 0;
     }
 
     .login-right-content h4 {
@@ -489,7 +499,6 @@
         min-height: auto;
         padding: 25px 7% 20px;
         gap: 0;
-        box-sizing: border-box;
     }
 
     .login-logo img {
@@ -504,14 +513,18 @@
 
     .login-heading {
         margin-bottom: 28px;
+        text-align: left;
     }
 
     .login-heading h1 {
+        justify-content: flex-start;
         font-size: clamp(27px, 5.5vw, 32px);
+        text-align: left;
     }
 
     .login-heading p {
         font-size: 14px;
+        text-align: left;
     }
 
     .login-form {
@@ -539,7 +552,7 @@
     .login-right {
         min-height: 410px;
         padding: 25px 6%;
-        border-radius: 0 0 28px 28px;
+        border-radius: 28px 0 28px 0;
         background-position: center 45%;
     }
 
@@ -564,6 +577,7 @@
     }
 
     .login-heading h1 {
+        justify-content: flex-start;
         font-size: 27px;
     }
 
@@ -644,7 +658,7 @@
     .login-right {
         min-height: 390px;
         padding: 22px 6%;
-        border-radius: 0 0 26px 26px;
+        border-radius: 26px 0 26px 0;
     }
 
     .login-right-content h4 {
