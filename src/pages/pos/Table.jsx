@@ -15,7 +15,8 @@ const API_BASE_URL =
     `${window.location.protocol}//${window.location.hostname}:3000`;
 
 const SERVED_ORDER_STORAGE_KEY = 'chatabs-to-serve-dismissed-orders';
-const SERVED_ANIMATION_DURATION = 720;
+const SERVED_OVERLAY_DURATION = 650;
+const SERVED_EXIT_DURATION = 720;
 
 const getStoredServedOrderIds = () => {
     try {
@@ -234,6 +235,7 @@ const Tables = () => {
     );
     const [servingOrderIds, setServingOrderIds] = useState([]);
     const [servedAnimationIds, setServedAnimationIds] = useState([]);
+    const [servedExitIds, setServedExitIds] = useState([]);
     const [servedOrderSnapshots, setServedOrderSnapshots] = useState({});
     const [confirmingOrder, setConfirmingOrder] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -388,7 +390,16 @@ const Tables = () => {
             ]);
 
             await new Promise((resolve) => {
-                window.setTimeout(resolve, SERVED_ANIMATION_DURATION);
+                window.setTimeout(resolve, SERVED_OVERLAY_DURATION);
+            });
+
+            setServedExitIds((current) => [
+                ...current.filter((id) => id !== orderId),
+                orderId
+            ]);
+
+            await new Promise((resolve) => {
+                window.setTimeout(resolve, SERVED_EXIT_DURATION);
             });
 
             const nextServedIds = Array.from(
@@ -412,22 +423,16 @@ const Tables = () => {
             setActionError(
                 err.message || 'Unable to mark this order as served.'
             );
-
-            setServedAnimationIds((current) =>
-                current.filter((id) => id !== orderId)
-            );
-
-            setServedOrderSnapshots((current) => {
-                const updated = { ...current };
-                delete updated[orderId];
-                return updated;
-            });
         } finally {
             setServingOrderIds((current) =>
                 current.filter((id) => id !== orderId)
             );
 
             setServedAnimationIds((current) =>
+                current.filter((id) => id !== orderId)
+            );
+
+            setServedExitIds((current) =>
                 current.filter((id) => id !== orderId)
             );
 
@@ -687,6 +692,7 @@ const Tables = () => {
                                     const orderId = String(order.id || '');
                                     const isServing = servingOrderIds.includes(orderId);
                                     const isServedAnimation = servedAnimationIds.includes(orderId);
+                                    const isServedExiting = servedExitIds.includes(orderId);
 
                                     return (
                                         <article
@@ -694,12 +700,16 @@ const Tables = () => {
                                                 isServedAnimation
                                                     ? 'is-serving-complete'
                                                     : ''
+                                            } ${
+                                                isServedExiting
+                                                    ? 'is-serving-exit'
+                                                    : ''
                                             }`}
                                             key={
                                                 order.id ||
                                                 `${order.orderNumber}-${index}`
                                             }
-                                            aria-busy={isServing}
+                                            aria-busy={isServing || isServedAnimation}
                                         >
                                             <div className="pos-serve-destination">
                                                 <span className="pos-serve-service-type">
@@ -828,6 +838,24 @@ const Tables = () => {
                                                     </span>
                                                 </button>
                                             </div>
+
+                                            {isServedAnimation && (
+                                                <div
+                                                    className="pos-serve-completion-overlay"
+                                                    role="status"
+                                                    aria-live="polite"
+                                                >
+                                                    <div className="pos-serve-completion-icon">
+                                                        <Check
+                                                            size={25}
+                                                            strokeWidth={2.5}
+                                                        />
+                                                    </div>
+
+                                                    <strong>Order served</strong>
+                                                    <span>Handed to customer</span>
+                                                </div>
+                                            )}
                                         </article>
                                     );
                                 })}

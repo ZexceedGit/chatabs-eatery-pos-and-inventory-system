@@ -694,7 +694,7 @@ const InventoryBar = ({
                 );
             }
 
-            window.location.assign("/");
+            window.location.assign("/login");
         } catch (error) {
             setLogoutError(
                 error.message || "Logout failed. Please try again."
