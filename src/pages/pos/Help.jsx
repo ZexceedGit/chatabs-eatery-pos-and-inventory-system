@@ -8,8 +8,8 @@ import {
     Table2,
     ChefHat,
     History,
-    ArrowRight,
-    ArrowDown
+    ArrowUpRight,
+    Info
 } from "lucide-react";
 
 const POS_TOURS = [
@@ -56,89 +56,113 @@ const Help = () => {
             <POSBar />
 
             <main className="pos-help-page">
-                <header className="pos-help-header">
-                    <h1>Help & Guides</h1>
-                </header>
+                <div className="pos-help-content">
+                    <header className="pos-help-welcome">
+                        <div className="pos-help-welcome-copy">
+                            <span className="pos-help-eyebrow">
+                                POS HELP CENTER
+                            </span>
 
-                <section className="pos-help-hero">
-                    <div className="pos-help-hero-visual">
-                        <div className="pos-help-hero-glow" />
-                        <img
-                            className="pos-help-illustration"
-                            src={helpIllustration}
-                            alt="Chati help illustration"
-                            draggable="false"
-                        />
-                    </div>
+                            <h1>
+                                Learn the POS,
+                                <span> one step at a time.</span>
+                            </h1>
 
-                    <div className="pos-help-hero-copy">
-                        <span className="pos-help-hero-accent" />
+                            <p>
+                                Choose a walkthrough and Chati will guide you
+                                through the essentials.
+                            </p>
+                        </div>
 
-                        <h2>
-                            Hi, I'm <span>Chati!</span>
-                        </h2>
+                        <div className="pos-help-welcome-visual">
+                            <span className="pos-help-character-message">
+                                Hi! I'm Chati.
+                            </span>
 
-                        <p>
-                            Pick a page and I'll show you around.
-                        </p>
-                    </div>
-                </section>
+                            <div className="pos-help-character-art">
+                                <img
+                                    src={helpIllustration}
+                                    alt="Chati, your POS guide"
+                                    draggable="false"
+                                />
+                            </div>
+                        </div>
+                    </header>
 
-                <div className="pos-help-flow-connector" aria-hidden="true">
-                    <span className="pos-help-flow-line" />
-                    <span className="pos-help-flow-marker">
-                        <ArrowDown size={16} />
-                    </span>
-                    <span className="pos-help-flow-line" />
-                </div>
+                    <section
+                        className="pos-help-tutorials"
+                        aria-labelledby="pos-help-tutorials-title"
+                    >
+                        <div className="pos-help-section-heading">
+                            <div>
+                                <span className="pos-help-section-eyebrow">
+                                    WALKTHROUGHS
+                                </span>
 
-                <section className="pos-help-tours">
-                    <div className="pos-help-tours-heading">
-                        <h2>Choose a page to explore</h2>
-                    </div>
+                                <h2 id="pos-help-tutorials-title">
+                                    Choose a tutorial
+                                </h2>
+                            </div>
+                        </div>
 
-                    <div className="pos-help-tour-grid">
-                        {POS_TOURS.map((tour, index) => {
-                            const Icon = tour.icon;
+                        <div className="pos-help-tutorial-grid">
+                            {POS_TOURS.map((tour, index) => {
+                                const Icon = tour.icon;
 
-                            return (
-                                <article
-                                    className="pos-help-tour-card"
-                                    key={tour.id}
-                                >
-                                    <div className="pos-help-tour-card-top">
-                                        <span className="pos-help-tour-number">
-                                            {String(index + 1).padStart(2, "0")}
-                                            <span> / 04</span>
-                                        </span>
-
-                                        <div className="pos-help-tour-icon">
-                                            <Icon size={25} strokeWidth={1.9} />
-                                        </div>
-                                    </div>
-
-                                    <div className="pos-help-tour-card-content">
-                                        <h3>{tour.label}</h3>
-                                        <p>{tour.description}</p>
-                                    </div>
-
-                                    <div className="pos-help-tour-perforation">
-                                        <span />
-                                    </div>
-
+                                return (
                                     <button
                                         type="button"
-                                        className="pos-help-tour-start"
+                                        className="pos-help-tutorial-card"
+                                        key={tour.id}
                                         onClick={() => startTour(tour)}
+                                        aria-label={`Start ${tour.label} tutorial`}
                                     >
-                                        <span>Start walkthrough</span>
-                                        <ArrowRight size={17} />
+                                        <span className="pos-help-tutorial-icon">
+                                            <Icon
+                                                size={23}
+                                                strokeWidth={1.8}
+                                            />
+                                        </span>
+
+                                        <span className="pos-help-tutorial-copy">
+                                            <span className="pos-help-tutorial-index">
+                                                TUTORIAL {String(index + 1).padStart(2, "0")}
+                                            </span>
+
+                                            <span className="pos-help-tutorial-title">
+                                                {tour.label}
+                                            </span>
+
+                                            <span className="pos-help-tutorial-description">
+                                                {tour.description}
+                                            </span>
+                                        </span>
+
+                                        <span className="pos-help-tutorial-action">
+                                            <span>Start tutorial</span>
+
+                                            <span className="pos-help-tutorial-arrow">
+                                                <ArrowUpRight
+                                                    size={17}
+                                                    strokeWidth={2}
+                                                />
+                                            </span>
+                                        </span>
                                     </button>
-                                </article>
-                            );
-                        })}
+                                );
+                            })}
+                        </div>
+                    </section>
+
+                    <div className="pos-help-note">
+                        <Info size={16} strokeWidth={1.8} />
+
+                        <p>
+                            Walkthroughs only explain the interface. They
+                            won't place orders or change your records.
+                        </p>
                     </div>
-                </section>
+                </div>
             </main>
         </div>
     );

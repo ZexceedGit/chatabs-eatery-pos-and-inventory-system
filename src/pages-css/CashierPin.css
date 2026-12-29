@@ -906,6 +906,57 @@
     letter-spacing: 0.1px;
 }
 
+.cashier-error-icon {
+    border-color: #f0d7d4;
+    background: #fcf1ef;
+    color: #b84c43;
+    animation: cashier-success-check-in 0.35s ease both;
+}
+
+.cashier-error-modal > p {
+    line-height: 1.7;
+}
+
+.cashier-error-actions {
+    width: 100%;
+    margin-top: 23px;
+}
+
+.cashier-error-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 43px;
+    padding: 0 18px;
+    border: 1px solid #e3ac00;
+    border-radius: 8px;
+    background: #ffc107;
+    color: #292000;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+        background 0.18s ease,
+        border-color 0.18s ease,
+        transform 0.18s ease;
+}
+
+.cashier-error-action:hover {
+    background: #f2b600;
+    border-color: #d49f00;
+}
+
+.cashier-error-action:active {
+    transform: scale(0.98);
+}
+
+.cashier-error-action:focus-visible {
+    outline: 2px solid #d6a400;
+    outline-offset: 3px;
+}
+
 @keyframes cashier-success-overlay-in {
     from {
         opacity: 0;
@@ -949,7 +1000,9 @@
 @media (prefers-reduced-motion: reduce) {
     .cashier-success-overlay,
     .cashier-success-modal,
-    .cashier-success-icon {
+    .cashier-success-icon,
+    .cashier-error-action {
         animation: none;
+        transition: none;
     }
 }

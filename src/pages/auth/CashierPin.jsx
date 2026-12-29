@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, AlertCircle } from 'lucide-react';
 import '../../pages-css/CashierPin.css';
 import Logo from '../../assets/images/Logo.png';
 
@@ -17,6 +17,7 @@ const CashierPin = ({ onLoginSuccess }) => {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [currentDate, setCurrentDate] = useState(new Date());
     const [successUser, setSuccessUser] = useState(null);
+    const [errorModal, setErrorModal] = useState(null);
 
     useEffect(() => {
         const timer = setInterval(() => {
@@ -35,6 +36,22 @@ const CashierPin = ({ onLoginSuccess }) => {
 
         return () => window.clearTimeout(redirectTimer);
     }, [successUser, onLoginSuccess]);
+
+    useEffect(() => {
+        if (!errorModal) return;
+
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                setErrorModal(null);
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [errorModal]);
 
     useEffect(() => {
         const fetchCashiers = async () => {
@@ -105,7 +122,7 @@ const CashierPin = ({ onLoginSuccess }) => {
     };
 
     const handleSelectCashier = (cashierId) => {
-        if (isSubmitting || successUser) return;
+        if (isSubmitting || successUser || errorModal) return;
 
         setSelectedCashierId(cashierId);
         setPin('');
@@ -113,7 +130,7 @@ const CashierPin = ({ onLoginSuccess }) => {
     };
 
     const handleKeyPress = (value) => {
-        if (isSubmitting || successUser) return;
+        if (isSubmitting || successUser || errorModal) return;
 
         setError('');
 
@@ -133,7 +150,7 @@ const CashierPin = ({ onLoginSuccess }) => {
     };
 
     const handleClockIn = async () => {
-        if (isSubmitting || successUser) return;
+        if (isSubmitting || successUser || errorModal) return;
 
         setError('');
 
@@ -165,23 +182,59 @@ const CashierPin = ({ onLoginSuccess }) => {
             const data = await response.json().catch(() => null);
 
             if (!response.ok || data?.success === false) {
-                throw new Error(data?.message || 'PIN verification failed.');
+                setPin('');
+
+                if (response.status === 401) {
+                    setErrorModal({
+                        title: 'Incorrect PIN',
+                        message: `The PIN entered for ${selectedCashier?.fullName || 'this cashier'} is incorrect. Please check your PIN and try again.`,
+                    });
+                    return;
+                }
+
+                if (response.status === 429) {
+                    setErrorModal({
+                        title: 'Too Many Attempts',
+                        message:
+                            data?.message ||
+                            'Too many failed attempts. Please try again later.',
+                    });
+                    return;
+                }
+
+                setErrorModal({
+                    title: 'Unable to Sign In',
+                    message:
+                        data?.message ||
+                        'Your sign-in request could not be completed. Please try again.',
+                });
+                return;
             }
 
             if (!data?.user) {
-                throw new Error('The server returned an invalid login response.');
+                throw new Error(
+                    'The server returned an invalid login response.'
+                );
             }
 
             setSuccessUser(data.user);
         } catch (error) {
-            setError(
-                error.message ||
-                'Unable to connect to the server. Check your network connection.'
-            );
             setPin('');
+
+            setErrorModal({
+                title: 'Connection Problem',
+                message:
+                    error.message ||
+                    'Unable to connect to the server. Please check your network connection and try again.',
+            });
         } finally {
             setIsSubmitting(false);
         }
+    };
+
+    const handleDismissError = () => {
+        setErrorModal(null);
+        setPin('');
     };
 
     return (
@@ -276,7 +329,7 @@ const CashierPin = ({ onLoginSuccess }) => {
                                 }`}
                                 onClick={() => handleSelectCashier(cashier.id)}
                                 aria-pressed={selectedCashierId === cashier.id}
-                                disabled={isSubmitting || !!successUser}
+                                disabled={isSubmitting || !!successUser || !!errorModal}
                             >
                                 <span>{getInitials(cashier.fullName)}</span>
                                 <p>{cashier.fullName}</p>
@@ -321,6 +374,7 @@ const CashierPin = ({ onLoginSuccess }) => {
                                     !selectedCashier ||
                                     isSubmitting ||
                                     !!successUser ||
+                                    !!errorModal ||
                                     pin.length >= 4
                                 }
                             >
@@ -332,7 +386,7 @@ const CashierPin = ({ onLoginSuccess }) => {
                             type="button"
                             className="key-action"
                             onClick={() => handleKeyPress('clear')}
-                            disabled={isSubmitting || !!successUser}
+                            disabled={isSubmitting || !!successUser || !!errorModal}
                         >
                             Clear
                         </button>
@@ -344,6 +398,7 @@ const CashierPin = ({ onLoginSuccess }) => {
                                 !selectedCashier ||
                                 isSubmitting ||
                                 !!successUser ||
+                                !!errorModal ||
                                 pin.length >= 4
                             }
                         >
@@ -357,6 +412,7 @@ const CashierPin = ({ onLoginSuccess }) => {
                             disabled={
                                 isSubmitting ||
                                 !!successUser ||
+                                !!errorModal ||
                                 pin.length === 0
                             }
                             aria-label="Delete last digit"
@@ -373,7 +429,8 @@ const CashierPin = ({ onLoginSuccess }) => {
                             !selectedCashier ||
                             pin.length !== 4 ||
                             isSubmitting ||
-                            !!successUser
+                            !!successUser ||
+                            !!errorModal
                         }
                     >
                         {isSubmitting ? 'Verifying...' : 'Sign In'}
@@ -419,6 +476,48 @@ const CashierPin = ({ onLoginSuccess }) => {
 
                         <div className="cashier-success-footer">
                             Redirecting to cashier system...
+                        </div>
+                    </section>
+                </div>
+            )}
+
+            {errorModal && (
+                <div
+                    className="cashier-success-overlay"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            handleDismissError();
+                        }
+                    }}
+                >
+                    <section
+                        className="cashier-success-modal cashier-error-modal"
+                        role="alertdialog"
+                        aria-modal="true"
+                        aria-labelledby="cashier-error-title"
+                        aria-describedby="cashier-error-description"
+                    >
+                        <div className="cashier-success-icon cashier-error-icon">
+                            <AlertCircle size={24} strokeWidth={2.2} />
+                        </div>
+
+                        <h2 id="cashier-error-title">
+                            {errorModal.title}
+                        </h2>
+
+                        <p id="cashier-error-description">
+                            {errorModal.message}
+                        </p>
+
+                        <div className="cashier-error-actions">
+                            <button
+                                type="button"
+                                className="cashier-error-action"
+                                onClick={handleDismissError}
+                                autoFocus
+                            >
+                                Try Again
+                            </button>
                         </div>
                     </section>
                 </div>
