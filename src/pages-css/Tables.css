@@ -1,3 +1,4 @@
+
 .pos-tables-layout {
     width: 100%;
     min-height: 100vh;
@@ -142,16 +143,18 @@
 }
 
 .pos-tables-page .pos-serve-order {
+    position: relative;
     min-height: 112px;
     padding: 17px 22px;
     border: 1px solid #e7e7e7;
     border-radius: 9px;
     background: #ffffff;
     box-sizing: border-box;
+    overflow: hidden;
     transition: border-color 0.15s ease, background 0.15s ease;
 }
 
-.pos-tables-page .pos-serve-order:hover {
+.pos-tables-page .pos-serve-order:hover:not(.is-serving-complete) {
     border-color: #d9d4c6;
     background: #fffefa;
 }
@@ -537,12 +540,26 @@
     }
 }
 
+@keyframes pos-serve-completion-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
 .pos-tables-page .pos-serve-order {
     animation: pos-serve-row-enter 320ms ease both;
     transform-origin: center right;
 }
 
 .pos-tables-page .pos-serve-order.is-serving-complete {
+    pointer-events: none;
+}
+
+.pos-tables-page .pos-serve-order.is-serving-exit {
     pointer-events: none;
     animation: pos-serve-row-exit 720ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
 }
@@ -578,6 +595,53 @@
     border-right-color: transparent;
     border-radius: 50%;
     animation: pos-serve-spin 650ms linear infinite;
+}
+
+.pos-tables-page .pos-serve-completion-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: inherit;
+    background: rgba(248, 252, 248, 0.94);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    animation: pos-serve-completion-in 250ms ease both;
+}
+
+.pos-tables-page .pos-serve-completion-icon {
+    width: 42px;
+    height: 42px;
+    margin-bottom: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #d0e5d3;
+    border-radius: 50%;
+    background: #e5f2e7;
+    color: #54845e;
+    animation: pos-serve-check-pop 350ms ease both;
+}
+
+.pos-tables-page .pos-serve-completion-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.pos-tables-page .pos-serve-completion-overlay strong {
+    color: #365f3e;
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.pos-tables-page .pos-serve-completion-overlay > span {
+    color: #78917c;
+    font-size: 10px;
+    font-weight: 500;
 }
 
 .pos-serve-confirm-backdrop {
@@ -1116,9 +1180,11 @@
 
 @media (prefers-reduced-motion: reduce) {
     .pos-tables-page .pos-serve-order,
-    .pos-tables-page .pos-serve-order.is-serving-complete,
+    .pos-tables-page .pos-serve-order.is-serving-exit,
     .pos-tables-page .pos-serve-mark-button,
     .pos-tables-page .pos-serve-mark-button.is-complete svg,
+    .pos-tables-page .pos-serve-completion-overlay,
+    .pos-tables-page .pos-serve-completion-icon,
     .pos-serve-confirm-backdrop,
     .pos-serve-confirm-dialog,
     .pos-serve-confirm-actions button,
