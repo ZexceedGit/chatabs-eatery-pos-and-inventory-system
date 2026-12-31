@@ -7,6 +7,9 @@ const router = Router();
 
 const SESSION_COOKIE = "chatabs_session";
 const DEFAULT_CAPACITY = 4;
+const MIN_CAPACITY = 1;
+const MAX_CAPACITY = 100;
+const MAX_DESCRIPTION_LENGTH = 255;
 
 type UserRole = "owner" | "admin" | "cashier";
 type OrderType = "dine_in" | "takeout" | "delivery";
@@ -17,6 +20,7 @@ interface TableRow {
   id: string;
   tableNumber: string;
   capacity: number | string;
+  description: string | null;
   status: "available" | "occupied" | "reserved";
 }
 
@@ -172,6 +176,57 @@ const getTableNumber = (request: Request): string | null => {
   return tableNumber;
 };
 
+const getCapacity = (value: unknown): number | null => {
+  const capacity =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim()
+        ? Number(value)
+        : NaN;
+
+  if (
+    !Number.isInteger(capacity) ||
+    capacity < MIN_CAPACITY ||
+    capacity > MAX_CAPACITY
+  ) {
+    return null;
+  }
+
+  return capacity;
+};
+
+const parseDescription = (
+  value: unknown
+): { valid: boolean; description: string | null } => {
+  if (value === undefined || value === null) {
+    return {
+      valid: true,
+      description: null,
+    };
+  }
+
+  if (typeof value !== "string") {
+    return {
+      valid: false,
+      description: null,
+    };
+  }
+
+  const description = value.trim();
+
+  if (description.length > MAX_DESCRIPTION_LENGTH) {
+    return {
+      valid: false,
+      description: null,
+    };
+  }
+
+  return {
+    valid: true,
+    description: description || null,
+  };
+};
+
 const isDuplicateKeyError = (error: unknown): boolean => {
   if (typeof error !== "object" || error === null) {
     return false;
@@ -209,6 +264,16 @@ const formatOrder = (
   items,
 });
 
+const getTableSelectQuery = `
+  SELECT
+    CAST(id AS CHAR) AS id,
+    table_number AS tableNumber,
+    capacity,
+    description,
+    status
+  FROM restaurant_tables
+`;
+
 router.post("/", async (request, response) => {
   if (!(await requireManager(request, response))) {
     return;
@@ -219,7 +284,35 @@ router.post("/", async (request, response) => {
   if (!tableNumber) {
     response.status(400).json({
       success: false,
-      message: "Please provide a valid table number.",
+      message: "Please provide a valid table number or name.",
+    });
+
+    return;
+  }
+
+  const capacity = getCapacity(
+    request.body?.capacity === undefined
+      ? DEFAULT_CAPACITY
+      : request.body.capacity
+  );
+
+  if (capacity === null) {
+    response.status(400).json({
+      success: false,
+      message: `Seat count must be a whole number between ${MIN_CAPACITY} and ${MAX_CAPACITY}.`,
+    });
+
+    return;
+  }
+
+  const parsedDescription = parseDescription(
+    request.body?.description
+  );
+
+  if (!parsedDescription.valid) {
+    response.status(400).json({
+      success: false,
+      message: `Description cannot exceed ${MAX_DESCRIPTION_LENGTH} characters.`,
     });
 
     return;
@@ -228,18 +321,17 @@ router.post("/", async (request, response) => {
   try {
     const result = await databaseQuery<MutationResult>(
       `INSERT INTO restaurant_tables
-        (table_number, capacity, status)
-      VALUES (?, ?, 'available')`,
-      [tableNumber, DEFAULT_CAPACITY]
+        (table_number, capacity, description, status)
+      VALUES (?, ?, ?, 'available')`,
+      [
+        tableNumber,
+        capacity,
+        parsedDescription.description,
+      ]
     );
 
     const tables = await databaseQuery<TableRow[]>(
-      `SELECT
-        CAST(id AS CHAR) AS id,
-        table_number AS tableNumber,
-        capacity,
-        status
-      FROM restaurant_tables
+      `${getTableSelectQuery}
       WHERE id = ?
       LIMIT 1`,
       [result.insertId]
@@ -276,6 +368,7 @@ router.put("/:id", async (request, response) => {
 
   const id = String(request.params.id ?? "");
   const tableNumber = getTableNumber(request);
+  const body = request.body ?? {};
 
   if (!isValidTableId(id)) {
     response.status(400).json({
@@ -289,27 +382,75 @@ router.put("/:id", async (request, response) => {
   if (!tableNumber) {
     response.status(400).json({
       success: false,
-      message: "Please provide a valid table number.",
+      message: "Please provide a valid table number or name.",
     });
 
     return;
   }
 
+  const hasCapacity =
+    Object.prototype.hasOwnProperty.call(body, "capacity") ||
+    Object.prototype.hasOwnProperty.call(body, "seats");
+
+  const capacityValue =
+    Object.prototype.hasOwnProperty.call(body, "capacity")
+      ? body.capacity
+      : body.seats;
+
+  const capacity = hasCapacity
+    ? getCapacity(capacityValue)
+    : null;
+
+  if (hasCapacity && capacity === null) {
+    response.status(400).json({
+      success: false,
+      message: `Seat count must be a whole number between ${MIN_CAPACITY} and ${MAX_CAPACITY}.`,
+    });
+
+    return;
+  }
+
+  const hasDescription =
+    Object.prototype.hasOwnProperty.call(body, "description");
+
+  const parsedDescription = hasDescription
+    ? parseDescription(body.description)
+    : null;
+
+  if (parsedDescription && !parsedDescription.valid) {
+    response.status(400).json({
+      success: false,
+      message: `Description cannot exceed ${MAX_DESCRIPTION_LENGTH} characters.`,
+    });
+
+    return;
+  }
+
+  const updates = ["table_number = ?"];
+  const values: Array<string | number | null> = [tableNumber];
+
+  if (hasCapacity) {
+    updates.push("capacity = ?");
+    values.push(capacity);
+  }
+
+  if (hasDescription && parsedDescription) {
+    updates.push("description = ?");
+    values.push(parsedDescription.description);
+  }
+
+  values.push(id);
+
   try {
     await databaseQuery<MutationResult>(
       `UPDATE restaurant_tables
-      SET table_number = ?
+      SET ${updates.join(", ")}
       WHERE id = ?`,
-      [tableNumber, id]
+      values
     );
 
     const tables = await databaseQuery<TableRow[]>(
-      `SELECT
-        CAST(id AS CHAR) AS id,
-        table_number AS tableNumber,
-        capacity,
-        status
-      FROM restaurant_tables
+      `${getTableSelectQuery}
       WHERE id = ?
       LIMIT 1`,
       [id]
@@ -424,12 +565,7 @@ router.get("/", async (request, response) => {
 
   try {
     const tables = await databaseQuery<TableRow[]>(
-      `SELECT
-        CAST(id AS CHAR) AS id,
-        table_number AS tableNumber,
-        capacity,
-        status
-      FROM restaurant_tables
+      `${getTableSelectQuery}
       ORDER BY table_number ASC, id ASC`
     );
 
@@ -541,9 +677,7 @@ router.get("/", async (request, response) => {
         tableNumber: table.tableNumber,
         name: table.tableNumber,
         capacity: Number(table.capacity),
-        seats: `${Number(table.capacity)} ${
-          Number(table.capacity) === 1 ? "seat" : "seats"
-        }`,
+        description: table.description || "",
         status,
         orders,
       };

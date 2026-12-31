@@ -3,8 +3,14 @@ import { Router, type Request } from "express";
 import jwt from "jsonwebtoken";
 import { randomUUID } from "node:crypto";
 import { databasePool } from "../config/database";
+import {
+  enqueueOrderExcelSync,
+  startExcelSyncWorker,
+} from "../services/excel-sync.service";
 
 const router = Router();
+
+startExcelSyncWorker();
 
 const SESSION_COOKIE = "chatabs_session";
 
@@ -877,6 +883,7 @@ router.patch("/:id/kitchen-status", async (request, response) => {
     if (action === "start") updatedOrderStatus = "preparing";
     if (action === "ready") updatedOrderStatus = "ready";
 
+    await enqueueOrderExcelSync(connection, orderId);
     await connection.commit();
 
     const messages: Record<KitchenAction, string> = {
@@ -1105,6 +1112,7 @@ router.patch("/:id/cancel", async (request, response) => {
       [orderId]
     );
 
+    await enqueueOrderExcelSync(connection, orderId);
     await connection.commit();
 
     response.status(200).json({
@@ -1313,6 +1321,7 @@ router.post("/:id/payments", async (request, response) => {
       ]
     );
 
+    await enqueueOrderExcelSync(connection, orderId);
     await connection.commit();
 
     response.status(201).json({
@@ -1916,6 +1925,7 @@ router.post("/", async (request, response) => {
       }
     }
 
+    await enqueueOrderExcelSync(connection, orderId);
     await connection.commit();
 
     response.status(201).json({
