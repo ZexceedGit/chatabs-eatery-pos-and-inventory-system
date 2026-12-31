@@ -1,6 +1,7 @@
 import { Router, type Request } from "express";
 import jwt from "jsonwebtoken";
 import { databasePool } from "../config/database";
+import { enqueueOrderExcelSync } from "../services/excel-sync.service";
 
 const router = Router();
 
@@ -390,6 +391,7 @@ router.post("/:id", async (request, response) => {
       [orderId]
     );
 
+    await enqueueOrderExcelSync(connection, orderId);
     await connection.commit();
 
     response.status(200).json({
