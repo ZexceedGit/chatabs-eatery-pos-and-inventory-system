@@ -48,7 +48,7 @@
 .features-grid .features-card .card-link {
     position:absolute;
     right:15px;
-    border:1px solid var(255,255,255,.5);
+    border:1px solid rgba(255,255,255,0.5);
     top:15px;
     color:black;
     transform:rotate(-45deg);

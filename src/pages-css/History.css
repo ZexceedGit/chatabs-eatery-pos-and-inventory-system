@@ -1,4 +1,3 @@
-
 .pos-history-layout {
     width: 100%;
     min-height: 100vh;
@@ -21,10 +20,10 @@
 }
 
 .pos-history-header h1 {
+    margin-bottom: 4px;
     color: #171717;
     font-size: 26px;
     font-weight: 600;
-    margin-bottom: 4px;
 }
 
 .pos-history-header p {
@@ -33,36 +32,45 @@
 }
 
 .pos-history-content {
-    padding: 21px;
-    background: #fff;
-    border: 1px solid #e7e7e7;
-    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
 }
 
+/* FILTER PANEL */
 .pos-history-toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 19px;
+    margin: 0;
+    padding: 17px 18px;
+    background: #fff;
+    border: 1px solid #e7e7e7;
+    border-radius: 12px 12px 0 0;
 }
 
 .pos-history-search {
-    width: min(100%, 360px);
+    width: min(100%, 380px);
     min-width: 220px;
     height: 42px;
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 0 13px;
-    background: #fff;
+    background: #fafafa;
     border: 1px solid #e5e5e5;
     border-radius: 9px;
     color: #999;
-    transition: border-color 0.18s ease;
+    transition: background 0.18s ease, border-color 0.18s ease;
 }
 
 .pos-history-search:focus-within {
+    background: #fff;
     border-color: #d2ad36;
 }
 
@@ -124,7 +132,7 @@
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
-    transition: 0.18s ease;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .pos-history-filter-button:hover {
@@ -139,11 +147,12 @@
 }
 
 .pos-history-advanced-filters {
-    margin-bottom: 25px;
-    padding: 17px;
-    background: #fafafa;
-    border: 1px solid #ededed;
-    border-radius: 11px;
+    margin: 0 0 20px;
+    padding: 0 18px 18px;
+    background: #fff;
+    border: 1px solid #e7e7e7;
+    border-top: none;
+    border-radius: 0 0 12px 12px;
 }
 
 .pos-history-filter-heading {
@@ -151,7 +160,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 15px;
+    margin-bottom: 14px;
+    padding-top: 2px;
 }
 
 .pos-history-filter-heading > div {
@@ -217,14 +227,14 @@
     height: 39px;
     min-width: 0;
     padding: 0 10px;
-    background: #fff;
+    background: #fafafa;
     border: 1px solid #e5e5e5;
     border-radius: 7px;
     color: #444;
     font-family: inherit;
     font-size: 11px;
     outline: none;
-    transition: border-color 0.18s ease;
+    transition: background 0.18s ease, border-color 0.18s ease;
 }
 
 .pos-history-field select {
@@ -233,6 +243,7 @@
 
 .pos-history-field select:focus,
 .pos-history-date-input:focus-within {
+    background: #fff;
     border-color: #d2ad36;
 }
 
@@ -260,11 +271,17 @@
     font-size: 10px;
 }
 
+/* TRANSACTION TABLE PANEL */
 .pos-history-table-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 14px;
+    margin: 0;
+    padding: 17px 18px 14px;
+    background: #fff;
+    border: 1px solid #e7e7e7;
+    border-bottom: none;
+    border-radius: 12px 12px 0 0;
 }
 
 .pos-history-table-title {
@@ -301,7 +318,12 @@
 
 .pos-history-table-wrapper {
     width: 100%;
+    padding: 0 18px;
     overflow-x: auto;
+    background: #fff;
+    border: 1px solid #e7e7e7;
+    border-top: none;
+    border-bottom: none;
 }
 
 .pos-history-table {
@@ -334,7 +356,7 @@
 
 .pos-history-table td {
     padding: 15px 12px;
-    border-bottom: 1px solid #eeeeee;
+    border-bottom: 1px solid #eee;
     color: #444;
     font-size: 11px;
     vertical-align: middle;
@@ -391,10 +413,10 @@
 }
 
 .pos-history-item-preview {
+    min-width: 130px;
     display: flex;
     flex-direction: column;
     gap: 4px;
-    min-width: 130px;
 }
 
 .pos-history-item-preview > span {
@@ -460,6 +482,7 @@
     color: #c45e4c;
 }
 
+/* EMPTY AND LOADING STATES */
 .pos-history-empty {
     display: flex;
     flex-direction: column;
@@ -517,6 +540,122 @@
     background: #fff0c4;
 }
 
+/* PAGINATION */
+.pos-history-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin: 0;
+    padding: 16px 18px;
+    background: #fff;
+    border: 1px solid #e7e7e7;
+    border-top: 1px solid #eee;
+    border-radius: 0 0 12px 12px;
+}
+
+.pos-history-pagination-info {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    color: #999;
+    font-size: 11px;
+}
+
+.pos-history-pagination-info strong {
+    color: #444;
+    font-weight: 600;
+}
+
+.pos-history-pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.pos-history-page-size {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #888;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.pos-history-page-size select {
+    height: 34px;
+    min-width: 58px;
+    padding: 0 9px;
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 7px;
+    color: #444;
+    font-family: inherit;
+    font-size: 11px;
+    outline: none;
+    cursor: pointer;
+}
+
+.pos-history-page-size select:focus {
+    border-color: #d2ad36;
+}
+
+.pos-history-page-buttons {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.pos-history-page-button,
+.pos-history-page-number {
+    width: 33px;
+    height: 33px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: #fff;
+    border: 1px solid #e8e8e8;
+    border-radius: 7px;
+    color: #666;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.pos-history-page-button:hover:not(:disabled),
+.pos-history-page-number:hover:not(.active) {
+    background: #fafafa;
+    border-color: #d5d5d5;
+    color: #222;
+}
+
+.pos-history-page-button:disabled {
+    background: #fafafa;
+    color: #c9c9c9;
+    cursor: not-allowed;
+}
+
+.pos-history-page-number.active {
+    background: #fff5d8;
+    border-color: #efd98d;
+    color: #8a6900;
+    font-weight: 600;
+}
+
+.pos-history-page-ellipsis {
+    width: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #aaa;
+    font-size: 12px;
+}
+
+/* ORDER DETAILS DRAWER */
 .pos-history-drawer-overlay {
     position: fixed;
     inset: 0;
@@ -873,6 +1012,7 @@
     letter-spacing: 0.8px;
 }
 
+/* REFUND ACTIONS */
 .pos-history-refund-action {
     width: 100%;
     max-width: 360px;
@@ -988,6 +1128,7 @@
     line-height: 1.5;
 }
 
+/* REFUND CONFIRMATION DIALOG */
 .pos-history-refund-overlay {
     position: fixed;
     inset: 0;
@@ -1241,7 +1382,7 @@
     gap: 9px;
     margin-top: 19px;
     padding-top: 15px;
-    border-top: 1px solid #eeeeee;
+    border-top: 1px solid #eee;
 }
 
 .pos-history-refund-cancel,
@@ -1289,6 +1430,7 @@
     cursor: not-allowed;
 }
 
+/* ANIMATIONS */
 .pos-history-spinning {
     animation: posHistorySpin 1s linear infinite;
 }
@@ -1299,117 +1441,7 @@
     }
 }
 
-.pos-history-pagination {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 18px;
-    margin-top: 20px;
-    padding-top: 17px;
-    border-top: 1px solid #eeeeee;
-}
-
-.pos-history-pagination-info {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 5px;
-    color: #999;
-    font-size: 11px;
-}
-
-.pos-history-pagination-info strong {
-    color: #444;
-    font-weight: 600;
-}
-
-.pos-history-pagination-controls {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-}
-
-.pos-history-page-size {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: #888;
-    font-size: 11px;
-    white-space: nowrap;
-}
-
-.pos-history-page-size select {
-    height: 34px;
-    min-width: 58px;
-    padding: 0 9px;
-    background: #fff;
-    border: 1px solid #e5e5e5;
-    border-radius: 7px;
-    color: #444;
-    font-family: inherit;
-    font-size: 11px;
-    outline: none;
-    cursor: pointer;
-}
-
-.pos-history-page-size select:focus {
-    border-color: #d2ad36;
-}
-
-.pos-history-page-buttons {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-
-.pos-history-page-button,
-.pos-history-page-number {
-    width: 33px;
-    height: 33px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    background: #fff;
-    border: 1px solid #e8e8e8;
-    border-radius: 7px;
-    color: #666;
-    font-family: inherit;
-    font-size: 11px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: 0.18s ease;
-}
-
-.pos-history-page-button:hover:not(:disabled),
-.pos-history-page-number:hover:not(.active) {
-    background: #fafafa;
-    border-color: #d5d5d5;
-    color: #222;
-}
-
-.pos-history-page-button:disabled {
-    background: #fafafa;
-    color: #c9c9c9;
-    cursor: not-allowed;
-}
-
-.pos-history-page-number.active {
-    background: #fff5d8;
-    border-color: #efd98d;
-    color: #8a6900;
-    font-weight: 600;
-}
-
-.pos-history-page-ellipsis {
-    width: 18px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: #aaa;
-    font-size: 12px;
-}
-
+/* RESPONSIVE */
 @media (max-width: 1200px) {
     .pos-history-filter-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1447,7 +1479,11 @@
     }
 
     .pos-history-content {
-        padding: 15px;
+        gap: 0;
+    }
+
+    .pos-history-toolbar {
+        padding: 14px;
     }
 
     .pos-history-filters {
@@ -1463,7 +1499,8 @@
     }
 
     .pos-history-advanced-filters {
-        padding: 13px;
+        margin: 0 0 17px;
+        padding: 0 14px 15px;
     }
 
     .pos-history-filter-grid {
@@ -1473,6 +1510,18 @@
 
     .pos-history-filter-heading {
         align-items: flex-start;
+    }
+
+    .pos-history-table-heading {
+        padding: 15px 13px 12px;
+    }
+
+    .pos-history-table-wrapper {
+        padding: 0 13px;
+    }
+
+    .pos-history-pagination {
+        padding: 14px 13px;
     }
 
     .pos-history-drawer-content {
