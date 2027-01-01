@@ -7,7 +7,8 @@ const API_BASE_URL = (
     `${window.location.protocol}//${window.location.hostname}:3000`
 ).replace(/\/+$/, "");
 
-const MAX_VISIBLE_PHOTOS = 4;
+const MAX_VISIBLE_PHOTOS = 5;
+const STANDARD_PHOTO_SLOTS = 4;
 
 const formatImageUrl = (path) => {
     if (!path) return "";
@@ -134,6 +135,7 @@ const Gallery = () => {
                     .sort((first, second) => {
                         const firstDate =
                             getValidDate(first.createdAt)?.getTime() || 0;
+
                         const secondDate =
                             getValidDate(second.createdAt)?.getTime() || 0;
 
@@ -156,14 +158,16 @@ const Gallery = () => {
     }, []);
 
     const visiblePhotos = useMemo(
-        () => galleryPhotos.slice(0, MAX_VISIBLE_PHOTOS),
+        () => galleryPhotos.slice(0, STANDARD_PHOTO_SLOTS),
         [galleryPhotos]
     );
+
+    const overflowPhoto = galleryPhotos[MAX_VISIBLE_PHOTOS - 1] || null;
 
     const gallerySlots = useMemo(
         () =>
             Array.from(
-                { length: MAX_VISIBLE_PHOTOS },
+                { length: STANDARD_PHOTO_SLOTS },
                 (_, index) => visiblePhotos[index] || null
             ),
         [visiblePhotos]
@@ -243,6 +247,13 @@ const Gallery = () => {
                     onClick={openGallery}
                     onKeyDown={handleGalleryKeyDown}
                     aria-label="View the complete Chatabs gallery"
+                    style={
+                        overflowPhoto
+                            ? {
+                                backgroundImage: `url("${overflowPhoto.image}")`
+                            }
+                            : undefined
+                    }
                 >
                     <h3>
                         {remainingPhotos > 0
