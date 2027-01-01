@@ -12,7 +12,9 @@ import {
     Upload,
     Pencil,
     Trash2,
-    AlertCircle
+    AlertCircle,
+    ChevronLeft,
+    ChevronRight
 } from "lucide-react";
 
 const API_BASE_URL =
@@ -23,6 +25,124 @@ const MAX_IMAGES = 10;
 
 const emptyForm = {
     caption: ""
+};
+
+const photoGridStyle = {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 250px), 1fr))",
+    gap: "19px",
+    alignItems: "start"
+};
+
+const photoCardStyle = {
+    position: "relative",
+    minWidth: 0,
+    overflow: "hidden",
+    border: "1px solid #e8e8e8",
+    borderRadius: "11px",
+    background: "#fff",
+    boxShadow: "0 2px 9px rgba(0, 0, 0, 0.025)"
+};
+
+const photoMediaStyle = {
+    position: "relative",
+    width: "100%",
+    aspectRatio: "4 / 3",
+    overflow: "hidden",
+    background: "#f0efec"
+};
+
+const photoImageButtonStyle = {
+    display: "block",
+    width: "100%",
+    height: "100%",
+    padding: 0,
+    overflow: "hidden",
+    border: "none",
+    background: "transparent",
+    cursor: "pointer"
+};
+
+const photoImageStyle = {
+    display: "block",
+    width: "100%",
+    height: "100%",
+    objectFit: "cover"
+};
+
+const photoActionsStyle = {
+    position: "absolute",
+    top: "11px",
+    right: "11px",
+    zIndex: 3,
+    display: "flex",
+    alignItems: "center",
+    gap: "7px"
+};
+
+const photoActionButtonStyle = {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "35px",
+    height: "35px",
+    padding: 0,
+    border: "1px solid rgba(255, 255, 255, 0.8)",
+    borderRadius: "8px",
+    background: "rgba(255, 255, 255, 0.96)",
+    color: "#454545",
+    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.16)",
+    cursor: "pointer",
+    backdropFilter: "blur(8px)"
+};
+
+const photoDeleteButtonStyle = {
+    ...photoActionButtonStyle,
+    color: "#a64c4c"
+};
+
+const photoInfoStyle = {
+    display: "flex",
+    flexDirection: "column",
+    gap: "7px",
+    minWidth: 0,
+    padding: "14px 15px 15px"
+};
+
+const photoTitleStyle = {
+    margin: 0,
+    overflow: "hidden",
+    color: "#343434",
+    fontSize: "12px",
+    fontWeight: 650,
+    lineHeight: 1.45,
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap"
+};
+
+const photoDateStyle = {
+    color: "#999",
+    fontSize: "10px",
+    lineHeight: 1.4
+};
+
+const previewArrowStyle = {
+    position: "absolute",
+    top: "50%",
+    zIndex: 3,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "42px",
+    height: "42px",
+    padding: 0,
+    transform: "translateY(-50%)",
+    border: "1px solid rgba(255,255,255,0.28)",
+    borderRadius: "50%",
+    background: "rgba(20,20,20,0.58)",
+    color: "#fff",
+    cursor: "pointer",
+    backdropFilter: "blur(6px)"
 };
 
 const formatImageUrl = (imagePath) => {
@@ -367,6 +487,101 @@ const GalleryManagerPage = () => {
         [visiblePosts]
     );
 
+    const previewItems = useMemo(() => {
+        if (!previewPhoto) return [];
+
+        if (viewMode === "photos") {
+            return galleryPhotos;
+        }
+
+        const currentPost = posts.find(
+            (post) => post.id === previewPhoto.post?.id
+        );
+
+        if (!currentPost) {
+            return [{
+                ...previewPhoto,
+                post: previewPhoto.post
+            }];
+        }
+
+        return currentPost.images.map((photo) => ({
+            ...photo,
+            post: currentPost
+        }));
+    }, [previewPhoto, viewMode, galleryPhotos, posts]);
+
+    const previewIndex = useMemo(
+        () =>
+            previewItems.findIndex(
+                (item) =>
+                    item.id === previewPhoto?.id &&
+                    item.post?.id === previewPhoto?.post?.id
+            ),
+        [previewItems, previewPhoto]
+    );
+
+    const navigatePreview = (direction) => {
+        if (previewItems.length < 2 || previewIndex < 0) return;
+
+        const nextIndex =
+            (previewIndex + direction + previewItems.length) %
+            previewItems.length;
+
+        setPreviewPhoto(previewItems[nextIndex]);
+    };
+
+    useEffect(() => {
+        if (!previewPhoto || previewItems.length < 2) return;
+
+        const handlePreviewNavigation = (event) => {
+            if (
+                event.key !== "ArrowLeft" &&
+                event.key !== "ArrowRight"
+            ) {
+                return;
+            }
+
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+            const target = event.target;
+
+            if (
+                target instanceof HTMLElement &&
+                (
+                    target.isContentEditable ||
+                    target.matches("input, textarea, select")
+                )
+            ) {
+                return;
+            }
+
+            event.preventDefault();
+
+            const currentIndex = previewItems.findIndex(
+                (item) =>
+                    item.id === previewPhoto.id &&
+                    item.post?.id === previewPhoto.post?.id
+            );
+
+            if (currentIndex < 0) return;
+
+            const direction = event.key === "ArrowRight" ? 1 : -1;
+
+            const nextIndex =
+                (currentIndex + direction + previewItems.length) %
+                previewItems.length;
+
+            setPreviewPhoto(previewItems[nextIndex]);
+        };
+
+        document.addEventListener("keydown", handlePreviewNavigation);
+
+        return () => {
+            document.removeEventListener("keydown", handlePreviewNavigation);
+        };
+    }, [previewPhoto, previewItems]);
+
     const showingUploads = viewMode === "uploads";
 
     const hasResults = showingUploads
@@ -685,15 +900,19 @@ const GalleryManagerPage = () => {
     };
 
     const renderActions = (post, postTitle, photo = null) => (
-        <div className="gallery-manager-photo-actions">
+        <div
+            className="gallery-manager-photo-actions"
+            style={photo ? photoActionsStyle : undefined}
+        >
             <button
                 type="button"
                 onClick={() => openEditor(post)}
                 disabled={busyPostId === post.id}
                 aria-label={`Edit ${postTitle}`}
                 title="Edit upload"
+                style={photo ? photoActionButtonStyle : undefined}
             >
-                <Pencil size={15} />
+                <Pencil size={15} aria-hidden="true" />
             </button>
 
             <button
@@ -713,8 +932,9 @@ const GalleryManagerPage = () => {
                         : `Delete ${postTitle} and all its photos`
                 }
                 title={photo ? "Delete this photo" : "Delete entire upload"}
+                style={photo ? photoDeleteButtonStyle : undefined}
             >
-                <Trash2 size={15} />
+                <Trash2 size={15} aria-hidden="true" />
             </button>
         </div>
     );
@@ -788,30 +1008,42 @@ const GalleryManagerPage = () => {
                 className="gallery-manager-photo-card"
                 key={`${post.id}-${photo.id}`}
                 aria-label={`Gallery photo: ${postTitle}`}
+                style={photoCardStyle}
             >
-                <div className="gallery-manager-photo-media">
+                <div
+                    className="gallery-manager-photo-media"
+                    style={photoMediaStyle}
+                >
                     <button
                         type="button"
                         className="gallery-manager-image-button"
                         onClick={() => openPhotoPreview(photo, post)}
                         aria-label={`Preview photo from ${postTitle}`}
                         aria-haspopup="dialog"
+                        style={photoImageButtonStyle}
                     >
                         <img
                             src={photo.image}
                             alt={post.caption || "Chatabs gallery photo"}
                             loading="lazy"
                             decoding="async"
+                            style={photoImageStyle}
                         />
                     </button>
+
+                    {renderActions(post, postTitle, photo)}
                 </div>
 
-                <div className="gallery-manager-photo-info">
-                    <h3>{postTitle}</h3>
-                    <span>{formatPublishedDate(post.createdAt)}</span>
-                </div>
+                <div
+                    className="gallery-manager-photo-info"
+                    style={photoInfoStyle}
+                >
+                    <h3 style={photoTitleStyle}>{postTitle}</h3>
 
-                {renderActions(post, postTitle, photo)}
+                    <span style={photoDateStyle}>
+                        {formatPublishedDate(post.createdAt)}
+                    </span>
+                </div>
             </article>
         );
     };
@@ -967,6 +1199,7 @@ const GalleryManagerPage = () => {
                             <section
                                 className="gallery-manager-photo-grid"
                                 aria-label="Gallery photos"
+                                style={photoGridStyle}
                             >
                                 {galleryPhotos.map(({ post, ...photo }) =>
                                     renderPhoto(photo, post)
@@ -1316,11 +1549,64 @@ const GalleryManagerPage = () => {
                             <X size={20} aria-hidden="true" />
                         </button>
 
-                        <div className="gallery-manager-preview-image">
+                        <div
+                            className="gallery-manager-preview-image"
+                            style={{ position: "relative" }}
+                        >
                             <img
                                 src={previewPhoto.image}
                                 alt={previewPhoto.post.caption || "Gallery photo"}
                             />
+
+                            {previewItems.length > 1 && (
+                                <>
+                                    <button
+                                        type="button"
+                                        aria-label="Previous photo"
+                                        title="Previous photo (Left arrow)"
+                                        onClick={() => navigatePreview(-1)}
+                                        style={{
+                                            ...previewArrowStyle,
+                                            left: "15px"
+                                        }}
+                                    >
+                                        <ChevronLeft size={22} aria-hidden="true" />
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        aria-label="Next photo"
+                                        title="Next photo (Right arrow)"
+                                        onClick={() => navigatePreview(1)}
+                                        style={{
+                                            ...previewArrowStyle,
+                                            right: "15px"
+                                        }}
+                                    >
+                                        <ChevronRight size={22} aria-hidden="true" />
+                                    </button>
+
+                                    <span
+                                        style={{
+                                            position: "absolute",
+                                            bottom: "13px",
+                                            left: "50%",
+                                            transform: "translateX(-50%)",
+                                            padding: "6px 11px",
+                                            border: "1px solid rgba(255,255,255,0.2)",
+                                            borderRadius: "20px",
+                                            background: "rgba(0,0,0,0.58)",
+                                            color: "#fff",
+                                            fontSize: "10px",
+                                            fontWeight: 600,
+                                            whiteSpace: "nowrap",
+                                            backdropFilter: "blur(6px)"
+                                        }}
+                                    >
+                                        {previewIndex + 1} / {previewItems.length}
+                                    </span>
+                                </>
+                            )}
                         </div>
 
                         <div className="gallery-manager-preview-details">
@@ -1343,7 +1629,16 @@ const GalleryManagerPage = () => {
                                 </div>
 
                                 {previewPhoto.post.images.length > 1 && (
-                                    <div className="gallery-manager-preview-thumbnails">
+                                    <div
+                                        className="gallery-manager-preview-thumbnails"
+                                        style={{
+                                            display: "flex",
+                                            gap: "6px",
+                                            maxWidth: "100%",
+                                            overflowX: "auto",
+                                            padding: "3px 1px"
+                                        }}
+                                    >
                                         {previewPhoto.post.images.map((photo, index) => (
                                             <button
                                                 type="button"
@@ -1353,8 +1648,33 @@ const GalleryManagerPage = () => {
                                                 }
                                                 aria-label={`Show photo ${index + 1}`}
                                                 aria-pressed={photo.id === previewPhoto.id}
+                                                style={{
+                                                    flex: "0 0 48px",
+                                                    width: "48px",
+                                                    height: "42px",
+                                                    padding: 0,
+                                                    overflow: "hidden",
+                                                    border: photo.id === previewPhoto.id
+                                                        ? "2px solid #d4ad3e"
+                                                        : "1px solid #dedede",
+                                                    borderRadius: "5px",
+                                                    background: "#eee",
+                                                    cursor: "pointer",
+                                                    opacity: photo.id === previewPhoto.id
+                                                        ? 1
+                                                        : 0.68
+                                                }}
                                             >
-                                                <img src={photo.image} alt="" />
+                                                <img
+                                                    src={photo.image}
+                                                    alt=""
+                                                    style={{
+                                                        display: "block",
+                                                        width: "100%",
+                                                        height: "100%",
+                                                        objectFit: "cover"
+                                                    }}
+                                                />
                                             </button>
                                         ))}
                                     </div>
