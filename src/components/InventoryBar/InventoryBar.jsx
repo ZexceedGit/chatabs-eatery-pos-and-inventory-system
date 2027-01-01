@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import logo from "../../assets/images/logo.png";
@@ -41,17 +40,17 @@ const pageRoutes = {
 
 const inventoryItems = [
     { label: "Dashboard", icon: LayoutDashboard },
-    { label: "Tables", icon: Table2 },
     { label: "Stocks", icon: Package },
     { label: "Categories", icon: Layers3 },
     { label: "Add-ons", icon: PlusCircle },
+    { label: "Tables", icon: Table2 },
     { label: "Market List", icon: ShoppingBasket }
 ];
 
 const websiteItems = [
     { label: "Articles", icon: FileText },
-    { label: "Reviews", icon: MessageSquare },
-    { label: "Gallery", icon: Image }
+    { label: "Gallery", icon: Image },
+    { label: "Reviews", icon: MessageSquare }
 ];
 
 const inventoryBarCollapseStyles = `
