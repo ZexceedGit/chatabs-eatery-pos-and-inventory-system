@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import "./TableModal.css";
 
@@ -23,24 +24,96 @@ const getSelectionIdentifier = (value) => {
     return value == null ? "" : String(value);
 };
 
-const getTableName = (table) => {
-    const value =
-        table.name ??
-        table.tableNumber ??
-        table.table_number ??
-        table.number ??
-        table.table_name;
+const getRawTableName = (table) =>
+    table.name ??
+    table.tableNumber ??
+    table.table_number ??
+    table.number ??
+    table.table_name ??
+    `Table ${table.id ?? ""}`;
 
-    if (value == null || !String(value).trim()) {
-        return `Table ${table.id ?? ""}`;
+const getNumericTableValue = (value) => {
+    const match = String(value ?? "")
+        .trim()
+        .match(/^(?:table\s*)?(\d+)$/i);
+
+    if (!match) return null;
+
+    try {
+        return BigInt(match[1]);
+    } catch {
+        return null;
+    }
+};
+
+const getTableName = (table) => {
+    const name = String(getRawTableName(table)).trim();
+    const numericValue = getNumericTableValue(name);
+
+    if (numericValue !== null) {
+        return `Table ${numericValue.toString()}`;
     }
 
-    const name = String(value).trim();
+    return name || `Table ${table.id ?? ""}`;
+};
 
-    if (/^table\s/i.test(name)) return name;
-    if (/^\d+$/.test(name)) return `Table ${name}`;
+const getTableDescription = (table) => {
+    return String(
+        table.description ??
+        table.tableDescription ??
+        table.table_description ??
+        ""
+    ).trim();
+};
 
-    return name;
+const getSeatLabel = (table) => {
+    const capacity = Number(
+        table.seats ?? table.capacity ?? table.seatCount ?? table.seat_count
+    );
+
+    if (!Number.isInteger(capacity) || capacity < 1) {
+        return "Seat count not set";
+    }
+
+    return `${capacity} ${capacity === 1 ? "seat" : "seats"}`;
+};
+
+const compareTables = (first, second) => {
+    const firstNumber = getNumericTableValue(
+        getRawTableName(first.table)
+    );
+
+    const secondNumber = getNumericTableValue(
+        getRawTableName(second.table)
+    );
+
+    if (firstNumber !== null && secondNumber !== null) {
+        if (firstNumber < secondNumber) return -1;
+        if (firstNumber > secondNumber) return 1;
+    } else if (firstNumber !== null) {
+        return -1;
+    } else if (secondNumber !== null) {
+        return 1;
+    }
+
+    const nameComparison = getTableName(first.table).localeCompare(
+        getTableName(second.table),
+        undefined,
+        {
+            numeric: true,
+            sensitivity: "base"
+        }
+    );
+
+    if (nameComparison !== 0) {
+        return nameComparison;
+    }
+
+    return String(first.id).localeCompare(
+        String(second.id),
+        undefined,
+        { numeric: true }
+    );
 };
 
 const parseBoolean = (value) => {
@@ -158,14 +231,17 @@ const TableModal = ({
         };
     }, [isOpen]);
 
-    if (!isOpen) return null;
+    const selectableTables = useMemo(() => {
+        return tableList
+            .map((table, index) => ({
+                table,
+                id: getTableIdentifier(table, index)
+            }))
+            .filter(({ table }) => isTableSelectable(table))
+            .sort(compareTables);
+    }, [tableList]);
 
-    const selectableTables = tableList
-        .map((table, index) => ({
-            table,
-            id: getTableIdentifier(table, index)
-        }))
-        .filter(({ table }) => isTableSelectable(table));
+    if (!isOpen) return null;
 
     const selectedEntry = selectableTables.find(
         ({ id }) => id === activeTableId
@@ -230,6 +306,15 @@ const TableModal = ({
                         <div className="chatabs-table-grid">
                             {selectableTables.map(({ table, id }) => {
                                 const selected = activeTableId === id;
+                                const description = getTableDescription(table);
+                                const seatLabel = getSeatLabel(table);
+                                const tableName = getTableName(table);
+
+                                const tooltip = [
+                                    tableName,
+                                    seatLabel,
+                                    description || "No description added"
+                                ].join(" · ");
 
                                 return (
                                     <button
@@ -241,12 +326,9 @@ const TableModal = ({
                                         ].filter(Boolean).join(" ")}
                                         onClick={() => setActiveTableId(id)}
                                         aria-pressed={selected}
-                                        aria-label={`Select ${getTableName(table)}`}
+                                        aria-label={`Select ${tableName}, ${seatLabel}. ${description || "No description added."}`}
+                                        title={tooltip}
                                     >
-                                        <span className="chatabs-table-option-name">
-                                            {getTableName(table)}
-                                        </span>
-
                                         <span className="chatabs-table-option-indicator">
                                             {selected && (
                                                 <Check
@@ -254,6 +336,22 @@ const TableModal = ({
                                                     strokeWidth={2.6}
                                                 />
                                             )}
+                                        </span>
+
+                                        <span className="chatabs-table-option-name">
+                                            {tableName}
+                                        </span>
+
+                                        <span className="chatabs-table-option-capacity">
+                                            {seatLabel}
+                                        </span>
+
+                                        <span
+                                            className={`chatabs-table-option-description ${
+                                                description ? "" : "empty"
+                                            }`}
+                                        >
+                                            {description || "No description added"}
                                         </span>
                                     </button>
                                 );
@@ -292,6 +390,12 @@ const TableModal = ({
                                     ? getTableName(selectedTable)
                                     : "Choose a table"}
                             </strong>
+
+                            {selectedTable && (
+                                <small>
+                                    {getSeatLabel(selectedTable)}
+                                </small>
+                            )}
                         </div>
                     </div>
 
