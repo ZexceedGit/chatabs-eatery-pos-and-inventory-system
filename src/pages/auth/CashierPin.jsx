@@ -1,5 +1,4 @@
-
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Check, AlertCircle } from 'lucide-react';
 import '../../pages-css/CashierPin.css';
 import Logo from '../../assets/images/Logo.png';
@@ -36,22 +35,6 @@ const CashierPin = ({ onLoginSuccess }) => {
 
         return () => window.clearTimeout(redirectTimer);
     }, [successUser, onLoginSuccess]);
-
-    useEffect(() => {
-        if (!errorModal) return;
-
-        const handleKeyDown = (event) => {
-            if (event.key === 'Escape') {
-                setErrorModal(null);
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-
-        return () => {
-            window.removeEventListener('keydown', handleKeyDown);
-        };
-    }, [errorModal]);
 
     useEffect(() => {
         const fetchCashiers = async () => {
@@ -129,8 +112,15 @@ const CashierPin = ({ onLoginSuccess }) => {
         setError('');
     };
 
-    const handleKeyPress = (value) => {
-        if (isSubmitting || successUser || errorModal) return;
+    const handleKeyPress = useCallback((value) => {
+        if (
+            !selectedCashierId ||
+            isSubmitting ||
+            successUser ||
+            errorModal
+        ) {
+            return;
+        }
 
         setError('');
 
@@ -144,12 +134,14 @@ const CashierPin = ({ onLoginSuccess }) => {
             return;
         }
 
-        if (pin.length < 4) {
-            setPin((currentPin) => currentPin + value);
+        if (/^\d$/.test(value)) {
+            setPin((currentPin) =>
+                currentPin.length < 4 ? currentPin + value : currentPin
+            );
         }
-    };
+    }, [selectedCashierId, isSubmitting, successUser, errorModal]);
 
-    const handleClockIn = async () => {
+    const handleClockIn = useCallback(async () => {
         if (isSubmitting || successUser || errorModal) return;
 
         setError('');
@@ -230,12 +222,83 @@ const CashierPin = ({ onLoginSuccess }) => {
         } finally {
             setIsSubmitting(false);
         }
-    };
+    }, [
+        isSubmitting,
+        successUser,
+        errorModal,
+        selectedCashierId,
+        pin,
+        selectedCashier,
+    ]);
 
     const handleDismissError = () => {
         setErrorModal(null);
         setPin('');
     };
+
+    useEffect(() => {
+        const handleKeyboardInput = (event) => {
+            const target = event.target;
+            const isEditableTarget =
+                target instanceof HTMLElement &&
+                (target.isContentEditable ||
+                    ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+
+            if (isEditableTarget) return;
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+            if (errorModal) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    setErrorModal(null);
+                }
+                return;
+            }
+
+            if (isSubmitting || successUser) return;
+
+            if (/^\d$/.test(event.key)) {
+                if (event.repeat || !selectedCashierId || pin.length >= 4) {
+                    return;
+                }
+
+                event.preventDefault();
+                handleKeyPress(event.key);
+                return;
+            }
+
+            if (event.key === 'Backspace') {
+                event.preventDefault();
+                handleKeyPress('backspace');
+                return;
+            }
+
+            if (event.key === 'Delete') {
+                event.preventDefault();
+                handleKeyPress('clear');
+                return;
+            }
+
+            if (event.key === 'Enter' && selectedCashierId && pin.length === 4) {
+                event.preventDefault();
+                handleClockIn();
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyboardInput);
+
+        return () => {
+            window.removeEventListener('keydown', handleKeyboardInput);
+        };
+    }, [
+        errorModal,
+        isSubmitting,
+        successUser,
+        selectedCashierId,
+        pin,
+        handleKeyPress,
+        handleClockIn,
+    ]);
 
     return (
         <div className="cashier-page">
