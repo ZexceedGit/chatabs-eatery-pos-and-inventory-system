@@ -601,6 +601,100 @@ router.get("/categories", async (request, response) => {
   }
 });
 
+router.post("/categories", async (request, response) => {
+  try {
+    const manager = await requireManager(request, response);
+
+    if (!manager) {
+      return;
+    }
+
+    if (!isRecord(request.body) || typeof request.body.name !== "string") {
+      response.status(400).json({
+        success: false,
+        message: "A category name is required.",
+      });
+      return;
+    }
+
+    const name = request.body.name.trim();
+
+    if (!name) {
+      response.status(400).json({
+        success: false,
+        message: "A category name is required.",
+      });
+      return;
+    }
+
+    if (name.length > 100) {
+      response.status(400).json({
+        success: false,
+        message: "Category name cannot exceed 100 characters.",
+      });
+      return;
+    }
+
+    const existingCategories = await databaseQuery<InventoryCategoryRow[]>(
+      `SELECT
+        CAST(id AS CHAR) AS id,
+        name
+      FROM categories
+      WHERE category_type = 'inventory'
+        AND LOWER(name) = LOWER(?)
+      LIMIT 1`,
+      [name]
+    );
+
+    if (existingCategories.length > 0) {
+      response.status(409).json({
+        success: false,
+        message: "An inventory category with this name already exists.",
+        category: existingCategories[0],
+      });
+      return;
+    }
+
+    const connection = await databasePool.getConnection();
+    let categoryId = "";
+
+    try {
+      const result = await connection.query(
+        `INSERT INTO categories (name, category_type)
+        VALUES (?, 'inventory')`,
+        [name]
+      ) as unknown as InsertResult;
+
+      categoryId = String(result.insertId);
+    } finally {
+      connection.release();
+    }
+
+    response.status(201).json({
+      success: true,
+      message: "Inventory category created successfully.",
+      category: {
+        id: categoryId,
+        name,
+      },
+    });
+  } catch (error) {
+    if (isDuplicateEntry(error)) {
+      response.status(409).json({
+        success: false,
+        message: "An inventory category with this name already exists.",
+      });
+      return;
+    }
+
+    sendDatabaseError(
+      response,
+      error,
+      "Failed to create inventory category."
+    );
+  }
+});
+
 router.get("/", async (request, response) => {
   try {
     const manager = await requireManager(request, response);
@@ -964,6 +1058,7 @@ router.put(
   }
 );
 
+
 router.post("/:id/adjustments", async (request, response) => {
   try {
     const manager = await requireManager(request, response);
@@ -1176,12 +1271,10 @@ router.delete("/:id", async (request, response) => {
 
     if (!item) {
       await connection.rollback();
-
       response.status(404).json({
         success: false,
         message: "Inventory item not found.",
       });
-
       return;
     }
 
@@ -1273,12 +1366,10 @@ router.delete("/:id", async (request, response) => {
 
     if (Number(deleteResult.affectedRows) !== 1) {
       await connection.rollback();
-
       response.status(404).json({
         success: false,
         message: "Inventory item could not be deleted because it no longer exists.",
       });
-
       return;
     }
 
@@ -1295,7 +1386,6 @@ router.delete("/:id", async (request, response) => {
         success: false,
         message: "This item is still referenced by another record and cannot be permanently deleted.",
       });
-
       return;
     }
 
@@ -1304,7 +1394,6 @@ router.delete("/:id", async (request, response) => {
       error,
       "Failed to permanently delete inventory item."
     );
-
     return;
   } finally {
     connection.release();
