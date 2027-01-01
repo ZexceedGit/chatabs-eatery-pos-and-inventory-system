@@ -1,5 +1,4 @@
-
-import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import InventoryBar from "../../components/InventoryBar/InventoryBar";
 import "../../pages-css/GalleryManagerPage.css";
 import {
@@ -138,7 +137,6 @@ const GalleryManagerPage = () => {
     const [formError, setFormError] = useState("");
     const [imageError, setImageError] = useState("");
     const [pageError, setPageError] = useState("");
-
     const [feedback, setFeedback] = useState(null);
 
     const dialogRef = useRef(null);
@@ -306,8 +304,7 @@ const GalleryManagerPage = () => {
             }
 
             const firstElement = focusableElements[0];
-            const lastElement =
-                focusableElements[focusableElements.length - 1];
+            const lastElement = focusableElements[focusableElements.length - 1];
 
             if (
                 event.shiftKey &&
@@ -342,11 +339,10 @@ const GalleryManagerPage = () => {
     }, [activeDialog]);
 
     const totalPhotos = useMemo(
-        () =>
-            posts.reduce(
-                (total, post) => total + post.images.length,
-                0
-            ),
+        () => posts.reduce(
+            (total, post) => total + post.images.length,
+            0
+        ),
         [posts]
     );
 
@@ -370,7 +366,6 @@ const GalleryManagerPage = () => {
     );
 
     const showingUploads = viewMode === "uploads";
-    const immersivePreview = Boolean(previewPhoto);
 
     const previewItems = useMemo(() => {
         if (!previewPhoto) return [];
@@ -876,12 +871,9 @@ const GalleryManagerPage = () => {
                 <div className="gallery-manager-album-info">
                     <div className="gallery-manager-photo-info">
                         <h3>{postTitle}</h3>
-
                         <span>{formatPublishedDate(post.createdAt)}</span>
-
                         <span>
-                            {post.images.length}{" "}
-                            {post.images.length === 1 ? "photo" : "photos"}
+                            {post.images.length} {post.images.length === 1 ? "photo" : "photos"}
                         </span>
                     </div>
 
@@ -954,8 +946,7 @@ const GalleryManagerPage = () => {
                     </div>
 
                     <span>
-                        {post.images.length}{" "}
-                        {post.images.length === 1 ? "photo" : "photos"}
+                        {post.images.length} {post.images.length === 1 ? "photo" : "photos"}
                     </span>
                 </div>
 
@@ -963,9 +954,7 @@ const GalleryManagerPage = () => {
                     className="gallery-manager-photo-grid"
                     aria-label={`Photos from ${postTitle}`}
                 >
-                    {post.images.map((photo) =>
-                        renderPhoto(photo, post)
-                    )}
+                    {post.images.map((photo) => renderPhoto(photo, post))}
                 </div>
             </section>
         );
@@ -992,10 +981,7 @@ const GalleryManagerPage = () => {
                             </div>
 
                             <h1>Gallery</h1>
-
-                            <p>
-                                Manage the photos published on your website.
-                            </p>
+                            <p>Manage the photos published on your website.</p>
                         </div>
 
                         <div className="gallery-manager-header-actions">
@@ -1026,13 +1012,9 @@ const GalleryManagerPage = () => {
                     </header>
 
                     {pageError && (
-                        <div
-                            className="gallery-manager-error"
-                            role="alert"
-                        >
+                        <div className="gallery-manager-error" role="alert">
                             <AlertCircle size={17} aria-hidden="true" />
                             <span>{pageError}</span>
-
                             <button
                                 type="button"
                                 onClick={() => loadPosts(true)}
@@ -1071,15 +1053,12 @@ const GalleryManagerPage = () => {
 
                         <label className="gallery-manager-search">
                             <Search size={16} aria-hidden="true" />
-
                             <input
                                 type="search"
                                 placeholder="Search gallery titles..."
                                 aria-label="Search gallery titles"
                                 value={searchQuery}
-                                onChange={(event) =>
-                                    setSearchQuery(event.target.value)
-                                }
+                                onChange={(event) => setSearchQuery(event.target.value)}
                             />
 
                             {searchQuery && (
@@ -1106,7 +1085,6 @@ const GalleryManagerPage = () => {
                                 className="refreshing"
                                 aria-hidden="true"
                             />
-
                             <strong>Loading gallery...</strong>
                             <p>Your published photos will appear here.</p>
                         </div>
@@ -1135,9 +1113,7 @@ const GalleryManagerPage = () => {
                             </div>
 
                             <strong>
-                                {searchQuery
-                                    ? "No matching photos"
-                                    : "Your gallery is empty"}
+                                {searchQuery ? "No matching photos" : "Your gallery is empty"}
                             </strong>
 
                             <p>
@@ -1147,10 +1123,7 @@ const GalleryManagerPage = () => {
                             </p>
 
                             {!searchQuery && (
-                                <button
-                                    type="button"
-                                    onClick={() => openEditor()}
-                                >
+                                <button type="button" onClick={() => openEditor()}>
                                     <Plus size={15} aria-hidden="true" />
                                     Add Photos
                                 </button>
@@ -1176,9 +1149,7 @@ const GalleryManagerPage = () => {
                 <div
                     className="gallery-manager-overlay"
                     onClick={(event) => {
-                        if (event.target === event.currentTarget) {
-                            closeEditor();
-                        }
+                        if (event.target === event.currentTarget) closeEditor();
                     }}
                 >
                     <section
@@ -1195,11 +1166,9 @@ const GalleryManagerPage = () => {
                                 <span className="gallery-manager-modal-eyebrow">
                                     GALLERY MANAGEMENT
                                 </span>
-
                                 <h2 id={editorTitleId}>
                                     {editingPost ? "Edit Photos" : "Add Photos"}
                                 </h2>
-
                                 <p id={editorDescriptionId}>
                                     Upload photos and add a title for your gallery entry.
                                 </p>
@@ -1224,9 +1193,7 @@ const GalleryManagerPage = () => {
                             <div className="gallery-manager-field">
                                 <label htmlFor="gallery-manager-caption">
                                     <span>Title</span>
-                                    <span className="gallery-manager-optional">
-                                        Optional
-                                    </span>
+                                    <span className="gallery-manager-optional">Optional</span>
                                 </label>
 
                                 <textarea
@@ -1244,7 +1211,6 @@ const GalleryManagerPage = () => {
                                     <span id="gallery-manager-caption-help">
                                         This title appears with the photos on your website.
                                     </span>
-
                                     <span
                                         className="gallery-manager-character-count"
                                         id="gallery-manager-character-count"
@@ -1258,10 +1224,7 @@ const GalleryManagerPage = () => {
                                 <div className="gallery-manager-existing-images">
                                     <div className="gallery-manager-upload-section-heading">
                                         <strong>Current Photos</strong>
-
-                                        <span>
-                                            {editingPost.images.length} uploaded
-                                        </span>
+                                        <span>{editingPost.images.length} uploaded</span>
                                     </div>
 
                                     <div className="gallery-manager-upload-preview-grid">
@@ -1274,7 +1237,6 @@ const GalleryManagerPage = () => {
                                                     src={photo.image}
                                                     alt={`Current gallery photo ${index + 1}`}
                                                 />
-
                                                 <span className="gallery-manager-existing-marker">
                                                     Current
                                                 </span>
@@ -1286,15 +1248,9 @@ const GalleryManagerPage = () => {
 
                             <div className="gallery-manager-upload-section-heading">
                                 <div>
-                                    <strong>
-                                        {editingPost ? "Add More Photos" : "Photos"}
-                                    </strong>
-
-                                    <p>
-                                        Choose the images you want to include in this entry.
-                                    </p>
+                                    <strong>{editingPost ? "Add More Photos" : "Photos"}</strong>
+                                    <p>Choose the images you want to include in this entry.</p>
                                 </div>
-
                                 <span
                                     className="gallery-manager-upload-count"
                                     aria-live="polite"
@@ -1314,21 +1270,15 @@ const GalleryManagerPage = () => {
                                                 src={item.preview}
                                                 alt={`Selected image: ${item.file.name}`}
                                             />
-
                                             <button
                                                 type="button"
-                                                onClick={() =>
-                                                    removeSelectedImage(index)
-                                                }
+                                                onClick={() => removeSelectedImage(index)}
                                                 aria-label={`Remove ${item.file.name}`}
                                                 title="Remove image"
                                             >
                                                 <X size={14} aria-hidden="true" />
                                             </button>
-
-                                            <span className="gallery-manager-new-marker">
-                                                New
-                                            </span>
+                                            <span className="gallery-manager-new-marker">New</span>
                                         </div>
                                     ))}
                                 </div>
@@ -1362,22 +1312,15 @@ const GalleryManagerPage = () => {
                                 <span className="gallery-manager-upload-icon">
                                     <Upload size={20} aria-hidden="true" />
                                 </span>
-
                                 <strong>
                                     {uploadCount >= MAX_IMAGES
                                         ? "Maximum photo limit reached"
                                         : "Select photos"}
                                 </strong>
-
-                                <span>
-                                    JPG, PNG, WEBP · Maximum 5 MB per image
-                                </span>
-
+                                <span>JPG, PNG, WEBP · Maximum 5 MB per image</span>
                                 <small id="gallery-manager-upload-help">
                                     {MAX_IMAGES - uploadCount}{" "}
-                                    {MAX_IMAGES - uploadCount === 1
-                                        ? "photo slot"
-                                        : "photo slots"}{" "}
+                                    {MAX_IMAGES - uploadCount === 1 ? "photo slot" : "photo slots"}{" "}
                                     remaining
                                 </small>
                             </button>
@@ -1394,10 +1337,7 @@ const GalleryManagerPage = () => {
                             )}
 
                             {formError && (
-                                <div
-                                    className="gallery-manager-form-error"
-                                    role="alert"
-                                >
+                                <div className="gallery-manager-form-error" role="alert">
                                     <AlertCircle size={15} aria-hidden="true" />
                                     <span>{formError}</span>
                                 </div>
@@ -1430,10 +1370,7 @@ const GalleryManagerPage = () => {
                                     ) : (
                                         <>
                                             <Check size={15} aria-hidden="true" />
-
-                                            {editingPost
-                                                ? "Save Changes"
-                                                : "Publish Photos"}
+                                            {editingPost ? "Save Changes" : "Publish Photos"}
                                         </>
                                     )}
                                 </button>
@@ -1460,117 +1397,46 @@ const GalleryManagerPage = () => {
                         aria-modal="true"
                         aria-labelledby={previewTitleId}
                         aria-describedby={previewDescriptionId}
-                        style={{
-                            display: "block",
-                            width: "fit-content",
-                            height: "fit-content",
-                            maxWidth: "92vw",
-                            maxHeight: "88vh",
-                            overflow: "visible",
-                            border: 0,
-                            borderRadius: 16,
-                            background: "transparent",
-                            boxShadow: "none"
-                        }}
                     >
-                        <button
-                            type="button"
-                            className="gallery-manager-preview-close"
-                            onClick={() => setPreviewPhoto(null)}
-                            aria-label="Close preview"
-                            data-autofocus
-                        >
-                            <X size={20} aria-hidden="true" />
-                        </button>
+                        {previewItems.length > 1 && (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={() => navigatePreview(-1)}
+                                    aria-label="Previous photo"
+                                    title="Previous photo"
+                                    className="gallery-manager-preview-arrow gallery-manager-preview-arrow--left"
+                                >
+                                    <ChevronLeft size={25} aria-hidden="true" />
+                                </button>
 
-                        <div
-                            className="gallery-manager-preview-immersive"
-                            style={{
-                                display: "block",
-                                position: "relative",
-                                width: "fit-content",
-                                height: "fit-content",
-                                minHeight: 0,
-                                maxWidth: "92vw",
-                                maxHeight: "88vh",
-                                overflow: "hidden",
-                                borderRadius: 16,
-                                background: "transparent"
-                            }}
-                        >
+                                <button
+                                    type="button"
+                                    onClick={() => navigatePreview(1)}
+                                    aria-label="Next photo"
+                                    title="Next photo"
+                                    className="gallery-manager-preview-arrow gallery-manager-preview-arrow--right"
+                                >
+                                    <ChevronRight size={25} aria-hidden="true" />
+                                </button>
+                            </>
+                        )}
+
+                        <div className="gallery-manager-preview-immersive">
+                            <button
+                                type="button"
+                                className="gallery-manager-preview-close"
+                                onClick={() => setPreviewPhoto(null)}
+                                aria-label="Close preview"
+                                data-autofocus
+                            >
+                                <X size={20} aria-hidden="true" />
+                            </button>
+
                             <img
                                 src={previewPhoto.image}
                                 alt={previewPhoto.post.caption || "Gallery photo"}
-                                style={{
-                                    display: "block",
-                                    width: "auto",
-                                    height: "auto",
-                                    maxWidth: "92vw",
-                                    maxHeight: "88vh",
-                                    objectFit: "contain",
-                                    borderRadius: 16
-                                }}
                             />
-
-                            {previewItems.length > 1 && (
-                                <>
-                                    <button
-                                        type="button"
-                                        onClick={() => navigatePreview(-1)}
-                                        aria-label="Previous photo"
-                                        title="Previous photo"
-                                        className="gallery-manager-preview-arrow gallery-manager-preview-arrow--left"
-                                        style={{
-                                            position: "absolute",
-                                            top: "50%",
-                                            left: 14,
-                                            zIndex: 4,
-                                            transform: "translateY(-50%)",
-                                            display: "grid",
-                                            placeItems: "center",
-                                            width: 44,
-                                            height: 44,
-                                            padding: 0,
-                                            border: "1px solid rgba(255,255,255,0.55)",
-                                            borderRadius: "50%",
-                                            background: "rgba(20,20,20,0.55)",
-                                            color: "#fff",
-                                            backdropFilter: "blur(8px)",
-                                            cursor: "pointer"
-                                        }}
-                                    >
-                                        <ChevronLeft size={25} aria-hidden="true" />
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => navigatePreview(1)}
-                                        aria-label="Next photo"
-                                        title="Next photo"
-                                        className="gallery-manager-preview-arrow gallery-manager-preview-arrow--right"
-                                        style={{
-                                            position: "absolute",
-                                            top: "50%",
-                                            right: 14,
-                                            zIndex: 4,
-                                            transform: "translateY(-50%)",
-                                            display: "grid",
-                                            placeItems: "center",
-                                            width: 44,
-                                            height: 44,
-                                            padding: 0,
-                                            border: "1px solid rgba(255,255,255,0.55)",
-                                            borderRadius: "50%",
-                                            background: "rgba(20,20,20,0.55)",
-                                            color: "#fff",
-                                            backdropFilter: "blur(8px)",
-                                            cursor: "pointer"
-                                        }}
-                                    >
-                                        <ChevronRight size={25} aria-hidden="true" />
-                                    </button>
-                                </>
-                            )}
 
                             <div
                                 className="gallery-manager-preview-gradient"
@@ -1584,7 +1450,6 @@ const GalleryManagerPage = () => {
                                             ? "GALLERY COLLECTION"
                                             : "ADDITIONAL PHOTO"}
                                     </span>
-
                                     <span>
                                         {String(previewPhotoIndexInUpload + 1).padStart(2, "0")}
                                         {" / "}
@@ -1607,9 +1472,7 @@ const GalleryManagerPage = () => {
                                             {formatPublishedDate(previewPhoto.post.createdAt)}
                                         </span>
                                     ) : (
-                                        <span>
-                                            More photos from this collection
-                                        </span>
+                                        <span>More photos from this collection</span>
                                     )}
                                 </div>
                             </div>
@@ -1642,14 +1505,9 @@ const GalleryManagerPage = () => {
                         <div className="gallery-manager-confirm-icon">
                             <Trash2 size={20} aria-hidden="true" />
                         </div>
-
-                        <h2 id={deletePhotoTitleId}>
-                            Delete this photo?
-                        </h2>
-
+                        <h2 id={deletePhotoTitleId}>Delete this photo?</h2>
                         <p id={deletePhotoDescriptionId}>
-                            This will remove only the selected photo. Other
-                            photos in this upload will remain.
+                            This will remove only the selected photo. Other photos in this upload will remain.
                         </p>
 
                         <div className="gallery-manager-confirm-actions">
@@ -1662,7 +1520,6 @@ const GalleryManagerPage = () => {
                             >
                                 Cancel
                             </button>
-
                             <button
                                 type="button"
                                 className="gallery-manager-delete-button"
@@ -1671,11 +1528,7 @@ const GalleryManagerPage = () => {
                             >
                                 {deletingPhoto ? (
                                     <>
-                                        <RefreshCw
-                                            size={14}
-                                            className="refreshing"
-                                            aria-hidden="true"
-                                        />
+                                        <RefreshCw size={14} className="refreshing" aria-hidden="true" />
                                         Deleting...
                                     </>
                                 ) : (
@@ -1694,10 +1547,7 @@ const GalleryManagerPage = () => {
                 <div
                     className="gallery-manager-confirm-overlay"
                     onClick={(event) => {
-                        if (
-                            event.target === event.currentTarget &&
-                            !deleting
-                        ) {
+                        if (event.target === event.currentTarget && !deleting) {
                             setConfirmDeletePost(null);
                         }
                     }}
@@ -1714,18 +1564,9 @@ const GalleryManagerPage = () => {
                         <div className="gallery-manager-confirm-icon">
                             <Trash2 size={20} aria-hidden="true" />
                         </div>
-
-                        <h2 id={deleteTitleId}>
-                            Delete this upload?
-                        </h2>
-
+                        <h2 id={deleteTitleId}>Delete this upload?</h2>
                         <p id={deleteDescriptionId}>
-                            This will permanently delete this upload and all{" "}
-                            {confirmDeletePost.images.length} associated{" "}
-                            {confirmDeletePost.images.length === 1
-                                ? "photo"
-                                : "photos"}.
-                            This action cannot be undone.
+                            This will permanently delete this upload and all {confirmDeletePost.images.length} associated {confirmDeletePost.images.length === 1 ? "photo" : "photos"}. This action cannot be undone.
                         </p>
 
                         <div className="gallery-manager-confirm-actions">
@@ -1738,7 +1579,6 @@ const GalleryManagerPage = () => {
                             >
                                 Cancel
                             </button>
-
                             <button
                                 type="button"
                                 className="gallery-manager-delete-button"
@@ -1747,11 +1587,7 @@ const GalleryManagerPage = () => {
                             >
                                 {deleting ? (
                                     <>
-                                        <RefreshCw
-                                            size={14}
-                                            className="refreshing"
-                                            aria-hidden="true"
-                                        />
+                                        <RefreshCw size={14} className="refreshing" aria-hidden="true" />
                                         Deleting...
                                     </>
                                 ) : (
@@ -1786,13 +1622,8 @@ const GalleryManagerPage = () => {
                         <div className="gallery-manager-feedback-icon">
                             <Check size={21} aria-hidden="true" />
                         </div>
-
-                        <h2 id={feedbackTitleId}>
-                            {feedback.title}
-                        </h2>
-
+                        <h2 id={feedbackTitleId}>{feedback.title}</h2>
                         <p>{feedback.message}</p>
-
                         <button
                             type="button"
                             onClick={() => setFeedback(null)}

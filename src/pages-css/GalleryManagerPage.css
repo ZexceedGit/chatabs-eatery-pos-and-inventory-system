@@ -1,4 +1,3 @@
-
 @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap");
 
 :is(
@@ -1118,12 +1117,15 @@
 
 .gallery-manager-preview-modal--immersive {
     position: relative;
-    display: block;
+    display: flex;
     flex: none;
-    width: fit-content;
-    height: fit-content;
+    align-items: center;
+    justify-content: center;
+    width: 92vw;
+    height: 88vh;
     max-width: 92vw;
     max-height: 88vh;
+    padding: 0;
     overflow: visible;
     border: 0;
     border-radius: 20px;
@@ -1138,9 +1140,9 @@
     height: fit-content;
     min-width: 0;
     min-height: 0;
-    max-width: 92vw;
+    max-width: calc(92vw - 116px);
     max-height: 88vh;
-    overflow: hidden;
+    overflow: visible;
     border-radius: 20px;
     background: transparent;
     isolation: isolate;
@@ -1152,12 +1154,65 @@
     display: block;
     width: auto;
     height: auto;
-    max-width: 92vw;
+    max-width: calc(92vw - 116px);
     max-height: 88vh;
     object-fit: contain;
     object-position: center;
     border-radius: 20px;
 }
+
+/* Navigation arrows are anchored to the outer preview wrapper */
+
+.gallery-manager-preview-modal--immersive > .gallery-manager-preview-arrow {
+    position: absolute !important;
+    top: 50% !important;
+    z-index: 10 !important;
+    display: grid !important;
+    place-items: center !important;
+    visibility: visible !important;
+    width: 46px !important;
+    min-width: 46px !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    padding: 0 !important;
+    transform: translateY(-50%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.55) !important;
+    border-radius: 50% !important;
+    background: rgba(20, 20, 20, 0.82) !important;
+    color: #fff !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.gallery-manager-preview-modal--immersive > .gallery-manager-preview-arrow--left {
+    left: 12px !important;
+    right: auto !important;
+}
+
+.gallery-manager-preview-modal--immersive > .gallery-manager-preview-arrow--right {
+    right: 12px !important;
+    left: auto !important;
+}
+
+.gallery-manager-preview-modal--immersive > .gallery-manager-preview-arrow:hover {
+    border-color: #fff !important;
+    background: rgba(20, 20, 20, 0.96) !important;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.36);
+}
+
+.gallery-manager-preview-modal--immersive > .gallery-manager-preview-arrow:focus-visible {
+    outline: 2px solid #fff !important;
+    outline-offset: 3px !important;
+}
+
+/* Image overlay */
 
 .gallery-manager-preview-gradient {
     position: absolute;
@@ -1205,7 +1260,9 @@
 }
 
 .gallery-manager-preview-immersive-info h2 {
+    display: -webkit-box;
     max-width: 800px;
+    overflow: hidden;
     color: #fff;
     font-size: clamp(22px, 2.5vw, 30px);
     font-weight: 500;
@@ -1213,6 +1270,8 @@
     letter-spacing: -0.4px;
     overflow-wrap: anywhere;
     text-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 
 .gallery-manager-preview-immersive-footer {
@@ -1233,6 +1292,7 @@
 .gallery-manager-preview-modal--immersive .gallery-manager-preview-close {
     top: 12px;
     right: 12px;
+    z-index: 11;
     border: 1px solid rgba(255, 255, 255, 0.7);
     background: rgba(20, 20, 20, 0.55);
     color: #fff;
@@ -1357,19 +1417,42 @@
         padding: 14px;
     }
 
-    .gallery-manager-preview-modal--immersive,
-    .gallery-manager-preview-immersive {
+    .gallery-manager-preview-modal--immersive {
+        width: 94vw;
+        height: 88vh;
         max-width: 94vw;
         max-height: 88vh;
+        padding-right: 0;
+        padding-left: 0;
     }
 
+    .gallery-manager-preview-immersive,
     .gallery-manager-preview-immersive > img {
-        max-width: 94vw;
+        max-width: calc(94vw - 96px);
         max-height: 88vh;
     }
 
     .gallery-manager-preview-immersive-info {
         padding: 18px;
+    }
+
+    .gallery-manager-preview-modal--immersive > .gallery-manager-preview-arrow {
+        width: 38px !important;
+        min-width: 38px !important;
+        height: 38px !important;
+        min-height: 38px !important;
+    }
+
+    .gallery-manager-preview-modal--immersive > .gallery-manager-preview-arrow--left {
+        left: 12px !important;
+    }
+
+    .gallery-manager-preview-modal--immersive > .gallery-manager-preview-arrow--right {
+        right: 12px !important;
+    }
+
+    .gallery-manager-preview-modal--immersive .gallery-manager-preview-close {
+        right: 12px;
     }
 }
 
@@ -1405,14 +1488,18 @@
         padding: 8px;
     }
 
-    .gallery-manager-preview-modal--immersive,
-    .gallery-manager-preview-immersive {
+    .gallery-manager-preview-modal--immersive {
+        width: 96vw;
+        height: 88vh;
         max-width: 96vw;
         max-height: 88vh;
+        padding-right: 0;
+        padding-left: 0;
     }
 
+    .gallery-manager-preview-immersive,
     .gallery-manager-preview-immersive > img {
-        max-width: 96vw;
+        max-width: calc(96vw - 88px);
         max-height: 88vh;
     }
 
@@ -1431,6 +1518,25 @@
 
     .gallery-manager-preview-immersive-footer {
         font-size: 11px;
+    }
+
+    .gallery-manager-preview-modal--immersive > .gallery-manager-preview-arrow {
+        width: 34px !important;
+        min-width: 34px !important;
+        height: 34px !important;
+        min-height: 34px !important;
+    }
+
+    .gallery-manager-preview-modal--immersive > .gallery-manager-preview-arrow--left {
+        left: 10px !important;
+    }
+
+    .gallery-manager-preview-modal--immersive > .gallery-manager-preview-arrow--right {
+        right: 10px !important;
+    }
+
+    .gallery-manager-preview-modal--immersive .gallery-manager-preview-close {
+        right: 10px;
     }
 }
 
