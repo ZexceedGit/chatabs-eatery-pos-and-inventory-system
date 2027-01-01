@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import InventoryBar from "../../components/InventoryBar/InventoryBar";
 import "../../pages-css/GalleryManagerPage.css";
@@ -123,11 +124,13 @@ const GalleryManagerPage = () => {
 
     const [previewPhoto, setPreviewPhoto] = useState(null);
     const [confirmDeletePost, setConfirmDeletePost] = useState(null);
+    const [confirmDeletePhoto, setConfirmDeletePhoto] = useState(null);
 
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [saving, setSaving] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [deletingPhoto, setDeletingPhoto] = useState(false);
     const [busyPostId, setBusyPostId] = useState(null);
 
     const [formError, setFormError] = useState("");
@@ -142,6 +145,7 @@ const GalleryManagerPage = () => {
     const previouslyFocusedElementRef = useRef(null);
     const savingRef = useRef(saving);
     const deletingRef = useRef(deleting);
+    const deletingPhotoRef = useRef(deletingPhoto);
 
     const editorTitleId = useId();
     const editorDescriptionId = useId();
@@ -149,20 +153,25 @@ const GalleryManagerPage = () => {
     const previewDescriptionId = useId();
     const deleteTitleId = useId();
     const deleteDescriptionId = useId();
+    const deletePhotoTitleId = useId();
+    const deletePhotoDescriptionId = useId();
     const feedbackTitleId = useId();
 
     savingRef.current = saving;
     deletingRef.current = deleting;
+    deletingPhotoRef.current = deletingPhoto;
 
     const activeDialog = editorOpen
         ? "editor"
         : previewPhoto
             ? "preview"
-            : confirmDeletePost
-                ? "delete"
-                : feedback
-                    ? "feedback"
-                    : null;
+            : confirmDeletePhoto
+                ? "deletePhoto"
+                : confirmDeletePost
+                    ? "delete"
+                    : feedback
+                        ? "feedback"
+                        : null;
 
     const loadPosts = useCallback(async (manual = false) => {
         if (manual) {
@@ -258,6 +267,13 @@ const GalleryManagerPage = () => {
                     setPreviewPhoto(null);
                 }
 
+                if (
+                    activeDialog === "deletePhoto" &&
+                    !deletingPhotoRef.current
+                ) {
+                    setConfirmDeletePhoto(null);
+                }
+
                 if (activeDialog === "delete" && !deletingRef.current) {
                     setConfirmDeletePost(null);
                 }
@@ -288,7 +304,8 @@ const GalleryManagerPage = () => {
             }
 
             const firstElement = focusableElements[0];
-            const lastElement = focusableElements[focusableElements.length - 1];
+            const lastElement =
+                focusableElements[focusableElements.length - 1];
 
             if (
                 event.shiftKey &&
@@ -379,6 +396,8 @@ const GalleryManagerPage = () => {
         setFormError("");
         setImageError("");
         setPreviewPhoto(null);
+        setConfirmDeletePhoto(null);
+        setConfirmDeletePost(null);
         setEditorOpen(true);
     };
 
@@ -580,7 +599,7 @@ const GalleryManagerPage = () => {
 
             setFeedback({
                 title: "Upload deleted",
-                message: "The gallery upload and its associated photos have been deleted."
+                message: "The gallery upload and all its associated photos have been deleted."
             });
         } catch (error) {
             setPageError(
@@ -593,6 +612,71 @@ const GalleryManagerPage = () => {
         }
     };
 
+    const deletePhoto = async () => {
+        if (!confirmDeletePhoto) return;
+
+        const { photo, post } = confirmDeletePhoto;
+
+        setDeletingPhoto(true);
+        setBusyPostId(post.id);
+        setPageError("");
+
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/gallery/${post.id}/images/${photo.id}`,
+                {
+                    method: "DELETE",
+                    credentials: "include"
+                }
+            );
+
+            const payload = await response.json().catch(() => ({}));
+
+            if (!response.ok || payload.success === false) {
+                throw new Error(
+                    payload.message || "Unable to delete this photo."
+                );
+            }
+
+            setPosts((current) =>
+                current
+                    .map((item) =>
+                        item.id === post.id
+                            ? {
+                                ...item,
+                                images: item.images.filter(
+                                    (image) => image.id !== photo.id
+                                )
+                            }
+                            : item
+                    )
+                    .filter((item) => item.images.length > 0)
+            );
+
+            setPreviewPhoto((current) =>
+                current?.post?.id === post.id &&
+                current?.id === photo.id
+                    ? null
+                    : current
+            );
+
+            setConfirmDeletePhoto(null);
+
+            setFeedback({
+                title: "Photo deleted",
+                message: "The selected photo has been removed without deleting the other photos in its upload."
+            });
+        } catch (error) {
+            setPageError(
+                error.message || "Unable to delete the selected photo."
+            );
+            setConfirmDeletePhoto(null);
+        } finally {
+            setDeletingPhoto(false);
+            setBusyPostId(null);
+        }
+    };
+
     const openPhotoPreview = (photo, post) => {
         setPreviewPhoto({
             ...photo,
@@ -600,7 +684,7 @@ const GalleryManagerPage = () => {
         });
     };
 
-    const renderActions = (post, postTitle) => (
+    const renderActions = (post, postTitle, photo = null) => (
         <div className="gallery-manager-photo-actions">
             <button
                 type="button"
@@ -615,10 +699,20 @@ const GalleryManagerPage = () => {
             <button
                 type="button"
                 className="delete"
-                onClick={() => setConfirmDeletePost(post)}
+                onClick={() => {
+                    if (photo) {
+                        setConfirmDeletePhoto({ photo, post });
+                    } else {
+                        setConfirmDeletePost(post);
+                    }
+                }}
                 disabled={busyPostId === post.id}
-                aria-label={`Delete ${postTitle}`}
-                title="Delete upload"
+                aria-label={
+                    photo
+                        ? `Delete this photo from ${postTitle}`
+                        : `Delete ${postTitle} and all its photos`
+                }
+                title={photo ? "Delete this photo" : "Delete entire upload"}
             >
                 <Trash2 size={15} />
             </button>
@@ -710,15 +804,14 @@ const GalleryManagerPage = () => {
                             decoding="async"
                         />
                     </button>
-
-                    {renderActions(post, postTitle)}
                 </div>
 
                 <div className="gallery-manager-photo-info">
                     <h3>{postTitle}</h3>
-
                     <span>{formatPublishedDate(post.createdAt)}</span>
                 </div>
+
+                {renderActions(post, postTitle, photo)}
             </article>
         );
     };
@@ -783,7 +876,6 @@ const GalleryManagerPage = () => {
                             role="alert"
                         >
                             <AlertCircle size={17} aria-hidden="true" />
-
                             <span>{pageError}</span>
 
                             <button
@@ -1283,16 +1375,91 @@ const GalleryManagerPage = () => {
                                     type="button"
                                     className="gallery-manager-preview-delete"
                                     onClick={() => {
-                                        const post = previewPhoto.post;
+                                        const selected = {
+                                            photo: previewPhoto,
+                                            post: previewPhoto.post
+                                        };
 
                                         setPreviewPhoto(null);
-                                        setConfirmDeletePost(post);
+                                        setConfirmDeletePhoto(selected);
                                     }}
                                 >
                                     <Trash2 size={14} aria-hidden="true" />
-                                    Delete Upload
+                                    Delete Photo
                                 </button>
                             </div>
+                        </div>
+                    </section>
+                </div>
+            )}
+
+            {confirmDeletePhoto && (
+                <div
+                    className="gallery-manager-confirm-overlay"
+                    onClick={(event) => {
+                        if (
+                            event.target === event.currentTarget &&
+                            !deletingPhoto
+                        ) {
+                            setConfirmDeletePhoto(null);
+                        }
+                    }}
+                >
+                    <section
+                        className="gallery-manager-confirm-modal"
+                        ref={dialogRef}
+                        tabIndex={-1}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby={deletePhotoTitleId}
+                        aria-describedby={deletePhotoDescriptionId}
+                    >
+                        <div className="gallery-manager-confirm-icon">
+                            <Trash2 size={20} aria-hidden="true" />
+                        </div>
+
+                        <h2 id={deletePhotoTitleId}>
+                            Delete this photo?
+                        </h2>
+
+                        <p id={deletePhotoDescriptionId}>
+                            This will remove only the selected photo. Other
+                            photos in this upload will remain.
+                        </p>
+
+                        <div className="gallery-manager-confirm-actions">
+                            <button
+                                type="button"
+                                className="gallery-manager-cancel"
+                                onClick={() => setConfirmDeletePhoto(null)}
+                                disabled={deletingPhoto}
+                                data-autofocus
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                type="button"
+                                className="gallery-manager-delete-button"
+                                onClick={deletePhoto}
+                                disabled={deletingPhoto}
+                            >
+                                {deletingPhoto ? (
+                                    <>
+                                        <RefreshCw
+                                            size={14}
+                                            className="refreshing"
+                                            aria-hidden="true"
+                                        />
+                                        Deleting...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Trash2 size={14} aria-hidden="true" />
+                                        Delete Photo
+                                    </>
+                                )}
+                            </button>
                         </div>
                     </section>
                 </div>
