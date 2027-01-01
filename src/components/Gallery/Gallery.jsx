@@ -7,7 +7,7 @@ const API_BASE_URL = (
     `${window.location.protocol}//${window.location.hostname}:3000`
 ).replace(/\/+$/, "");
 
-const MAX_VISIBLE_PHOTOS = 5;
+const FEATURED_GALLERY_SIZE = 10;
 const STANDARD_PHOTO_SLOTS = 4;
 
 const formatImageUrl = (path) => {
@@ -162,7 +162,7 @@ const Gallery = () => {
         [galleryPhotos]
     );
 
-    const overflowPhoto = galleryPhotos[MAX_VISIBLE_PHOTOS - 1] || null;
+    const overflowPhoto = galleryPhotos[STANDARD_PHOTO_SLOTS] || null;
 
     const gallerySlots = useMemo(
         () =>
@@ -173,8 +173,13 @@ const Gallery = () => {
         [visiblePhotos]
     );
 
+    const totalGalleryPhotos = Math.max(
+        galleryPhotos.length,
+        FEATURED_GALLERY_SIZE
+    );
+
     const remainingPhotos = Math.max(
-        galleryPhotos.length - MAX_VISIBLE_PHOTOS,
+        totalGalleryPhotos - STANDARD_PHOTO_SLOTS,
         0
     );
 
@@ -256,9 +261,7 @@ const Gallery = () => {
                     }
                 >
                     <h3>
-                        {remainingPhotos > 0
-                            ? `+${remainingPhotos}`
-                            : "View all"}
+                        +{remainingPhotos}
                     </h3>
                 </div>
             </div>
