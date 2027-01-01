@@ -1,162 +1,455 @@
 
-import { useEffect, useMemo, useState } from 'react';
-import '../../pages-css/GalleryExpanded.css';
-import Navbar from '../../components/Navbar/Navbar';
-import Footer from '../../components/Footer/Footer';
-import placeholder from '../../assets/images/ExpandedStory1.png';
+import { useEffect, useMemo, useState } from "react";
+import "../../pages-css/GalleryExpanded.css";
+import Navbar from "../../components/Navbar/Navbar";
+import Footer from "../../components/Footer/Footer";
+import placeholder from "../../assets/images/ExpandedStory1.png";
+
+const API_BASE_URL = (
+    import.meta.env.VITE_API_URL ||
+    `${window.location.protocol}//${window.location.hostname}:3000`
+).replace(/\/+$/, "");
 
 const ITEMS_PER_PAGE = 10;
+const STATIC_YEARS = ["2026", "2025", "2024", "2023", "2022"];
 
-const years = ['All', '2026', '2025', '2024', '2023', '2022'];
-
-const galleryImages = [
-    { image: placeholder, year: '2026' },
-    { image: placeholder, year: '2026' },
-    { image: placeholder, year: '2026' },
-    { image: placeholder, year: '2026' },
-    { image: placeholder, year: '2026' },
-    { image: placeholder, year: '2026' },
-    { image: placeholder, year: '2026' },
-    { image: placeholder, year: '2026' },
-    { image: placeholder, year: '2026' },
-    { image: placeholder, year: '2026' }
+const featuredFallbackImages = [
+    { id: "fallback-1", image: placeholder },
+    { id: "fallback-2", image: placeholder },
+    { id: "fallback-3", image: placeholder },
+    { id: "fallback-4", image: placeholder },
+    { id: "fallback-5", image: placeholder },
+    { id: "fallback-6", image: placeholder },
+    { id: "fallback-7", image: placeholder },
+    { id: "fallback-8", image: placeholder },
+    { id: "fallback-9", image: placeholder },
+    { id: "fallback-10", image: placeholder }
 ];
 
-const getPaginationItems = (totalPages, currentPage) => {
+const formatImageUrl = (path) => {
+    if (!path) return "";
+
+    const imagePath = String(path).trim();
+
+    if (
+        imagePath.startsWith("http://") ||
+        imagePath.startsWith("https://") ||
+        imagePath.startsWith("data:") ||
+        imagePath.startsWith("blob:")
+    ) {
+        return imagePath;
+    }
+
+    return `${API_BASE_URL}/${imagePath.replace(/^\/+/, "")}`;
+};
+
+const getValidDate = (value) => {
+    if (!value) return null;
+
+    const date = new Date(String(value).replace(" ", "T"));
+
+    return Number.isNaN(date.getTime()) ? null : date;
+};
+
+const getImageYear = (value) => {
+    const date = getValidDate(value);
+
+    return date ? String(date.getFullYear()) : "";
+};
+
+const normalizePost = (post) => {
+    const images = Array.isArray(post.images) ? post.images : [];
+
+    return {
+        id: post.id,
+        caption: post.caption || "",
+        authorName:
+            post.authorName ??
+            post.author_name ??
+            post.ownerName ??
+            post.createdByName ??
+            "Chatabs",
+        createdAt:
+            post.createdAt ??
+            post.created_at ??
+            post.date ??
+            null,
+        images: images
+            .map((image, index) => {
+                const imagePath =
+                    image.imagePath ??
+                    image.image_path ??
+                    image.path ??
+                    image.url ??
+                    "";
+
+                return {
+                    id: image.id ?? `${post.id}-${index}`,
+                    image: formatImageUrl(imagePath),
+                    sortOrder: Number(
+                        image.sortOrder ??
+                        image.sort_order ??
+                        index
+                    )
+                };
+            })
+            .filter((image) => image.image)
+            .sort((first, second) => first.sortOrder - second.sortOrder)
+    };
+};
+
+const getPaginationItems = (currentPage, totalPages) => {
     if (totalPages <= 5) {
-        return Array.from({ length: totalPages }, (_, index) => index + 1);
+        return Array.from(
+            { length: totalPages },
+            (_, index) => index + 1
+        );
     }
 
-    const pages = [1];
-
-    if (currentPage > 3) {
-        pages.push('left-ellipsis');
+    if (currentPage <= 3) {
+        return [1, 2, 3, 4, "...", totalPages];
     }
 
-    const startPage = Math.max(2, currentPage - 1);
-    const endPage = Math.min(totalPages - 1, currentPage + 1);
-
-    for (let page = startPage; page <= endPage; page++) {
-        pages.push(page);
+    if (currentPage >= totalPages - 2) {
+        return [
+            1,
+            "...",
+            totalPages - 3,
+            totalPages - 2,
+            totalPages - 1,
+            totalPages
+        ];
     }
 
-    if (currentPage < totalPages - 2) {
-        pages.push('right-ellipsis');
-    }
-
-    pages.push(totalPages);
-
-    return pages;
+    return [
+        1,
+        "...",
+        currentPage - 1,
+        currentPage,
+        currentPage + 1,
+        "...",
+        totalPages
+    ];
 };
 
 const GalleryExpanded = () => {
-    const [activeYear, setActiveYear] = useState('All');
+    const [galleryImages, setGalleryImages] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState("");
+
+    const [selectedYear, setSelectedYear] = useState("All");
     const [currentPage, setCurrentPage] = useState(1);
     const [selectedIndex, setSelectedIndex] = useState(null);
 
+    useEffect(() => {
+        const controller = new AbortController();
+
+        const loadGallery = async () => {
+            setIsLoading(true);
+            setLoadError("");
+
+            try {
+                const response = await fetch(
+                    `${API_BASE_URL}/api/gallery/public`,
+                    {
+                        method: "GET",
+                        cache: "no-store",
+                        signal: controller.signal
+                    }
+                );
+
+                const payload = await response.json().catch(() => ({}));
+
+                if (!response.ok || payload.success === false) {
+                    throw new Error(
+                        payload.message || "Unable to load gallery photos."
+                    );
+                }
+
+                const posts = Array.isArray(payload.posts)
+                    ? payload.posts
+                    : [];
+
+                const photos = posts
+                    .map(normalizePost)
+                    .flatMap((post) =>
+                        post.images.map((image) => ({
+                            ...image,
+                            postId: post.id,
+                            caption: post.caption,
+                            authorName: post.authorName,
+                            createdAt: post.createdAt,
+                            year: getImageYear(post.createdAt)
+                        }))
+                    )
+                    .sort((first, second) => {
+                        const firstDate =
+                            getValidDate(first.createdAt)?.getTime() || 0;
+
+                        const secondDate =
+                            getValidDate(second.createdAt)?.getTime() || 0;
+
+                        return secondDate - firstDate;
+                    });
+
+                if (!controller.signal.aborted) {
+                    setGalleryImages(photos);
+                }
+            } catch (error) {
+                if (
+                    error.name !== "AbortError" &&
+                    !controller.signal.aborted
+                ) {
+                    setLoadError(
+                        error.message || "Unable to connect to the gallery."
+                    );
+                    setGalleryImages([]);
+                }
+            } finally {
+                if (!controller.signal.aborted) {
+                    setIsLoading(false);
+                }
+            }
+        };
+
+        loadGallery();
+
+        return () => controller.abort();
+    }, []);
+
+    const availableYears = useMemo(() => {
+        const uploadedYears = galleryImages
+            .map((image) => image.year)
+            .filter(Boolean);
+
+        return [
+            "All",
+            ...new Set([
+                ...uploadedYears,
+                ...STATIC_YEARS
+            ])
+        ].sort((first, second) => {
+            if (first === "All") return -1;
+            if (second === "All") return 1;
+
+            return Number(second) - Number(first);
+        });
+    }, [galleryImages]);
+
     const filteredImages = useMemo(() => {
-        if (activeYear === 'All') {
+        if (selectedYear === "All") {
             return galleryImages;
         }
 
-        return galleryImages.filter((item) => item.year === activeYear);
-    }, [activeYear]);
+        return galleryImages.filter(
+            (image) => image.year === selectedYear
+        );
+    }, [galleryImages, selectedYear]);
 
-    const totalPages = Math.ceil(filteredImages.length / ITEMS_PER_PAGE);
-    const pageStart = (currentPage - 1) * ITEMS_PER_PAGE;
-
-    const paginatedImages = filteredImages.slice(
-        pageStart,
-        pageStart + ITEMS_PER_PAGE
+    const totalPages = Math.max(
+        1,
+        Math.ceil(filteredImages.length / ITEMS_PER_PAGE)
     );
 
-    const paginationItems = getPaginationItems(totalPages, currentPage);
+    const displayedPage = Math.min(currentPage, totalPages);
 
-    const isLightboxOpen = selectedIndex !== null;
-    const selectedImage = isLightboxOpen
-        ? filteredImages[selectedIndex]
-        : null;
+    const paginatedImages = useMemo(() => {
+        const startIndex = (displayedPage - 1) * ITEMS_PER_PAGE;
+
+        return filteredImages.slice(
+            startIndex,
+            startIndex + ITEMS_PER_PAGE
+        );
+    }, [filteredImages, displayedPage]);
+
+    const lightboxImages = useMemo(() => {
+        const uploadedImages = filteredImages.map((image) => ({
+            ...image,
+            isFallback: false
+        }));
+
+        if (filteredImages.length >= ITEMS_PER_PAGE) {
+            return uploadedImages;
+        }
+
+        const remainingSlots = ITEMS_PER_PAGE - filteredImages.length;
+
+        const fallbackImages = featuredFallbackImages
+            .slice(0, remainingSlots)
+            .map((image) => ({
+                ...image,
+                isFallback: true,
+                postId: null,
+                caption: "",
+                authorName: "",
+                createdAt: null,
+                year: ""
+            }));
+
+        return [...uploadedImages, ...fallbackImages];
+    }, [filteredImages]);
+
+    const displayedImages = useMemo(() => {
+        if (displayedPage === 1) {
+            return lightboxImages.slice(0, ITEMS_PER_PAGE);
+        }
+
+        return paginatedImages.map((image) => ({
+            ...image,
+            isFallback: false
+        }));
+    }, [displayedPage, lightboxImages, paginatedImages]);
+
+    const paginationItems = getPaginationItems(
+        displayedPage,
+        totalPages
+    );
+
+    const firstDisplayedImage = filteredImages.length > 0
+        ? (displayedPage - 1) * ITEMS_PER_PAGE + 1
+        : 0;
+
+    const lastDisplayedImage = Math.min(
+        displayedPage * ITEMS_PER_PAGE,
+        filteredImages.length
+    );
+
+    const selectedImage =
+        selectedIndex !== null
+            ? lightboxImages[selectedIndex]
+            : null;
+
+    const isFeaturedLayout =
+        displayedPage === 1 ||
+        paginatedImages.length === ITEMS_PER_PAGE;
 
     useEffect(() => {
-        if (!isLightboxOpen) return;
+        setCurrentPage(1);
+        setSelectedIndex(null);
+    }, [selectedYear]);
+
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [currentPage, totalPages]);
+
+    useEffect(() => {
+        if (
+            selectedIndex !== null &&
+            selectedIndex >= lightboxImages.length
+        ) {
+            setSelectedIndex(null);
+        }
+    }, [selectedIndex, lightboxImages.length]);
+
+    useEffect(() => {
+        if (selectedIndex === null) return undefined;
 
         const previousOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
+
+        document.body.style.overflow = "hidden";
+
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
+                setSelectedIndex(null);
+                return;
+            }
+
+            if (
+                event.key === "ArrowRight" ||
+                event.key === "ArrowLeft"
+            ) {
+                const direction =
+                    event.key === "ArrowRight" ? 1 : -1;
+
+                const nextIndex =
+                    (
+                        selectedIndex +
+                        direction +
+                        lightboxImages.length
+                    ) % lightboxImages.length;
+
+                setSelectedIndex(nextIndex);
+
+                setCurrentPage(
+                    nextIndex < filteredImages.length
+                        ? Math.floor(nextIndex / ITEMS_PER_PAGE) + 1
+                        : 1
+                );
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
 
         return () => {
             document.body.style.overflow = previousOverflow;
+            window.removeEventListener("keydown", handleKeyDown);
         };
-    }, [isLightboxOpen]);
+    }, [
+        selectedIndex,
+        lightboxImages.length,
+        filteredImages.length
+    ]);
 
-    useEffect(() => {
-        if (!isLightboxOpen) return;
+    const openLightbox = (image) => {
+        const imageIndex = lightboxImages.findIndex(
+            (item) =>
+                item.id === image.id &&
+                item.isFallback === image.isFallback &&
+                (
+                    image.isFallback ||
+                    String(item.postId) === String(image.postId)
+                )
+        );
 
-        const handleKeyDown = (event) => {
-            if (event.key === 'Escape') {
-                setSelectedIndex(null);
-            }
+        if (imageIndex !== -1) {
+            setSelectedIndex(imageIndex);
+        }
+    };
 
-            if (event.key === 'ArrowLeft' && filteredImages.length > 1) {
-                event.preventDefault();
-
-                const nextIndex =
-                    (selectedIndex - 1 + filteredImages.length) %
-                    filteredImages.length;
-
-                setSelectedIndex(nextIndex);
-                setCurrentPage(Math.floor(nextIndex / ITEMS_PER_PAGE) + 1);
-            }
-
-            if (event.key === 'ArrowRight' && filteredImages.length > 1) {
-                event.preventDefault();
-
-                const nextIndex = (selectedIndex + 1) % filteredImages.length;
-
-                setSelectedIndex(nextIndex);
-                setCurrentPage(Math.floor(nextIndex / ITEMS_PER_PAGE) + 1);
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-
-        return () => {
-            window.removeEventListener('keydown', handleKeyDown);
-        };
-    }, [isLightboxOpen, selectedIndex, filteredImages.length]);
-
-    const handleYearChange = (year) => {
-        setActiveYear(year);
-        setCurrentPage(1);
+    const closeLightbox = () => {
         setSelectedIndex(null);
     };
 
-    const handlePageChange = (page) => {
-        if (page < 1 || page > totalPages || page === currentPage) {
+    const navigateLightbox = (direction) => {
+        if (selectedIndex === null || lightboxImages.length === 0) {
+            return;
+        }
+
+        const nextIndex =
+            (
+                selectedIndex +
+                direction +
+                lightboxImages.length
+            ) % lightboxImages.length;
+
+        setSelectedIndex(nextIndex);
+
+        setCurrentPage(
+            nextIndex < filteredImages.length
+                ? Math.floor(nextIndex / ITEMS_PER_PAGE) + 1
+                : 1
+        );
+    };
+
+    const changePage = (page) => {
+        if (
+            page === "..." ||
+            page < 1 ||
+            page > totalPages ||
+            page === displayedPage
+        ) {
             return;
         }
 
         setCurrentPage(page);
-        setSelectedIndex(null);
     };
 
-    const handlePreviousImage = () => {
-        if (selectedIndex === null || filteredImages.length <= 1) return;
-
-        const nextIndex =
-            (selectedIndex - 1 + filteredImages.length) %
-            filteredImages.length;
-
-        setSelectedIndex(nextIndex);
-        setCurrentPage(Math.floor(nextIndex / ITEMS_PER_PAGE) + 1);
-    };
-
-    const handleNextImage = () => {
-        if (selectedIndex === null || filteredImages.length <= 1) return;
-
-        const nextIndex = (selectedIndex + 1) % filteredImages.length;
-
-        setSelectedIndex(nextIndex);
-        setCurrentPage(Math.floor(nextIndex / ITEMS_PER_PAGE) + 1);
+    const changeYear = (year) => {
+        setSelectedYear(year);
+        setCurrentPage(1);
+        closeLightbox();
     };
 
     return (
@@ -164,288 +457,238 @@ const GalleryExpanded = () => {
             <Navbar />
 
             <main className="chatabs-gallery-page">
-                <section className="chatabs-gallery-container">
+                <div className="chatabs-gallery-container">
                     <header className="chatabs-gallery-header">
                         <div className="chatabs-gallery-heading">
                             <span className="chatabs-gallery-eyebrow">
                                 THE CHATABS EXPERIENCE
                             </span>
 
-                            <h1>
-                                From Our Gallery<span>.</span>
-                            </h1>
+                            <h1>From our gallery</h1>
 
                             <p>
-                                Good food, familiar faces, and moments worth
-                                coming back for.
+                                A collection of moments, meals, and memories
+                                shared at Chatabs.
                             </p>
-                        </div>
-
-                        <div className="chatabs-gallery-photo-count">
-                            <strong>{filteredImages.length}</strong>
-                            <span>PHOTOS</span>
                         </div>
                     </header>
 
-                    <div className="chatabs-gallery-filter-bar">
-                        <span className="chatabs-gallery-filter-label">
-                            BROWSE BY YEAR
-                        </span>
-
-                        <div
-                            className="chatabs-gallery-years"
-                            aria-label="Filter gallery by year"
-                        >
-                            {years.map((year) => (
-                                <button
-                                    type="button"
-                                    className={`chatabs-gallery-year ${
-                                        activeYear === year ? 'active' : ''
-                                    }`}
-                                    key={year}
-                                    onClick={() => handleYearChange(year)}
-                                    aria-pressed={activeYear === year}
-                                >
-                                    {year}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    {paginatedImages.length > 0 ? (
-                        <section
-                            className={`chatabs-gallery-grid ${
-                                paginatedImages.length === ITEMS_PER_PAGE
-                                    ? 'chatabs-gallery-grid-featured'
-                                    : 'chatabs-gallery-grid-standard'
-                            }`}
-                            aria-label="Chatabs photo gallery"
-                        >
-                            {paginatedImages.map((item, index) => (
-                                <button
-                                    type="button"
-                                    className={`chatabs-gallery-item chatabs-gallery-item-${index + 1}`}
-                                    key={`${item.year}-${pageStart + index}`}
-                                    onClick={() =>
-                                        setSelectedIndex(pageStart + index)
-                                    }
-                                    aria-label={`View gallery photo ${pageStart + index + 1}, ${item.year}`}
-                                >
-                                    <img
-                                        src={item.image}
-                                        alt={`Chatabs gallery photo ${pageStart + index + 1}`}
-                                        loading="lazy"
-                                        draggable="false"
-                                    />
-
-                                    <span className="chatabs-gallery-image-overlay">
-                                        <span className="chatabs-gallery-view-icon">
-                                            <svg
-                                                viewBox="0 0 24 24"
-                                                fill="none"
-                                                aria-hidden="true"
-                                            >
-                                                <path
-                                                    d="M12 5V19M5 12H19"
-                                                    stroke="currentColor"
-                                                    strokeWidth="1.7"
-                                                    strokeLinecap="round"
-                                                />
-                                            </svg>
-                                        </span>
-
-                                        <span className="chatabs-gallery-image-label">
-                                            VIEW PHOTO
-                                        </span>
-                                    </span>
-                                </button>
-                            ))}
-                        </section>
-                    ) : (
-                        <div className="chatabs-gallery-empty">
-                            <span className="chatabs-gallery-empty-icon">
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    aria-hidden="true"
-                                >
-                                    <rect
-                                        x="3"
-                                        y="3"
-                                        width="18"
-                                        height="18"
-                                        rx="2"
-                                        stroke="currentColor"
-                                        strokeWidth="1.5"
-                                    />
-                                    <circle
-                                        cx="8.5"
-                                        cy="8.5"
-                                        r="1.5"
-                                        stroke="currentColor"
-                                        strokeWidth="1.5"
-                                    />
-                                    <path
-                                        d="M21 15L16 10L5 21"
-                                        stroke="currentColor"
-                                        strokeWidth="1.5"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    />
-                                </svg>
+                    <section className="chatabs-gallery-content">
+                        <div className="chatabs-gallery-filter-bar">
+                            <span className="chatabs-gallery-filter-label">
+                                FILTER BY YEAR
                             </span>
 
-                            <h2>No photos for {activeYear} yet.</h2>
-
-                            <p>
-                                There are currently no gallery photos from
-                                this year.
-                            </p>
-
-                            <button
-                                type="button"
-                                onClick={() => handleYearChange('All')}
-                            >
-                                View all photos
-                            </button>
-                        </div>
-                    )}
-
-                    {totalPages > 1 && (
-                        <nav
-                            className="chatabs-gallery-pagination"
-                            aria-label="Gallery pagination"
-                        >
-                            <button
-                                type="button"
-                                className="chatabs-gallery-pagination-arrow"
-                                onClick={() => handlePageChange(currentPage - 1)}
-                                disabled={currentPage === 1}
-                                aria-label="Previous page"
-                            >
-                                &larr;
-                            </button>
-
-                            {paginationItems.map((page) => {
-                                if (typeof page === 'string') {
-                                    return (
-                                        <span
-                                            className="chatabs-gallery-pagination-dots"
-                                            key={page}
-                                        >
-                                            ...
-                                        </span>
-                                    );
-                                }
-
-                                return (
+                            <div className="chatabs-gallery-years">
+                                {availableYears.map((year) => (
                                     <button
                                         type="button"
-                                        className={`chatabs-gallery-pagination-number ${
-                                            currentPage === page ? 'active' : ''
+                                        key={year}
+                                        className={`chatabs-gallery-year ${
+                                            selectedYear === year
+                                                ? "active"
+                                                : ""
                                         }`}
-                                        key={page}
-                                        onClick={() => handlePageChange(page)}
-                                        aria-label={`Go to page ${page}`}
-                                        aria-current={
-                                            currentPage === page
-                                                ? 'page'
-                                                : undefined
-                                        }
+                                        onClick={() => changeYear(year)}
                                     >
-                                        {page}
+                                        {year}
                                     </button>
-                                );
-                            })}
+                                ))}
+                            </div>
+                        </div>
 
-                            <button
-                                type="button"
-                                className="chatabs-gallery-pagination-arrow"
-                                onClick={() => handlePageChange(currentPage + 1)}
-                                disabled={currentPage === totalPages}
-                                aria-label="Next page"
-                            >
-                                &rarr;
-                            </button>
-                        </nav>
-                    )}
+                        {isLoading ? (
+                            <div className="chatabs-gallery-empty">
+                                <h2>Loading gallery...</h2>
+                                <p>
+                                    Please wait while we load our photos.
+                                </p>
+                            </div>
+                        ) : (
+                            <>
+                                <section
+                                    className={`chatabs-gallery-grid ${
+                                        isFeaturedLayout
+                                            ? "chatabs-gallery-grid-featured"
+                                            : "chatabs-gallery-grid-standard"
+                                    }`}
+                                >
+                                    {displayedImages.map((image, index) => (
+                                        <button
+                                            type="button"
+                                            className={`chatabs-gallery-item chatabs-gallery-item-${index + 1}`}
+                                            key={
+                                                image.isFallback
+                                                    ? image.id
+                                                    : `${image.postId}-${image.id}`
+                                            }
+                                            onClick={() => openLightbox(image)}
+                                            aria-label="View gallery photo"
+                                        >
+                                            <img
+                                                src={image.image}
+                                                alt="Chatabs gallery photo"
+                                                loading="lazy"
+                                            />
 
-                    <div className="chatabs-gallery-bottom">
-                        <span>
-                            SHOWING {filteredImages.length > 0 ? pageStart + 1 : 0}
-                            {' – '}
-                            {Math.min(
-                                pageStart + ITEMS_PER_PAGE,
-                                filteredImages.length
-                            )}
-                            {' OF '}
-                            {filteredImages.length} PHOTOS
-                        </span>
+                                            <span className="chatabs-gallery-image-overlay">
+                                                <span className="chatabs-gallery-view-icon">
+                                                    <svg
+                                                        viewBox="0 0 24 24"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        strokeWidth="1.7"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        aria-hidden="true"
+                                                    >
+                                                        <circle
+                                                            cx="10.8"
+                                                            cy="10.8"
+                                                            r="6.8"
+                                                        />
+                                                        <path d="m16 16 5 5" />
+                                                    </svg>
+                                                </span>
 
-                        <span>Select a photo to view it larger</span>
-                    </div>
-                </section>
+                                                <span className="chatabs-gallery-image-label">
+                                                    VIEW PHOTO
+                                                </span>
+                                            </span>
+                                        </button>
+                                    ))}
+                                </section>
+
+                                {filteredImages.length > 0 && (
+                                    <div className="chatabs-gallery-pagination">
+                                        <button
+                                            type="button"
+                                            className="chatabs-gallery-pagination-arrow"
+                                            onClick={() =>
+                                                changePage(displayedPage - 1)
+                                            }
+                                            disabled={displayedPage === 1}
+                                            aria-label="Previous page"
+                                        >
+                                            ‹
+                                        </button>
+
+                                        {paginationItems.map(
+                                            (page, index) =>
+                                                page === "..." ? (
+                                                    <span
+                                                        className="chatabs-gallery-pagination-dots"
+                                                        key={`dots-${index}`}
+                                                    >
+                                                        ...
+                                                    </span>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        key={page}
+                                                        className={`chatabs-gallery-pagination-number ${
+                                                            displayedPage === page
+                                                                ? "active"
+                                                                : ""
+                                                        }`}
+                                                        onClick={() =>
+                                                            changePage(page)
+                                                        }
+                                                    >
+                                                        {page}
+                                                    </button>
+                                                )
+                                        )}
+
+                                        <button
+                                            type="button"
+                                            className="chatabs-gallery-pagination-arrow"
+                                            onClick={() =>
+                                                changePage(displayedPage + 1)
+                                            }
+                                            disabled={
+                                                displayedPage === totalPages
+                                            }
+                                            aria-label="Next page"
+                                        >
+                                            ›
+                                        </button>
+                                    </div>
+                                )}
+
+                                <div className="chatabs-gallery-bottom">
+                                    <span>
+                                        {loadError
+                                            ? "SHOWING FEATURED PHOTOS · CONNECTION UNAVAILABLE"
+                                            : filteredImages.length > 0
+                                                ? `SHOWING ${firstDisplayedImage}–${lastDisplayedImage} OF ${filteredImages.length} PHOTOS`
+                                                : "FEATURED CHATABS MOMENTS"}
+                                    </span>
+
+                                    <span>
+                                        {selectedYear === "All"
+                                            ? "ALL YEARS"
+                                            : selectedYear}
+                                    </span>
+                                </div>
+                            </>
+                        )}
+                    </section>
+                </div>
             </main>
 
-            {isLightboxOpen && selectedImage && (
+            {selectedImage && (
                 <div
                     className="chatabs-gallery-lightbox"
-                    onClick={() => setSelectedIndex(null)}
                     role="presentation"
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) {
+                            closeLightbox();
+                        }
+                    }}
                 >
                     <div
                         className="chatabs-gallery-lightbox-content"
                         role="dialog"
                         aria-modal="true"
-                        aria-label="Expanded gallery photo"
-                        onClick={(event) => event.stopPropagation()}
+                        aria-label="Gallery photo preview"
                     >
                         <button
                             type="button"
                             className="chatabs-gallery-lightbox-close"
-                            onClick={() => setSelectedIndex(null)}
+                            onClick={closeLightbox}
                             aria-label="Close image preview"
                         >
-                            &times;
+                            ×
                         </button>
 
-                        {filteredImages.length > 1 && (
-                            <button
-                                type="button"
-                                className="chatabs-gallery-lightbox-arrow chatabs-gallery-lightbox-prev"
-                                onClick={handlePreviousImage}
-                                aria-label="Previous photo"
-                            >
-                                &larr;
-                            </button>
+                        {lightboxImages.length > 1 && (
+                            <>
+                                <button
+                                    type="button"
+                                    className="chatabs-gallery-lightbox-arrow chatabs-gallery-lightbox-prev"
+                                    onClick={() => navigateLightbox(-1)}
+                                    aria-label="Previous photo"
+                                >
+                                    ‹
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="chatabs-gallery-lightbox-arrow chatabs-gallery-lightbox-next"
+                                    onClick={() => navigateLightbox(1)}
+                                    aria-label="Next photo"
+                                >
+                                    ›
+                                </button>
+                            </>
                         )}
 
                         <div className="chatabs-gallery-lightbox-image-wrap">
                             <img
                                 src={selectedImage.image}
-                                alt={`Chatabs gallery photo ${selectedIndex + 1}`}
+                                alt="Chatabs gallery photo"
                             />
-                        </div>
-
-                        {filteredImages.length > 1 && (
-                            <button
-                                type="button"
-                                className="chatabs-gallery-lightbox-arrow chatabs-gallery-lightbox-next"
-                                onClick={handleNextImage}
-                                aria-label="Next photo"
-                            >
-                                &rarr;
-                            </button>
-                        )}
-
-                        <div className="chatabs-gallery-lightbox-caption">
-                            <span>CHATABS GALLERY</span>
-
-                            <span>
-                                {String(selectedIndex + 1).padStart(2, '0')}
-                                {' / '}
-                                {String(filteredImages.length).padStart(2, '0')}
-                            </span>
                         </div>
                     </div>
                 </div>
@@ -457,3 +700,22 @@ const GalleryExpanded = () => {
 };
 
 export default GalleryExpanded;
+
+/*
+STATIC GALLERY BACKUP
+
+import placeholder from "../../assets/images/ExpandedStory1.png";
+
+const galleryImages = [
+    { image: placeholder, year: "2026" },
+    { image: placeholder, year: "2026" },
+    { image: placeholder, year: "2026" },
+    { image: placeholder, year: "2026" },
+    { image: placeholder, year: "2026" },
+    { image: placeholder, year: "2026" },
+    { image: placeholder, year: "2026" },
+    { image: placeholder, year: "2026" },
+    { image: placeholder, year: "2026" },
+    { image: placeholder, year: "2026" }
+];
+*/

@@ -17,7 +17,8 @@ import {
     ChevronRight,
     ChevronLeft,
     PlusCircle,
-    LoaderCircle
+    LoaderCircle,
+    Table2
 } from "lucide-react";
 import "./InventoryBar.css";
 
@@ -27,6 +28,7 @@ const API_BASE_URL =
 
 const pageRoutes = {
     Dashboard: "/inventory/dashboard",
+    Tables: "/inventory/tables",
     Stocks: "/inventory/items",
     Categories: "/inventory/categories",
     "Add-ons": "/inventory/add-ons",
@@ -39,6 +41,7 @@ const pageRoutes = {
 
 const inventoryItems = [
     { label: "Dashboard", icon: LayoutDashboard },
+    { label: "Tables", icon: Table2 },
     { label: "Stocks", icon: Package },
     { label: "Categories", icon: Layers3 },
     { label: "Add-ons", icon: PlusCircle },

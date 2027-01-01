@@ -62,6 +62,10 @@ interface ModifyResult {
     affectedRows: number;
 }
 
+interface CountRow {
+    total: number | string;
+}
+
 class GalleryError extends Error {
     statusCode: number;
 
@@ -698,6 +702,152 @@ router.put(
     }
 );
 
+/* Delete one photo without deleting its other photos. */
+router.delete(
+    "/:postId/images/:imageId",
+    async (request, response) => {
+        let connection: Awaited<
+            ReturnType<typeof databasePool.getConnection>
+        > | null = null;
+
+        let deletedImagePath: string | null = null;
+        let parentPostDeleted = false;
+
+        try {
+            const manager = await requireManager(request, response);
+
+            if (!manager) return;
+
+            const { postId, imageId } = request.params;
+
+            if (
+                !isValidDatabaseId(postId) ||
+                !isValidDatabaseId(imageId)
+            ) {
+                response.status(400).json({
+                    success: false,
+                    message: "Invalid gallery post or photo ID."
+                });
+
+                return;
+            }
+
+            connection = await databasePool.getConnection();
+
+            await connection.beginTransaction();
+
+            const postRows = await connection.query(
+                `SELECT
+                    CAST(id AS CHAR) AS id
+                FROM gallery_posts
+                WHERE id = ?
+                LIMIT 1
+                FOR UPDATE`,
+                [postId]
+            ) as { id: string }[];
+
+            if (postRows.length === 0) {
+                throw new GalleryError(
+                    "Gallery post not found.",
+                    404
+                );
+            }
+
+            const imageRows = await connection.query(
+                `SELECT
+                    CAST(id AS CHAR) AS id,
+                    CAST(post_id AS CHAR) AS postId,
+                    image_path AS imagePath,
+                    sort_order AS sortOrder
+                FROM gallery_post_images
+                WHERE id = ?
+                    AND post_id = ?
+                LIMIT 1
+                FOR UPDATE`,
+                [imageId, postId]
+            ) as GalleryImageRow[];
+
+            const image = imageRows[0];
+
+            if (!image) {
+                throw new GalleryError(
+                    "Gallery photo not found.",
+                    404
+                );
+            }
+
+            deletedImagePath = image.imagePath;
+
+            const countRows = await connection.query(
+                `SELECT COUNT(*) AS total
+                FROM gallery_post_images
+                WHERE post_id = ?`,
+                [postId]
+            ) as CountRow[];
+
+            const remainingBeforeDelete = Number(
+                countRows[0]?.total || 0
+            );
+
+            const deleteResult = await connection.query(
+                `DELETE FROM gallery_post_images
+                WHERE id = ?
+                    AND post_id = ?`,
+                [imageId, postId]
+            ) as unknown as ModifyResult;
+
+            if (deleteResult.affectedRows === 0) {
+                throw new GalleryError(
+                    "Gallery photo could not be found for deletion.",
+                    404
+                );
+            }
+
+            if (remainingBeforeDelete <= 1) {
+                await connection.query(
+                    `DELETE FROM gallery_posts
+                    WHERE id = ?`,
+                    [postId]
+                );
+
+                parentPostDeleted = true;
+            }
+
+            await connection.commit();
+
+            connection.release();
+            connection = null;
+
+            if (deletedImagePath) {
+                await removeGalleryImages([deletedImagePath]);
+            }
+
+            response.status(200).json({
+                success: true,
+                message: parentPostDeleted
+                    ? "The photo and its empty gallery upload were deleted."
+                    : "Gallery photo deleted successfully.",
+                deletedPhotoId: imageId,
+                postId,
+                parentPostDeleted
+            });
+        } catch (error) {
+            if (connection) {
+                await connection.rollback().catch(() => undefined);
+            }
+
+            sendDatabaseError(
+                response,
+                error,
+                "Failed to delete gallery photo."
+            );
+        } finally {
+            connection?.release();
+        }
+    }
+);
+
+/* Delete an entire gallery upload and all its photos. */
 router.delete("/:id", async (request, response) => {
     try {
         const manager = await requireManager(request, response);
