@@ -99,7 +99,7 @@
     }
 }
 
-/* ---------- Page ---------- */
+/* Page */
 
 .gallery-manager-page {
     display: flex;
@@ -122,7 +122,7 @@
     background: var(--soft);
 }
 
-/* ---------- Header ---------- */
+/* Header */
 
 .gallery-manager-header {
     display: flex;
@@ -183,7 +183,7 @@
     background: var(--amber);
 }
 
-/* ---------- Buttons and errors ---------- */
+/* Buttons and errors */
 
 .gallery-manager-add-button,
 .gallery-manager-empty > button,
@@ -240,7 +240,7 @@
     color: inherit;
 }
 
-/* ---------- Toolbar ---------- */
+/* Toolbar */
 
 .gallery-manager-toolbar {
     display: flex;
@@ -317,7 +317,7 @@
     color: var(--muted);
 }
 
-/* ---------- Uploads view ---------- */
+/* Uploads view */
 
 .gallery-manager-album-grid {
     display: grid;
@@ -395,7 +395,7 @@
     min-width: 0;
 }
 
-/* ---------- Shared card pieces ---------- */
+/* Shared card pieces */
 
 .gallery-manager-image-button {
     display: block;
@@ -454,8 +454,6 @@
     background: var(--red-bg);
 }
 
-/* ---------- Photo information ---------- */
-
 .gallery-manager-photo-info {
     display: flex;
     flex-direction: column;
@@ -479,12 +477,13 @@
     font-size: 12px;
 }
 
-/* ---------- All photos view ---------- */
+/* All photos view */
 
 .gallery-manager-photo-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    gap: 10px;
+    align-items: start;
+    gap: 12px;
 }
 
 .gallery-manager-photo-card {
@@ -493,7 +492,7 @@
     aspect-ratio: 4 / 5;
     overflow: hidden;
     border-radius: 18px;
-    background: #fff;
+    background: #eae9e4;
     isolation: isolate;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
@@ -503,30 +502,25 @@
     box-shadow: 0 8px 22px rgba(29, 29, 27, 0.09);
 }
 
-/* The JSX supplies inline dimensions, so these overrides ensure
-   the media container always fills the complete photo card. */
-
 .gallery-manager-photo-media {
-    position: absolute !important;
-    inset: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    aspect-ratio: auto !important;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     overflow: hidden;
     background: var(--soft);
 }
 
-.gallery-manager-photo-media .gallery-manager-image-button {
+.gallery-manager-photo-media > .gallery-manager-image-button {
     position: absolute;
     inset: 0;
     display: block;
     width: 100%;
     height: 100%;
-    padding: 0;
     overflow: hidden;
 }
 
-.gallery-manager-photo-media .gallery-manager-image-button img {
+.gallery-manager-photo-media > .gallery-manager-image-button img {
     display: block;
     width: 100%;
     height: 100%;
@@ -538,10 +532,13 @@
     top: 10px;
     right: 10px;
     z-index: 3;
+    gap: 7px;
 }
 
 .gallery-manager-photo-media .gallery-manager-photo-actions button {
-    border: 1px solid rgba(255, 255, 255, 0.75);
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba(255, 255, 255, 0.8);
     background: rgba(255, 255, 255, 0.96);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
     backdrop-filter: blur(8px);
@@ -567,7 +564,7 @@
     bottom: 8px;
     left: 8px;
     z-index: 2;
-    padding: 9px 13px;
+    padding: 10px 13px;
     border: 1px solid rgba(236, 235, 229, 0.85);
     border-radius: 12px;
     background: rgba(255, 255, 255, 0.96);
@@ -575,7 +572,7 @@
     pointer-events: none;
 }
 
-/* ---------- Empty state and footer ---------- */
+/* Empty state and footer */
 
 .gallery-manager-empty {
     display: flex;
@@ -625,7 +622,7 @@
     text-align: right;
 }
 
-/* ---------- Overlays ---------- */
+/* Overlays */
 
 .gallery-manager-overlay,
 .gallery-manager-preview-overlay,
@@ -658,7 +655,7 @@
     z-index: 1200;
 }
 
-/* ---------- Editor drawer ---------- */
+/* Editor drawer */
 
 .gallery-manager-editor {
     display: flex;
@@ -933,7 +930,7 @@
     flex-shrink: 0;
 }
 
-/* ---------- Modal buttons ---------- */
+/* Modal buttons */
 
 .gallery-manager-modal-footer,
 .gallery-manager-confirm-actions {
@@ -992,7 +989,7 @@
     color: #fff;
 }
 
-/* ---------- Preview ---------- */
+/* Standard photo preview */
 
 .gallery-manager-preview-modal {
     position: relative;
@@ -1006,7 +1003,6 @@
 }
 
 .gallery-manager-preview-image {
-    position: relative;
     display: flex;
     flex: 1;
     align-items: center;
@@ -1027,7 +1023,7 @@
     position: absolute;
     top: 12px;
     right: 12px;
-    z-index: 4;
+    z-index: 5;
     display: grid;
     place-items: center;
     width: 40px;
@@ -1112,7 +1108,139 @@
     border-color: var(--red);
 }
 
-/* ---------- Confirm and feedback ---------- */
+/* Immersive preview for All photos */
+
+.gallery-manager-preview-overlay--immersive {
+    padding: 24px;
+    background: rgba(12, 12, 11, 0.82);
+    backdrop-filter: blur(5px);
+}
+
+.gallery-manager-preview-modal--immersive {
+    display: block;
+    width: min(100%, 1320px);
+    height: min(88vh, 900px);
+    max-height: calc(100vh - 48px);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 20px;
+    background: #171716;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+}
+
+.gallery-manager-preview-modal--immersive .gallery-manager-preview-close {
+    top: 18px;
+    right: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(20, 20, 20, 0.55);
+    color: #fff;
+    backdrop-filter: blur(10px);
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.gallery-manager-preview-modal--immersive .gallery-manager-preview-close:hover {
+    border-color: rgba(255, 255, 255, 0.55);
+    background: rgba(20, 20, 20, 0.8);
+}
+
+.gallery-manager-preview-modal--immersive .gallery-manager-preview-close:focus-visible {
+    outline-color: #fff;
+}
+
+.gallery-manager-preview-immersive {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-height: 400px;
+    overflow: hidden;
+    background: #171716;
+}
+
+.gallery-manager-preview-immersive > img {
+    position: relative;
+    z-index: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+}
+
+.gallery-manager-preview-gradient {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.88) 0%,
+        rgba(0, 0, 0, 0.72) 13%,
+        rgba(0, 0, 0, 0.43) 31%,
+        rgba(0, 0, 0, 0.16) 50%,
+        rgba(0, 0, 0, 0) 72%
+    );
+    pointer-events: none;
+}
+
+.gallery-manager-preview-immersive-info {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    width: 100%;
+    max-width: 1000px;
+    padding: 0 54px 46px;
+    color: #fff;
+    pointer-events: none;
+}
+
+.gallery-manager-preview-immersive-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 13px;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.8px;
+}
+
+.gallery-manager-preview-immersive-meta span:last-child {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 1.2px;
+}
+
+.gallery-manager-preview-immersive-info h2 {
+    max-width: 780px;
+    color: #fff;
+    font-size: clamp(25px, 3.5vw, 43px);
+    font-weight: 500;
+    letter-spacing: -0.8px;
+    line-height: 1.15;
+    text-shadow: 0 2px 15px rgba(0, 0, 0, 0.18);
+    overflow-wrap: anywhere;
+}
+
+.gallery-manager-preview-immersive-footer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin-top: 12px;
+    color: rgba(255, 255, 255, 0.76);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.gallery-manager-preview-keyboard-hint {
+    color: rgba(255, 255, 255, 0.58);
+}
+
+/* Confirm and feedback */
 
 .gallery-manager-confirm-modal,
 .gallery-manager-feedback-modal {
@@ -1162,25 +1290,38 @@
     margin-top: 20px;
 }
 
-/* ---------- Responsive ---------- */
+/* Responsive */
 
 @media (max-width: 860px) {
-    .gallery-manager-preview-modal {
+    .gallery-manager-preview-modal:not(.gallery-manager-preview-modal--immersive) {
         flex-direction: column;
     }
 
-    .gallery-manager-preview-image {
+    .gallery-manager-preview-modal:not(.gallery-manager-preview-modal--immersive) .gallery-manager-preview-image {
         flex: none;
         min-height: 0;
     }
 
-    .gallery-manager-preview-image img {
+    .gallery-manager-preview-modal:not(.gallery-manager-preview-modal--immersive) .gallery-manager-preview-image img {
         max-height: 55vh;
     }
 
-    .gallery-manager-preview-details {
+    .gallery-manager-preview-modal:not(.gallery-manager-preview-modal--immersive) .gallery-manager-preview-details {
         width: 100%;
         padding: 20px;
+    }
+
+    .gallery-manager-preview-overlay--immersive {
+        padding: 16px;
+    }
+
+    .gallery-manager-preview-modal--immersive {
+        height: 86vh;
+        max-height: calc(100vh - 32px);
+    }
+
+    .gallery-manager-preview-immersive-info {
+        padding: 0 34px 34px;
     }
 }
 
@@ -1244,6 +1385,56 @@
     .gallery-manager-modal-footer button {
         flex: 1;
         padding: 0 10px;
+    }
+
+    .gallery-manager-preview-overlay--immersive {
+        padding: 7px;
+    }
+
+    .gallery-manager-preview-modal--immersive {
+        height: calc(100dvh - 14px);
+        max-height: calc(100dvh - 14px);
+        border-radius: 15px;
+    }
+
+    .gallery-manager-preview-immersive {
+        min-height: 0;
+    }
+
+    .gallery-manager-preview-modal--immersive .gallery-manager-preview-close {
+        top: 12px;
+        right: 12px;
+        width: 36px;
+        height: 36px;
+    }
+
+    .gallery-manager-preview-gradient {
+        background: linear-gradient(
+            to top,
+            rgba(0, 0, 0, 0.9) 0%,
+            rgba(0, 0, 0, 0.72) 20%,
+            rgba(0, 0, 0, 0.35) 45%,
+            rgba(0, 0, 0, 0) 73%
+        );
+    }
+
+    .gallery-manager-preview-immersive-info {
+        padding: 0 20px 27px;
+    }
+
+    .gallery-manager-preview-immersive-meta {
+        margin-bottom: 9px;
+        font-size: 9px;
+        letter-spacing: 1.4px;
+    }
+
+    .gallery-manager-preview-immersive-info h2 {
+        font-size: clamp(23px, 6vw, 31px);
+    }
+
+    .gallery-manager-preview-immersive-footer {
+        margin-top: 9px;
+        font-size: 11px;
     }
 }
 
