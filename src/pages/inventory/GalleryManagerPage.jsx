@@ -12,7 +12,9 @@ import {
     Upload,
     Pencil,
     Trash2,
-    AlertCircle
+    AlertCircle,
+    ChevronLeft,
+    ChevronRight
 } from "lucide-react";
 
 const API_BASE_URL =
@@ -368,12 +370,12 @@ const GalleryManagerPage = () => {
     );
 
     const showingUploads = viewMode === "uploads";
-    const immersivePreview = viewMode === "photos";
+    const immersivePreview = Boolean(previewPhoto);
 
     const previewItems = useMemo(() => {
         if (!previewPhoto) return [];
 
-        if (immersivePreview) {
+        if (viewMode === "photos") {
             return galleryPhotos;
         }
 
@@ -392,7 +394,7 @@ const GalleryManagerPage = () => {
             ...photo,
             post: currentPost
         }));
-    }, [previewPhoto, immersivePreview, galleryPhotos, posts]);
+    }, [previewPhoto, viewMode, galleryPhotos, posts]);
 
     const previewIndex = useMemo(
         () =>
@@ -920,6 +922,55 @@ const GalleryManagerPage = () => {
         );
     };
 
+    const renderPhotoCollection = (post, index) => {
+        const postTitle = post.caption.trim() || "Untitled upload";
+
+        return (
+            <section
+                className="gallery-manager-photo-collection"
+                key={post.id}
+            >
+                <div
+                    className="gallery-manager-upload-section-heading"
+                    style={{
+                        margin: index === 0 ? "4px 0 12px" : "24px 0 12px",
+                        padding: "0 2px 12px",
+                        borderBottom: "1px solid var(--line)"
+                    }}
+                >
+                    <div>
+                        <strong
+                            style={{
+                                display: "block",
+                                color: "var(--ink)",
+                                fontSize: "16px",
+                                fontWeight: 500
+                            }}
+                        >
+                            {postTitle}
+                        </strong>
+
+                        <p>{formatPublishedDate(post.createdAt)}</p>
+                    </div>
+
+                    <span>
+                        {post.images.length}{" "}
+                        {post.images.length === 1 ? "photo" : "photos"}
+                    </span>
+                </div>
+
+                <div
+                    className="gallery-manager-photo-grid"
+                    aria-label={`Photos from ${postTitle}`}
+                >
+                    {post.images.map((photo) =>
+                        renderPhoto(photo, post)
+                    )}
+                </div>
+            </section>
+        );
+    };
+
     return (
         <div className="gallery-manager-page">
             <InventoryBar activePage="Gallery" />
@@ -1069,59 +1120,12 @@ const GalleryManagerPage = () => {
                             </section>
                         ) : (
                             <section
-                                className="gallery-manager-photo-grid"
+                                className="gallery-manager-photo-collections"
                                 aria-label="Gallery photos grouped by upload"
                             >
                                 {visiblePosts
                                     .filter((post) => post.images.length > 0)
-                                    .map((post, index) => {
-                                        const postTitle =
-                                            post.caption.trim() || "Untitled upload";
-
-                                        return (
-                                            <Fragment key={post.id}>
-                                                <div
-                                                    className="gallery-manager-upload-section-heading"
-                                                    style={{
-                                                        gridColumn: "1 / -1",
-                                                        margin: index === 0
-                                                            ? "4px 0 0"
-                                                            : "24px 0 0",
-                                                        padding: "0 2px 12px",
-                                                        borderBottom: "1px solid var(--line)"
-                                                    }}
-                                                >
-                                                    <div>
-                                                        <strong
-                                                            style={{
-                                                                display: "block",
-                                                                color: "var(--ink)",
-                                                                fontSize: "16px",
-                                                                fontWeight: 500
-                                                            }}
-                                                        >
-                                                            {postTitle}
-                                                        </strong>
-
-                                                        <p>
-                                                            {formatPublishedDate(post.createdAt)}
-                                                        </p>
-                                                    </div>
-
-                                                    <span>
-                                                        {post.images.length}{" "}
-                                                        {post.images.length === 1
-                                                            ? "photo"
-                                                            : "photos"}
-                                                    </span>
-                                                </div>
-
-                                                {post.images.map((photo) =>
-                                                    renderPhoto(photo, post)
-                                                )}
-                                            </Fragment>
-                                        );
-                                    })}
+                                    .map(renderPhotoCollection)}
                             </section>
                         )
                     ) : (
@@ -1441,7 +1445,7 @@ const GalleryManagerPage = () => {
 
             {previewPhoto && (
                 <div
-                    className={`gallery-manager-preview-overlay ${immersivePreview ? "gallery-manager-preview-overlay--immersive" : ""}`}
+                    className="gallery-manager-preview-overlay gallery-manager-preview-overlay--immersive"
                     onClick={(event) => {
                         if (event.target === event.currentTarget) {
                             setPreviewPhoto(null);
@@ -1449,14 +1453,14 @@ const GalleryManagerPage = () => {
                     }}
                 >
                     <section
-                        className={`gallery-manager-preview-modal ${immersivePreview ? "gallery-manager-preview-modal--immersive" : ""}`}
+                        className="gallery-manager-preview-modal gallery-manager-preview-modal--immersive"
                         ref={dialogRef}
                         tabIndex={-1}
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby={previewTitleId}
                         aria-describedby={previewDescriptionId}
-                        style={immersivePreview ? {
+                        style={{
                             display: "block",
                             width: "fit-content",
                             height: "fit-content",
@@ -1467,7 +1471,7 @@ const GalleryManagerPage = () => {
                             borderRadius: 16,
                             background: "transparent",
                             boxShadow: "none"
-                        } : undefined}
+                        }}
                     >
                         <button
                             type="button"
@@ -1479,163 +1483,137 @@ const GalleryManagerPage = () => {
                             <X size={20} aria-hidden="true" />
                         </button>
 
-                        {immersivePreview ? (
-                            <div
-                                className="gallery-manager-preview-immersive"
+                        <div
+                            className="gallery-manager-preview-immersive"
+                            style={{
+                                display: "block",
+                                position: "relative",
+                                width: "fit-content",
+                                height: "fit-content",
+                                minHeight: 0,
+                                maxWidth: "92vw",
+                                maxHeight: "88vh",
+                                overflow: "hidden",
+                                borderRadius: 16,
+                                background: "transparent"
+                            }}
+                        >
+                            <img
+                                src={previewPhoto.image}
+                                alt={previewPhoto.post.caption || "Gallery photo"}
                                 style={{
-                                    display: "flex",
-                                    position: "relative",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    width: "fit-content",
-                                    height: "fit-content",
-                                    minHeight: 0,
+                                    display: "block",
+                                    width: "auto",
+                                    height: "auto",
                                     maxWidth: "92vw",
                                     maxHeight: "88vh",
-                                    overflow: "hidden",
-                                    borderRadius: 16,
-                                    background: "transparent"
+                                    objectFit: "contain",
+                                    borderRadius: 16
                                 }}
-                            >
-                                <img
-                                    src={previewPhoto.image}
-                                    alt={previewPhoto.post.caption || "Gallery photo"}
-                                    style={{
-                                        display: "block",
-                                        width: "auto",
-                                        height: "auto",
-                                        maxWidth: "92vw",
-                                        maxHeight: "88vh",
-                                        objectFit: "contain",
-                                        borderRadius: 16
-                                    }}
-                                />
+                            />
+
+                            {previewItems.length > 1 && (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigatePreview(-1)}
+                                        aria-label="Previous photo"
+                                        title="Previous photo"
+                                        className="gallery-manager-preview-arrow gallery-manager-preview-arrow--left"
+                                        style={{
+                                            position: "absolute",
+                                            top: "50%",
+                                            left: 14,
+                                            zIndex: 4,
+                                            transform: "translateY(-50%)",
+                                            display: "grid",
+                                            placeItems: "center",
+                                            width: 44,
+                                            height: 44,
+                                            padding: 0,
+                                            border: "1px solid rgba(255,255,255,0.55)",
+                                            borderRadius: "50%",
+                                            background: "rgba(20,20,20,0.55)",
+                                            color: "#fff",
+                                            backdropFilter: "blur(8px)",
+                                            cursor: "pointer"
+                                        }}
+                                    >
+                                        <ChevronLeft size={25} aria-hidden="true" />
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => navigatePreview(1)}
+                                        aria-label="Next photo"
+                                        title="Next photo"
+                                        className="gallery-manager-preview-arrow gallery-manager-preview-arrow--right"
+                                        style={{
+                                            position: "absolute",
+                                            top: "50%",
+                                            right: 14,
+                                            zIndex: 4,
+                                            transform: "translateY(-50%)",
+                                            display: "grid",
+                                            placeItems: "center",
+                                            width: 44,
+                                            height: 44,
+                                            padding: 0,
+                                            border: "1px solid rgba(255,255,255,0.55)",
+                                            borderRadius: "50%",
+                                            background: "rgba(20,20,20,0.55)",
+                                            color: "#fff",
+                                            backdropFilter: "blur(8px)",
+                                            cursor: "pointer"
+                                        }}
+                                    >
+                                        <ChevronRight size={25} aria-hidden="true" />
+                                    </button>
+                                </>
+                            )}
+
+                            <div
+                                className="gallery-manager-preview-gradient"
+                                aria-hidden="true"
+                            />
+
+                            <div className="gallery-manager-preview-immersive-info">
+                                <div className="gallery-manager-preview-immersive-meta">
+                                    <span>
+                                        {isFirstPhotoInUpload
+                                            ? "GALLERY COLLECTION"
+                                            : "ADDITIONAL PHOTO"}
+                                    </span>
+
+                                    <span>
+                                        {String(previewPhotoIndexInUpload + 1).padStart(2, "0")}
+                                        {" / "}
+                                        {String(previewPhotoCountInUpload).padStart(2, "0")}
+                                    </span>
+                                </div>
+
+                                {isFirstPhotoInUpload && (
+                                    <h2 id={previewTitleId}>
+                                        {previewPhoto.post.caption.trim() || "Untitled"}
+                                    </h2>
+                                )}
 
                                 <div
-                                    className="gallery-manager-preview-gradient"
-                                    aria-hidden="true"
-                                />
-
-                                <div className="gallery-manager-preview-immersive-info">
-                                    <div className="gallery-manager-preview-immersive-meta">
+                                    className="gallery-manager-preview-immersive-footer"
+                                    id={previewDescriptionId}
+                                >
+                                    {isFirstPhotoInUpload ? (
                                         <span>
-                                            {isFirstPhotoInUpload
-                                                ? "GALLERY COLLECTION"
-                                                : "ADDITIONAL PHOTO"}
+                                            {formatPublishedDate(previewPhoto.post.createdAt)}
                                         </span>
-
+                                    ) : (
                                         <span>
-                                            {String(previewPhotoIndexInUpload + 1).padStart(2, "0")}
-                                            {" / "}
-                                            {String(previewPhotoCountInUpload).padStart(2, "0")}
+                                            More photos from this collection
                                         </span>
-                                    </div>
-
-                                    {isFirstPhotoInUpload && (
-                                        <h2 id={previewTitleId}>
-                                            {previewPhoto.post.caption.trim() || "Untitled"}
-                                        </h2>
                                     )}
-
-                                    <div
-                                        className="gallery-manager-preview-immersive-footer"
-                                        id={previewDescriptionId}
-                                    >
-                                        {isFirstPhotoInUpload ? (
-                                            <span>
-                                                {formatPublishedDate(previewPhoto.post.createdAt)}
-                                            </span>
-                                        ) : (
-                                            <span>
-                                                More photos from this collection
-                                            </span>
-                                        )}
-
-                                        {previewItems.length > 1 && (
-                                            <span className="gallery-manager-preview-keyboard-hint">
-                                                Use ← and → to browse
-                                            </span>
-                                        )}
-                                    </div>
                                 </div>
                             </div>
-                        ) : (
-                            <>
-                                <div className="gallery-manager-preview-image">
-                                    <img
-                                        src={previewPhoto.image}
-                                        alt={previewPhoto.post.caption || "Gallery photo"}
-                                    />
-                                </div>
-
-                                <div className="gallery-manager-preview-details">
-                                    <div className="gallery-manager-preview-heading">
-                                        <div>
-                                            <span className="gallery-manager-modal-eyebrow">
-                                                GALLERY PHOTO
-                                            </span>
-
-                                            <h2 id={previewTitleId}>
-                                                {previewPhoto.post.caption.trim() || "Untitled"}
-                                            </h2>
-
-                                            <span
-                                                className="gallery-manager-preview-date"
-                                                id={previewDescriptionId}
-                                            >
-                                                {formatPublishedDate(previewPhoto.post.createdAt)}
-                                            </span>
-                                        </div>
-
-                                        {previewPhoto.post.images.length > 1 && (
-                                            <div className="gallery-manager-preview-thumbnails">
-                                                {previewPhoto.post.images.map((photo, index) => (
-                                                    <button
-                                                        type="button"
-                                                        key={photo.id}
-                                                        onClick={() =>
-                                                            openPhotoPreview(photo, previewPhoto.post)
-                                                        }
-                                                        aria-label={`Show photo ${index + 1}`}
-                                                        aria-pressed={photo.id === previewPhoto.id}
-                                                    >
-                                                        <img src={photo.image} alt="" />
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div className="gallery-manager-preview-actions">
-                                        <button
-                                            type="button"
-                                            className="gallery-manager-preview-edit"
-                                            onClick={() => openEditor(previewPhoto.post)}
-                                        >
-                                            <Pencil size={14} aria-hidden="true" />
-                                            Edit Upload
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            className="gallery-manager-preview-delete"
-                                            onClick={() => {
-                                                const selected = {
-                                                    photo: previewPhoto,
-                                                    post: previewPhoto.post
-                                                };
-
-                                                setPreviewPhoto(null);
-                                                setConfirmDeletePhoto(selected);
-                                            }}
-                                        >
-                                            <Trash2 size={14} aria-hidden="true" />
-                                            Delete Photo
-                                        </button>
-                                    </div>
-                                </div>
-                            </>
-                        )}
+                        </div>
                     </section>
                 </div>
             )}
