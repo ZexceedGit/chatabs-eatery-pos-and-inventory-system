@@ -144,6 +144,9 @@ const Stocks = () => {
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [isProcessingAction, setIsProcessingAction] = useState(false);
+    const [isCategoryCreatorOpen, setIsCategoryCreatorOpen] = useState(false);
+    const [newCategoryName, setNewCategoryName] = useState("");
+    const [isSavingCategory, setIsSavingCategory] = useState(false);
 
     const [adjustmentType, setAdjustmentType] = useState("Stock In");
     const [adjustmentQuantity, setAdjustmentQuantity] = useState("");
@@ -376,6 +379,8 @@ const Stocks = () => {
 
         setImageFile(null);
         setFormError("");
+        setIsCategoryCreatorOpen(false);
+        setNewCategoryName("");
         setModal("edit");
     };
 
@@ -389,8 +394,11 @@ const Stocks = () => {
 
         setImageFile(null);
         setFormError("");
+        setIsCategoryCreatorOpen(false);
+        setNewCategoryName("");
         setModal("add");
     };
+
 
     const openDeleteModal = (item) => {
         setSelectedItem(item);
@@ -399,14 +407,17 @@ const Stocks = () => {
     };
 
     const closeModal = () => {
-        if (isSaving || isProcessingAction) return;
+        if (isSaving || isProcessingAction || isSavingCategory) return;
 
         setModal("");
         setSelectedItem(null);
         setFormError("");
         setActionError("");
         setImageFile(null);
+        setIsCategoryCreatorOpen(false);
+        setNewCategoryName("");
     };
+
 
     const handleDeleteItem = async () => {
         if (!selectedItem || isProcessingAction) return;
@@ -424,28 +435,16 @@ const Stocks = () => {
             const data = await response.json().catch(() => ({}));
 
             if (!response.ok || data.success === false) {
-                throw new Error(
-                    data.message || "Unable to permanently delete this item."
-                );
+                throw new Error(data.message || "Unable to permanently delete this item.");
             }
 
             const deletedName = selectedItem.name;
-
-            setItems((current) =>
-                current.filter((item) => item.id !== selectedItem.id)
-            );
-
-            showOperationFeedback(
-                "success",
-                `${formatDisplayName(deletedName)} was permanently deleted.`
-            );
-
+            setItems((current) => current.filter((item) => item.id !== selectedItem.id));
+            showOperationFeedback("success", `${formatDisplayName(deletedName)} was permanently deleted.`);
             setModal("");
             setSelectedItem(null);
         } catch (error) {
-            const message =
-                error.message || "Unable to permanently delete this item.";
-
+            const message = error.message || "Unable to permanently delete this item.";
             setActionError(message);
             showOperationFeedback("error", message);
         } finally {
@@ -460,6 +459,88 @@ const Stocks = () => {
         }));
 
         setFormError("");
+    };
+
+    const handleCreateCategory = async () => {
+        const name = newCategoryName.trim();
+
+        if (!name) {
+            setFormError("Enter a category name first.");
+            return;
+        }
+
+        const existingCategory = categories.find(
+            (category) => category.name.trim().toLowerCase() === name.toLowerCase()
+        );
+
+        if (existingCategory) {
+            setForm((current) => ({
+                ...current,
+                categoryId: String(existingCategory.id)
+            }));
+            setNewCategoryName("");
+            setIsCategoryCreatorOpen(false);
+            setFormError(`The category already exists. ${formatDisplayName(existingCategory.name)} has been selected.`);
+            return;
+        }
+
+        setIsSavingCategory(true);
+        setFormError("");
+
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/inventory-items/categories`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    credentials: "include",
+                    body: JSON.stringify({ name })
+                }
+            );
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok || data.success === false) {
+                throw new Error(data.message || "Unable to create inventory category.");
+            }
+
+            if (!data.category?.id || !data.category?.name) {
+                throw new Error("The server returned an invalid category.");
+            }
+
+            const savedCategory = {
+                id: String(data.category.id),
+                name: String(data.category.name)
+            };
+
+            setCategories((current) => {
+                const alreadyAdded = current.some(
+                    (category) => String(category.id) === savedCategory.id
+                );
+
+                if (alreadyAdded) return current;
+
+                return [...current, savedCategory].sort((a, b) =>
+                    a.name.localeCompare(b.name)
+                );
+            });
+
+            setForm((current) => ({
+                ...current,
+                categoryId: savedCategory.id
+            }));
+
+            setNewCategoryName("");
+            setIsCategoryCreatorOpen(false);
+        } catch (error) {
+            setFormError(
+                error.message || "Unable to create inventory category."
+            );
+        } finally {
+            setIsSavingCategory(false);
+        }
     };
 
     const handleImageChange = (event) => {
@@ -571,9 +652,7 @@ const Stocks = () => {
 
             if (isAdding) {
                 setItems((current) => [...current, savedItem]);
-                setCurrentPage(
-                    Math.ceil((items.length + 1) / ITEMS_PER_PAGE)
-                );
+                setCurrentPage(Math.ceil((items.length + 1) / ITEMS_PER_PAGE));
             } else {
                 setItems((current) =>
                     current.map((item) =>
@@ -586,7 +665,6 @@ const Stocks = () => {
             setSelectedItem(null);
             setFormError("");
             setImageFile(null);
-
             showOperationFeedback(
                 "success",
                 isAdding
@@ -594,9 +672,7 @@ const Stocks = () => {
                     : `${formatDisplayName(savedItem.name)} was updated successfully.`
             );
         } catch (error) {
-            const message =
-                error.message || "Unable to save inventory item.";
-
+            const message = error.message || "Unable to save inventory item.";
             setFormError(message);
             showOperationFeedback("error", message);
         } finally {
@@ -661,18 +737,15 @@ const Stocks = () => {
             }
 
             const adjustedItemName = selectedItem.name;
-
             setModal("");
             setSelectedItem(null);
             setFormError("");
-
             showOperationFeedback(
                 "success",
                 `Stock for ${formatDisplayName(adjustedItemName)} was adjusted successfully.`
             );
         } catch (error) {
             const message = error.message || "Unable to adjust stock.";
-
             setFormError(message);
             showOperationFeedback("error", message);
         } finally {
@@ -748,9 +821,7 @@ const Stocks = () => {
                             ) : (
                                 <CheckCircle2 size={17} />
                             )}
-
                             <span>{pageNotice}</span>
-
                             <button
                                 type="button"
                                 onClick={() => setPageNotice("")}
@@ -885,6 +956,7 @@ const Stocks = () => {
                                 </select>
                             </label>
 
+
                             {(search ||
                                 categoryFilter !== "All Categories" ||
                                 statusFilter !== "All Status") && (
@@ -898,7 +970,10 @@ const Stocks = () => {
                                 </button>
                             )}
 
-                            <span className="stocks-result-count" style={{ marginLeft: "auto" }}>
+                            <span
+                                className="stocks-result-count"
+                                style={{ marginLeft: "auto" }}
+                            >
                                 {filteredItems.length.toLocaleString("en-PH")}{" "}
                                 {filteredItems.length === 1 ? "item" : "items"}
                             </span>
@@ -959,9 +1034,7 @@ const Stocks = () => {
                                                             )}
 
                                                             <div className="stocks-item-info">
-                                                                <strong>
-                                                                    {formatDisplayName(item.name)}
-                                                                </strong>
+                                                                <strong>{formatDisplayName(item.name)}</strong>
 
                                                                 <span>
                                                                     {item.sku
@@ -974,7 +1047,7 @@ const Stocks = () => {
 
                                                     <td data-label="Category">
                                                         <span className="stocks-table-category">
-                                                            {formatDisplayName(item.category)}
+                                                            {item.category}
                                                         </span>
                                                     </td>
 
@@ -1005,6 +1078,7 @@ const Stocks = () => {
                                                             {status}
                                                         </span>
                                                     </td>
+
 
                                                     <td data-label="Actions">
                                                         <div className="stocks-item-actions">
@@ -1037,6 +1111,7 @@ const Stocks = () => {
                                                             >
                                                                 <Pencil size={15} />
                                                             </button>
+
 
                                                             <button
                                                                 type="button"
@@ -1227,13 +1302,8 @@ const Stocks = () => {
                                     )}
 
                                     <div className="stocks-details-name">
-                                        <h3>
-                                            {formatDisplayName(selectedItem.name)}
-                                        </h3>
-
-                                        <span>
-                                            {formatDisplayName(selectedItem.category)}
-                                        </span>
+                                        <h3>{formatDisplayName(selectedItem.name)}</h3>
+                                        <span>{selectedItem.category}</span>
 
                                         <span className="stocks-details-sku">
                                             {selectedItem.sku
@@ -1251,6 +1321,7 @@ const Stocks = () => {
                                         {getItemStatus(selectedItem)}
                                     </span>
                                 </div>
+
 
                                 <div className="stocks-details-grid">
                                     <div className="stocks-detail-stock">
@@ -1275,9 +1346,7 @@ const Stocks = () => {
 
                                     <div>
                                         <span>Category</span>
-                                        <strong>
-                                            {formatDisplayName(selectedItem.category)}
-                                        </strong>
+                                        <strong>{selectedItem.category}</strong>
                                     </div>
 
                                     <div>
@@ -1333,10 +1402,7 @@ const Stocks = () => {
                                     )}
 
                                     <div>
-                                        <strong>
-                                            {formatDisplayName(selectedItem.name)}
-                                        </strong>
-
+                                        <strong>{formatDisplayName(selectedItem.name)}</strong>
                                         <span>
                                             Current stock:{" "}
                                             {selectedItem.quantity} {selectedItem.unit}
@@ -1538,11 +1604,28 @@ const Stocks = () => {
                                 </div>
 
                                 <div className="stocks-form-field">
-                                    <label className="stocks-field-label">
-                                        Category
-                                    </label>
+                                    <div className="stocks-category-heading">
+                                        <label className="stocks-field-label" htmlFor="stocks-category-select">
+                                            Category
+                                        </label>
+
+                                        <button
+                                            type="button"
+                                            className="stocks-category-add-toggle"
+                                            onClick={() => {
+                                                setIsCategoryCreatorOpen((current) => !current);
+                                                setNewCategoryName("");
+                                                setFormError("");
+                                            }}
+                                            disabled={isSaving || isSavingCategory}
+                                        >
+                                            <Plus size={13} />
+                                            Add category
+                                        </button>
+                                    </div>
 
                                     <select
+                                        id="stocks-category-select"
                                         className="stocks-input"
                                         value={form.categoryId}
                                         onChange={(event) =>
@@ -1563,6 +1646,53 @@ const Stocks = () => {
                                             </option>
                                         ))}
                                     </select>
+
+                                    {isCategoryCreatorOpen && (
+                                        <div className="stocks-category-create">
+                                            <input
+                                                className="stocks-input"
+                                                type="text"
+                                                value={newCategoryName}
+                                                onChange={(event) => {
+                                                    setNewCategoryName(event.target.value);
+                                                    setFormError("");
+                                                }}
+                                                placeholder="Enter new category name"
+                                                maxLength={100}
+                                                autoFocus
+                                                onKeyDown={(event) => {
+                                                    if (event.key === "Enter") {
+                                                        event.preventDefault();
+                                                        handleCreateCategory();
+                                                    }
+                                                }}
+                                            />
+
+                                            <div className="stocks-category-create-actions">
+                                                <button
+                                                    type="button"
+                                                    className="stocks-category-create-cancel"
+                                                    onClick={() => {
+                                                        setIsCategoryCreatorOpen(false);
+                                                        setNewCategoryName("");
+                                                        setFormError("");
+                                                    }}
+                                                    disabled={isSavingCategory}
+                                                >
+                                                    Cancel
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    className="stocks-category-create-save"
+                                                    onClick={handleCreateCategory}
+                                                    disabled={isSavingCategory || !newCategoryName.trim()}
+                                                >
+                                                    {isSavingCategory ? "Saving..." : "Save category"}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div className="stocks-form-grid">
@@ -1696,14 +1826,8 @@ const Stocks = () => {
 
                                 <div className="stocks-action-confirmation-copy">
                                     <h3>Permanently delete item?</h3>
-
                                     <p>
-                                        You are about to permanently delete{" "}
-                                        <strong>
-                                            {formatDisplayName(selectedItem.name)}
-                                        </strong>
-                                        . This is only allowed when the item has
-                                        no recipe or stock history references.
+                                        You are about to permanently delete <strong>{formatDisplayName(selectedItem.name)}</strong>. This is only allowed when the item has no recipe or stock history references.
                                     </p>
                                 </div>
 
@@ -1723,20 +1847,18 @@ const Stocks = () => {
                                     >
                                         Cancel
                                     </button>
-
                                     <button
                                         type="button"
                                         className="stocks-modal-danger"
                                         onClick={handleDeleteItem}
                                         disabled={isProcessingAction}
                                     >
-                                        {isProcessingAction
-                                            ? "Deleting..."
-                                            : "Delete Permanently"}
+                                        {isProcessingAction ? "Deleting..." : "Delete Permanently"}
                                     </button>
                                 </div>
                             </div>
                         )}
+
                     </section>
                 </div>
             )}

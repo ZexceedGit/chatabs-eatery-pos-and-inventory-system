@@ -1,4 +1,3 @@
-
 @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap");
 
 .addons-layout {
@@ -743,49 +742,666 @@
     margin: 14px 0;
 }
 
-/* Responsive */
+.addons-filter select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+}
+
+/* Responsive layout */
+
+@media (max-width: 1100px) {
+    .addons-page {
+        padding: 22px;
+    }
+
+    .addons-main-section {
+        padding: 16px;
+    }
+
+    .addons-table-wrapper {
+        overflow-x: hidden;
+    }
+
+    .addons-table,
+    .addons-table tbody {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .addons-table {
+        table-layout: fixed;
+    }
+
+    .addons-table thead {
+        display: none;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "addon price"
+            "ingredients status"
+            "order actions";
+        align-items: center;
+        gap: 12px 20px;
+        margin: 0 0 10px;
+        padding: 16px 18px;
+        border-radius: 18px;
+        background: var(--soft);
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) td {
+        display: flex;
+        align-items: center;
+        width: auto;
+        height: auto;
+        min-width: 0;
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])):hover td {
+        background: transparent;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) td:nth-child(1) {
+        grid-area: addon;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) td:nth-child(2) {
+        grid-area: price;
+        justify-content: flex-end;
+        text-align: right;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) td:nth-child(3) {
+        grid-area: ingredients;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) td:nth-child(4) {
+        grid-area: order;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) td:nth-child(5) {
+        grid-area: status;
+        justify-content: flex-end;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) td:nth-child(6) {
+        grid-area: actions;
+        justify-content: flex-end;
+        padding-top: 9px;
+        border-top: 1px solid var(--line);
+    }
+
+    .addons-name-cell {
+        min-width: 0;
+        gap: 10px;
+    }
+
+    .addons-item-icon {
+        width: 42px;
+        height: 42px;
+    }
+
+    .addons-name-cell strong {
+        overflow-wrap: anywhere;
+        font-size: 14px;
+    }
+
+    .addons-name-cell span {
+        font-size: 11px;
+    }
+
+    .addons-price {
+        font-size: 15px;
+    }
+
+    .addons-recipe-link {
+        max-width: 100%;
+        padding: 6px 11px;
+        font-size: 11px;
+    }
+
+    .addons-status {
+        padding: 6px 10px;
+        font-size: 11px;
+    }
+
+    .addons-row-actions {
+        justify-content: flex-end;
+        gap: 5px;
+        width: 100%;
+    }
+}
 
 @media (max-width: 650px) {
     .addons-layout {
         flex-direction: column;
         height: auto;
         min-height: 100vh;
+        min-height: 100dvh;
         overflow: visible;
     }
 
     .addons-page {
+        width: auto;
+        min-height: 0;
         margin: 8px;
-        padding: 16px 10px;
+        padding: 16px 12px;
         overflow: visible;
         border-radius: 20px;
     }
 
+    .addons-header {
+        align-items: flex-start;
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+
+    .addons-header > div {
+        min-width: 0;
+    }
+
+    .addons-header h1 {
+        font-size: clamp(27px, 7vw, 34px);
+    }
+
+    .addons-header-description {
+        max-width: 300px;
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    .addons-header > .addons-primary-button {
+        width: 100%;
+    }
+
+    .addons-alert {
+        align-items: flex-start;
+        gap: 9px;
+        padding: 11px 12px;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .addons-alert > svg {
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+
+    .addons-alert button {
+        flex-shrink: 0;
+        padding: 6px 10px;
+    }
+
     .addons-main-section {
         padding: 12px;
+        border-radius: 20px;
+    }
+
+    .addons-section-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 7px;
+        margin-bottom: 12px;
+    }
+
+    .addons-section-heading > div {
+        min-width: 0;
+    }
+
+    .addons-section-heading h2 {
+        font-size: 17px;
+        font-weight: 500;
+    }
+
+    .addons-section-heading p {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .addons-section-heading > span {
+        color: var(--muted);
+        font-size: 11px;
+    }
+
+    .addons-toolbar {
+        align-items: stretch;
+        gap: 9px;
+        margin-bottom: 12px;
     }
 
     .addons-search {
-        flex-basis: 100%;
+        flex: 1 1 100%;
+        min-width: 0;
+        height: 44px;
+        padding: 0 14px;
     }
 
     .addons-filter {
         flex: 1;
         min-width: 0;
+        height: 42px;
+        padding: 0 12px;
+    }
+
+    .addons-filter select {
+        font-size: 12px;
+    }
+
+    .addons-refresh-button {
+        width: 42px;
+        height: 42px;
+    }
+
+    .addons-table-wrapper {
+        overflow: visible;
+    }
+
+    .addons-table,
+    .addons-table tbody {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .addons-table thead {
+        display: none;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "addon price"
+            "ingredients status"
+            "order order"
+            "actions actions";
+        align-items: center;
+        gap: 10px 8px;
+        margin: 0 0 9px;
+        padding: 13px 12px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--soft);
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) td {
+        display: flex;
+        align-items: center;
+        width: auto;
+        height: auto;
+        min-width: 0;
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
+        font-size: 12px;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])):hover td {
+        background: transparent;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) td:nth-child(1) {
+        grid-area: addon;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) td:nth-child(2) {
+        grid-area: price;
+        justify-content: flex-end;
+        text-align: right;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) td:nth-child(3) {
+        grid-area: ingredients;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) td:nth-child(4) {
+        grid-area: order;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) td:nth-child(5) {
+        grid-area: status;
+        justify-content: flex-end;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) td:nth-child(6) {
+        grid-area: actions;
+        justify-content: flex-end;
+        padding-top: 9px;
+        border-top: 1px solid var(--line);
+    }
+
+    .addons-name-cell {
+        gap: 9px;
+    }
+
+    .addons-item-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+    }
+
+    .addons-name-cell strong {
+        font-size: 13px;
+        line-height: 1.35;
+    }
+
+    .addons-name-cell span {
+        font-size: 10px;
+    }
+
+    .addons-price {
+        font-size: 14px;
+    }
+
+    .addons-recipe-link {
+        gap: 5px;
+        padding: 6px 10px;
+        font-size: 10px;
+    }
+
+    .addons-sort-order {
+        min-width: 27px;
+        height: 27px;
+        font-size: 11px;
+    }
+
+    .addons-status {
+        gap: 5px;
+        padding: 6px 9px;
+        font-size: 10px;
+    }
+
+    .addons-status > i {
+        width: 6px;
+        height: 6px;
+    }
+
+    .addons-row-actions {
+        justify-content: flex-end;
+        gap: 6px;
+    }
+
+    .addons-row-actions > button,
+    .addons-action-button {
+        width: 32px;
+        min-width: 32px;
+        height: 32px;
+        flex-basis: 32px;
+    }
+
+    .addons-table tbody tr:has(td[colspan]) {
+        display: block;
+        margin: 0;
+        padding: 0;
+        background: transparent;
+    }
+
+    .addons-table tbody tr:has(td[colspan]) td {
+        display: block;
+        width: 100%;
+        height: auto;
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
+    }
+
+    .addons-table-state {
+        min-height: 180px;
+        padding: 24px 14px;
+    }
+
+    .addons-table-state--empty {
+        min-height: 210px;
     }
 
     .addons-modal-overlay {
+        align-items: stretch;
         padding: 6px;
+        overflow-y: auto;
     }
-}
 
-@media (max-width: 450px) {
-    .addons-form-row {
-        grid-template-columns: 1fr;
+    .addons-modal,
+    .addons-recipe-modal {
+        width: 100%;
+        max-width: none;
+        max-height: 100%;
+        padding: 18px;
+        border-radius: 20px;
+    }
+
+    .addons-modal:has(.addons-delete-warning) {
+        max-width: 100%;
+        max-height: 100%;
+    }
+
+    .addons-modal-header {
+        gap: 10px;
+        margin: -18px -18px 18px;
+        padding: 18px;
+    }
+
+    .addons-modal-header h2 {
+        font-size: 21px;
+    }
+
+    .addons-modal-close {
+        width: 36px;
+        height: 36px;
+    }
+
+    .addons-modal-actions {
+        bottom: -18px;
+        margin: auto -18px -18px;
+        padding: 13px 18px;
+    }
+
+    .addons-recipe-section-heading {
+        align-items: flex-start;
+    }
+
+    .addons-recipe-section-heading h3 {
+        font-size: 16px;
     }
 
     .addons-recipe-line {
         grid-template-columns: minmax(0, 1fr) 92px 36px;
+        gap: 6px;
+        padding: 7px;
+    }
+
+    .addons-recipe-select-wrap select {
+        padding-left: 10px;
+        padding-right: 28px;
+        font-size: 11px;
+    }
+
+    .addons-recipe-quantity {
+        gap: 4px;
+        padding: 0 7px;
+    }
+
+    .addons-recipe-quantity input {
+        font-size: 12px;
+    }
+
+    .addons-recipe-quantity span {
+        font-size: 10px;
+    }
+
+    .addons-remove-recipe-line {
+        width: 34px;
+        height: 34px;
+    }
+}
+
+@media (max-width: 450px) {
+    .addons-page {
+        margin: 6px;
+        padding: 14px 10px;
+    }
+
+    .addons-header {
+        gap: 12px;
+    }
+
+    .addons-header h1 {
+        font-size: 27px;
+    }
+
+    .addons-header-description {
+        font-size: 12px;
+    }
+
+    .addons-primary-button {
+        min-height: 42px;
+        padding: 0 16px;
+        font-size: 12px;
+    }
+
+    .addons-main-section {
+        padding: 10px;
+    }
+
+    .addons-form-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .addons-recipe-line {
+        grid-template-columns: minmax(0, 1fr) 76px 34px;
         gap: 5px;
+    }
+
+    .addons-recipe-select-wrap select {
+        padding-left: 8px;
+        padding-right: 24px;
+        font-size: 10px;
+    }
+
+    .addons-recipe-select-wrap > svg {
+        right: 7px;
+        width: 12px;
+        height: 12px;
+    }
+
+    .addons-recipe-quantity {
+        padding: 0 6px;
+    }
+
+    .addons-remove-recipe-line {
+        width: 32px;
+        height: 32px;
+    }
+
+    .addons-modal-actions {
+        flex-wrap: wrap;
+    }
+
+    .addons-modal-actions > button {
+        flex: 1;
+        min-width: 0;
+        padding: 0 12px;
+    }
+
+    .addons-delete-warning {
+        gap: 8px;
+        padding: 11px 12px;
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 360px) {
+    .addons-page {
+        margin: 5px;
+        padding: 12px 8px;
+    }
+
+    .addons-header h1 {
+        font-size: 25px;
+    }
+
+    .addons-main-section {
+        padding: 9px;
+    }
+
+    .addons-table tbody tr:not(:has(td[colspan])) {
+        gap: 9px 6px;
+        padding: 11px 9px;
+    }
+
+    .addons-name-cell {
+        gap: 7px;
+    }
+
+    .addons-item-icon {
+        width: 34px;
+        height: 34px;
+    }
+
+    .addons-name-cell strong {
+        font-size: 12px;
+    }
+
+    .addons-name-cell span {
+        font-size: 9px;
+    }
+
+    .addons-recipe-link {
+        gap: 4px;
+        padding: 5px 8px;
+        font-size: 9px;
+    }
+
+    .addons-recipe-link svg {
+        width: 12px;
+        height: 12px;
+    }
+
+    .addons-status {
+        padding: 5px 7px;
+        font-size: 9px;
+    }
+
+    .addons-row-actions {
+        gap: 4px;
+    }
+
+    .addons-row-actions > button,
+    .addons-action-button {
+        width: 30px;
+        min-width: 30px;
+        height: 30px;
+        flex-basis: 30px;
+    }
+
+    .addons-recipe-line {
+        grid-template-columns: minmax(0, 1fr) 68px 32px;
+        gap: 4px;
+        padding: 6px;
+    }
+
+    .addons-recipe-quantity {
+        gap: 3px;
+        padding: 0 5px;
+    }
+
+    .addons-recipe-quantity input {
+        font-size: 11px;
+    }
+
+    .addons-remove-recipe-line {
+        width: 30px;
+        height: 30px;
     }
 }
 
@@ -794,10 +1410,4 @@
         animation: none !important;
         transition: none !important;
     }
-}
-
-.addons-filter select {
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
 }
